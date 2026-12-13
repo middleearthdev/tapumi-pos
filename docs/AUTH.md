@@ -9,7 +9,7 @@ Polanya mengikuti Tapumi (`../cafely/docs/AUTH.md`); bagian yang beda dari Tapum
 
 ## Perangkat kasir: pairing
 
-- Owner: backoffice → Devices → Set up device → nama perangkat → QR + kode 6 karakter, TTL 5 menit, sekali pakai. **POS:** disimpan di tabel Postgres dengan `expires_at` dan dipakai dengan `DELETE … RETURNING` (Tapumi memakai Redis `GETDEL`; POS menunda Redis).
+- Owner: backoffice → Devices → Set up device → nama perangkat → QR + kode 6 karakter, TTL 5 menit, sekali pakai (Redis `GETDEL`), sama dengan Tapumi.
 - Tablet: scan QR atau ketik kode → `POST /v1/device/pairing` → `{deviceToken, device{deviceCode, outlet}}` sekali. Token di **Android Keystore** (EncryptedSharedPreferences/DataStore terenkripsi), dikecualikan dari backup.
 - **POS:** server memberi `deviceCode` 2 karakter unik per outlet untuk nomor struk (`ORDERS.md`).
 - Cabut perangkat: `revoked_at`; push berikutnya ditolak untuk event setelah waktu itu (`OFFLINE_SYNC.md`).
@@ -28,7 +28,7 @@ Polanya mengikuti Tapumi (`../cafely/docs/AUTH.md`); bagian yang beda dari Tapum
 
 ## Rate limit
 
-Penghitung di memori proses API (satu instance). Bila API lebih dari satu instance, pindah ke Redis.
+Penghitung di Redis (sama dengan Tapumi), berlaku lintas instance API.
 
 | Aksi | Batas |
 |---|---|

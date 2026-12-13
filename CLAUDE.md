@@ -53,8 +53,8 @@ Sama dengan Tapumi (`../cafely/CLAUDE.md` → Bahasa UI):
 
 | Lapisan | Teknologi |
 |---|---|
-| Backend | Go, modular monolith, `chi`, `pgx/v5`, `sqlc`, `goose`, `River`, `slog` (sama dengan Tapumi, tanpa Redis di awal) |
-| Database | PostgreSQL saja (sumber kebenaran + data sementara ber-`expires_at`); Redis ditunda sampai API lebih dari satu instance |
+| Backend | Go, modular monolith, `chi`, `pgx/v5`, `sqlc`, `goose`, `River`, `go-redis`, `slog` (sama dengan Tapumi) |
+| Database | PostgreSQL (sumber kebenaran server), Redis sejak awal (data sementara saja) |
 | Aplikasi kasir | Android tablet, Kotlin + Jetpack Compose, **Room** (SQLite) sebagai database lokal, **WorkManager** untuk sinkron, OkHttp + kotlinx.serialization, ZXing (scan QR), DI manual, `minSdk 28` |
 | Web backoffice | Next.js (App Router, TypeScript), **ekspor statis** (`output: 'export'`), tanpa server Node |
 | Kontrak API | OpenAPI 3.1 di `api/openapi.yaml` → generate server Go + client Kotlin/TS |
@@ -103,7 +103,7 @@ Berbeda dengan Tapumi, Android **tidak** dipisah ke repo sendiri: satu repo, sat
 - **Waktu:** `timestamptz` UTC di server; di perangkat simpan epoch millis UTC + zona waktu outlet. Logika domain menerima `clock.Clock` (Go) / `Clock` (Kotlin), jangan `time.Now()` / `System.currentTimeMillis()` langsung.
 - **Jam perangkat tidak dipercaya** untuk keamanan: server mencatat `received_at` sendiri; `occurred_at` dari perangkat dipakai untuk laporan, dengan deteksi selisih jam (lihat `docs/OFFLINE_SYNC.md`).
 - **Snapshot harga:** baris order menyimpan nama, harga, pajak saat transaksi; perubahan menu tidak mengubah transaksi lama.
-- **Data sementara** (kode pairing, anti-replay) di tabel Postgres dengan `expires_at`, rate limit di memori proses. Sumber kebenaran Postgres (server) dan Room (perangkat, sampai tersinkron). Bila Redis ditambahkan nanti, hanya untuk data yang boleh hilang.
+- **Redis hanya untuk data yang boleh hilang** (kode pairing, rate limit, anti-replay, cache, pub/sub). Sumber kebenaran Postgres (server) dan Room (perangkat, sampai tersinkron).
 - **Job latar belakang** lewat River, idempoten. Sinkron di perangkat lewat WorkManager, idempoten.
 - Error API `application/problem+json` (RFC 9457).
 - **Tanpa PII di log.** Nomor HP tersamar.
@@ -113,7 +113,7 @@ Berbeda dengan Tapumi, Android **tidak** dipisah ke repo sendiri: satu repo, sat
 ## Perintah (rencana, dibuat di P0)
 
 ```
-make dev            # postgres via docker compose, migrate, api + worker hot reload
+make dev            # postgres + redis via docker compose, migrate, api + worker hot reload
 make migrate        # goose up
 make seed           # merchant, outlet, menu, staf, perangkat dev
 make sqlc           # generate query
