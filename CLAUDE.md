@@ -22,6 +22,7 @@ Baca dokumen ini dulu, lalu dokumen di `docs/` yang relevan dengan tugas:
 | `docs/TAPUMI_INTEGRATION.md` | Integrasi dengan Tapumi (loyalti stempel, menu, "Tidak tersedia", akun) |
 | `docs/CONVENTIONS.md` | Gaya kode Go / Kotlin / TypeScript, git, testing |
 | `docs/ROADMAP.md` | Fase P0–P6, kriteria selesai, keputusan terbuka |
+| `docs/MARKET_RESEARCH.md` | Kompetitor, pasar F&B Indonesia, klasifikasi usaha, edisi POS (riset, bukan aturan) |
 
 Konteks Tapumi (produk induk, stack, brand) ada di repo `../cafely` (`CLAUDE.md`, `docs/`). Baca dari sana bila perlu, jangan disalin ke sini kecuali sudah diputuskan berlaku untuk POS.
 
@@ -37,7 +38,7 @@ Ke depan Tapumi POS terhubung ke Tapumi: kasir memberi **stempel** Tapumi dari t
 
 - Penyelenggara sama dengan Tapumi: **PT Bungah Elinika Inovasi Digital** (detail legal di `../cafely/web/marketing/lib/legal.ts`).
 - Nama kerja: **Tapumi POS**. Nama komersial final belum diputuskan (lihat Keputusan terbuka): copy Tapumi melarang kata "POS", jadi nama ini **tidak** dipakai di copy Tapumi (aplikasi pelanggan, Tapumi Bisnis, situs `tapumi.app`) sampai founder memutuskan.
-- Identifier usulan: package Android `id.tapumi.pos`, module Go `github.com/middleearthdev/tapumipos`, backoffice `pos.tapumi.app`, API `api.pos.tapumi.app`.
+- Identifier usulan: package Android `id.tapumi.pos`, module Go `github.com/middleearthdev/tapumi-pos`, backoffice `pos.tapumi.app`, API `api.pos.tapumi.app`.
 - Palet, font, dan maskot mengikuti Tapumi (`../cafely/docs/DESIGN_SYSTEM.md`); aplikasi kasir mengutamakan keterbacaan dan kecepatan, maskot hanya di layar kosong/status.
 
 ## Bahasa UI
@@ -62,7 +63,7 @@ Sama dengan Tapumi (`../cafely/CLAUDE.md` → Bahasa UI):
 ## Struktur repo (monorepo, rencana)
 
 ```
-/backend            Go module github.com/middleearthdev/tapumipos
+/backend            Go module github.com/middleearthdev/tapumi-pos
   /cmd/api          HTTP API
   /cmd/worker       worker River
   /cmd/migrate      migrasi goose ter-embed
