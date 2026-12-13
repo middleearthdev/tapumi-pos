@@ -85,7 +85,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # the runner image ships the SDK; Compose needs compileSdk 37, which it may not include yet
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
       - name: ktlint + unit tests + debug APK
         working-directory: android
