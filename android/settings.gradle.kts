@@ -19,9 +19,13 @@ rootProject.name = "TapumiPOS"
 include(
     ":app",
     ":core:api",
+    ":core:auth",
+    ":core:sync",
     ":core:db",
     ":core:money",
     ":core:designsystem",
+    ":feature:onboarding",
+    ":feature:staff",
     ":feature:register",
     ":feature:register-counter",
 )

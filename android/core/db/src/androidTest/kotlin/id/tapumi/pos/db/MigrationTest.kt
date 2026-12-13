@@ -1,0 +1,56 @@
+package id.tapumi.pos.db
+
+import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+    private val dbName = "migration-test"
+
+    @get:Rule
+    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), PosDatabase::class.java)
+
+    @Test
+    fun migrate1To2KeepsTheOutlet() {
+        helper.createDatabase(dbName, 1).use { db ->
+            db.execSQL(
+                "INSERT INTO outlet_settings (outletId, name, edition, timezone, businessDayStartsAt, taxRateBp, taxLabel, " +
+                    "taxInclusive, serviceRateBp, serviceTaxable, updatedAtMillis) " +
+                    "VALUES ('o1', 'Senja Kemang', 'counter', 'Asia/Jakarta', '04:00', 1000, 'PBJT', 0, 500, 1, 1)"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 2, true, Migrations.MIGRATION_1_2).close()
+
+        val db =
+            Room
+                .databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, PosDatabase::class.java, dbName)
+                .addMigrations(*Migrations.ALL)
+                .build()
+        runBlocking {
+            val outlet = db.outletSettings().get()!!
+            assertEquals("Senja Kemang", outlet.name)
+            assertEquals(500, outlet.serviceRateBp)
+            assertEquals("none", outlet.cashRoundingMode)
+            assertEquals(0, db.catalog().itemCount())
+        }
+        db.close()
+    }
+
+    @Test
+    fun everyVersionOpensWithAllMigrations() {
+        helper.createDatabase(dbName, 1).close()
+        helper.runMigrationsAndValidate(
+            dbName,
+            PosDatabase.VERSION,
+            true,
+            *Migrations.ALL
+        ).close()
+    }
+}

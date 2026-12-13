@@ -14,5 +14,7 @@ android {
 dependencies {
     api(project(":core:designsystem"))
     api(project(":core:money"))
+    api(project(":core:db"))
     implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
 }

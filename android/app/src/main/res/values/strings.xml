@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tapumi POS</string>
-    <string name="setup_title">Set up device</string>
-    <string name="setup_message">Perangkat ini belum terhubung ke outlet. Buka backoffice → Devices → Set up device, lalu pindai kode QR-nya di sini.</string>
     <string name="edition_unsupported_title">Update required</string>
     <string name="edition_unsupported_message">Jenis outlet ini belum didukung versi aplikasi ini. Perbarui aplikasi untuk mulai berjualan.</string>
+    <string name="revoked_title">Device removed</string>
+    <string name="revoked_message">Perangkat ini sudah dicabut dari outlet di backoffice. Hubungkan lagi lewat backoffice → Devices kalau perangkat ini masih dipakai.</string>
+    <string name="revoked_action">Set up again</string>
 </resources>

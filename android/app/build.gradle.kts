@@ -52,9 +52,13 @@ android {
 }
 
 dependencies {
-    implementation(project(":core:api"))
     implementation(project(":core:db"))
+    implementation(project(":core:auth"))
+    implementation(project(":core:sync"))
     implementation(project(":core:designsystem"))
+    implementation(project(":feature:onboarding"))
+    implementation(project(":feature:staff"))
+    implementation(project(":feature:register"))
     implementation(project(":feature:register-counter"))
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)

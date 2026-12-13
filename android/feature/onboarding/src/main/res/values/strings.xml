@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pairing_title">Set up device</string>
+    <string name="pairing_steps">Di backoffice, buka Devices → Set up device. Arahkan kamera ke kode QR, atau ketik kode 6 karakternya di sini.</string>
+    <string name="pairing_code_label">Kode perangkat</string>
+    <string name="pairing_connect">Connect</string>
+    <string name="pairing_online_only">Langkah ini butuh internet. Setelah terhubung, kasir tetap bisa berjualan saat offline.</string>
+    <string name="pairing_camera_off">Izinkan kamera untuk memindai kode QR, atau ketik kodenya.</string>
+    <string name="pairing_allow_camera">Allow camera</string>
+    <string name="pairing_error_format">Kode terdiri dari 6 huruf dan angka, seperti di layar backoffice.</string>
+    <string name="pairing_error_offline">Perangkat tidak terhubung ke internet. Cek Wi-Fi, lalu coba lagi.</string>
+    <string name="pairing_error_not_found">Kode tidak cocok atau sudah tidak berlaku. Buat kode baru di backoffice.</string>
+    <string name="pairing_error_rate_limited">Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.</string>
+    <string name="pairing_error_failed">Perangkat belum bisa dihubungkan. Coba lagi sebentar lagi.</string>
+</resources>

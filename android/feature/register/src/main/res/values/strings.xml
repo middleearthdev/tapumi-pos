@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="header_device">Perangkat %1$s</string>
+    <string name="header_lock">Lock</string>
+    <string name="sync_synced">Tersinkron</string>
+    <string name="sync_syncing">Menyinkronkan…</string>
+    <string name="sync_offline">Offline, tetap bisa berjualan</string>
+    <string name="sync_failed">Sinkron gagal, dicoba lagi otomatis</string>
+    <string name="catalog_all">All</string>
+    <string name="catalog_other">Lainnya</string>
+    <string name="catalog_unavailable">Tidak tersedia</string>
+    <string name="catalog_from">Mulai %1$s</string>
+    <string name="catalog_empty_title">Menu</string>
+    <string name="catalog_empty_message">Menu belum ada di perangkat ini. Tambahkan menu di backoffice → Menu; perangkat mengambilnya saat online.</string>
+</resources>
