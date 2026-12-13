@@ -8,7 +8,9 @@
 
 ## Stack
 
-Kotlin, Jetpack Compose, Material 3 dengan token Tapumi (warna, font, radius dari `../cafely/docs/DESIGN_SYSTEM.md`), coroutines + Flow, ViewModel, Room, WorkManager, Ktor + kotlinx.serialization (client generate dari OpenAPI di `core/api`), DataStore + Keystore untuk token, CameraX + ML Kit (scan QR pairing & member Tapumi), Hilt atau DI manual (**keputusan P0**). Gradle Kotlin DSL + version catalog.
+Kotlin, Jetpack Compose, Material 3 dengan token Tapumi (warna, font, radius dari `../cafely/docs/DESIGN_SYSTEM.md`), coroutines + Flow, ViewModel, Room, WorkManager, OkHttp + kotlinx.serialization (client generate dari OpenAPI di `core/api`, generator Kotlin dengan library OkHttp, tanpa Ktor), DataStore + Keystore untuk token, CameraX + **ZXing** (scan QR pairing & member Tapumi; bukan ML Kit, karena banyak terminal POS Android tanpa Google Play Services dan ML Kit bundled menambah ±2–3 MB per ABI), **DI manual** (tanpa Hilt/kapt). Gradle Kotlin DSL + version catalog.
+
+Aplikasi tidak boleh bergantung pada Google Play Services untuk alur kasir (terminal POS sering tanpa GMS). Library baru yang menambah > 500 KB ke APK rilis perlu alasan di PR.
 
 Berbeda dengan Tapumi Bisnis Android (yang meniru iOS 1:1), aplikasi kasir **tidak punya padanan iOS**: pakai komponen Material 3 bertema Tapumi, tetapi tetap lewat `core/designsystem` agar konsisten.
 
@@ -43,6 +45,7 @@ Diputuskan 2026-12-13 (latar belakang di `MARKET_RESEARCH.md` §5):
 - **Ganti edisi** hanya saat tidak ada shift terbuka dan outbox kosong (semua transaksi tersinkron), agar tidak ada pesanan setengah jalan yang alurnya berubah.
 - **Batas ukuran:** APK rilis (R8 + shrink resources) maksimal **20 MB**; CI gagal bila terlampaui. Gambar memakai WebP/vektor, font hanya bobot yang dipakai.
 - Modul edisi baru dibuat saat fasenya dikerjakan, bukan dibuat kosong lebih dulu.
+- Rilis: R8 full mode, shrink resources, **baseline profile** (layar register & bayar), APK dipisah per ABI (`arm64-v8a`, `armeabi-v7a`) untuk distribusi APK langsung; App Bundle saat masuk Play Store. Target realistis 6–10 MB.
 
 ## Layar utama (landscape)
 

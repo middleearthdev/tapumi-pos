@@ -8,13 +8,25 @@
 │ Room + outbox + printer│ ◄───────────────────────────────────── │  + worker (River)   │
 └───────────┬───────────┘                                        └──────┬──────┬───────┘
             │ ESC/POS (BT/USB/LAN)                                       │      │
-      Printer thermal, laci                                       Postgres   Redis
+      Printer thermal, laci                                       Postgres
                                                                          │
 ┌───────────────────────┐   cookie sesi owner                            │
-│ Web backoffice (Next) │ ─────────────────────────────────────────────►│
+│ Backoffice (statis)   │ ─────────────────────────────────────────────►│
 └───────────────────────┘                                                │
                                             API resmi Tapumi (P5) ◄─────┘ modul tapumi
 ```
+
+## Keputusan stack (2026-12-13)
+
+Kriteria: cepat, hemat resource, APK kecil, dukungan printer/hardware luas.
+
+| Lapisan | Keputusan | Alasan |
+|---|---|---|
+| Aplikasi kasir | **Kotlin native + Jetpack Compose** | Akses langsung Bluetooth, USB, LAN, dan SDK vendor terminal POS (semuanya Java/Kotlin); APK paling kecil di antara framework UI modern; sama dengan Tapumi Bisnis Android. Flutter/React Native tetap butuh Kotlin untuk hardware dan menambah 5–12 MB. |
+| Backend | **Go** | Satu biner, RAM puluhan MB, sama dengan Tapumi. Beban POS (terima sinkron, rollup laporan) dibatasi Postgres, bukan CPU. |
+| Rust | **Tidak dipakai** | Tidak ada komputasi berat di kasir maupun server; JNI menambah 1–3 MB per ABI, crash native, build NDK, dan bahasa keempat. Logika bersama Go/Kotlin dijaga dengan vektor test bersama (`CONVENTIONS.md`). Pertimbangkan ulang hanya bila ada iOS/desktop dan mesin sinkron perlu satu kode (Kotlin Multiplatform juga kandidat), atau profiling membuktikan hotspot. |
+| Redis | **Ditunda** | Data sementara di Postgres (`expires_at`), rate limit di memori; satu layanan lebih sedikit. Tambah bila API berjalan lebih dari satu instance. |
+| Web backoffice | **Next.js ekspor statis** | Konsisten dengan Tapumi, tanpa server Node: file statis di Caddy/CDN, semua data lewat API dengan cookie sesi dari API. Konsekuensi: tidak ada route handler, server action, atau middleware Next; penjaga login di klien, otorisasi tetap di API. |
 
 ## URL (usulan)
 

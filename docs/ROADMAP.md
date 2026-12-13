@@ -7,7 +7,7 @@
 | **P0 Fondasi** | monorepo, Makefile, docker compose, Go skeleton (core, tenant, device), OpenAPI kerangka, Android skeleton (modul, Room, designsystem), backoffice skeleton, CI | `make dev`, `make test`, `make build-android` jalan di CI |
 | **P1 Katalog & perangkat** | backoffice: outlet, pajak/service, katalog + Varian + Tambahan, staf + PIN, pairing; tablet: pairing, pull master data, PIN offline | tablet baru dipasang, katalog tampil offline, staf masuk PIN tanpa internet |
 | **P2 Jualan offline** | register, keranjang, diskon, open bill, bayar (tunai, QRIS statis, EDC, transfer, split), shift, kas masuk/keluar, override, Room + outbox | satu hari jualan penuh dalam mode pesawat dengan ringkasan shift benar |
-| **P3 Sinkron & cetak** | push/pull, idempotensi, rollup laporan; struk & tiket dapur ESC/POS, laci | data offline masuk server tanpa duplikat; struk tercetak di 58 & 80 mm |
+| **P3 Sinkron & cetak** | push/pull, idempotensi, rollup laporan; struk & tiket dapur ESC/POS (teks + raster), printer bawaan terminal POS, laci, Test print | data offline masuk server tanpa duplikat; struk tercetak di 58 & 80 mm |
 | **P4 Laporan & refund** | laporan backoffice, export CSV, refund, cetak ulang, riwayat | owner menutup buku harian dari backoffice |
 | **P5 Integrasi Tapumi** | Connect Tapumi, stempel dari transaksi, kirim menu ke draf Tapumi, "Tidak tersedia" | kasir memberi stempel Tapumi dari layar setelah bayar |
 | **P6 Rilis** | billing, APK publik, staging/production, backup, pilot 3–5 merchant | merchant pilot berjualan ≥ 2 minggu tanpa kehilangan data |
@@ -23,11 +23,11 @@
 | 5 | SSO akun owner dengan Tapumi | tidak di MVP; Connect Tapumi pakai token integrasi |
 | 6 | Self-signup merchant | tidak; dibuat lewat CLI/admin |
 | 7 | Enkripsi database lokal (SQLCipher) | tidak; dikecualikan dari backup |
-| 8 | Dukungan printer bawaan tablet POS (Sunmi-type) | setelah MVP |
+| 8 | Dukungan printer bawaan tablet POS (Sunmi-type) | **diputuskan 2026-12-13:** masuk MVP (P3), lewat printer virtual ESC/POS atau SDK vendor |
 | 9 | Open bill dibagi antar tablet | tidak; per perangkat |
 | 10 | "Powered by Tapumi" di struk bisa dimatikan | tidak bisa dimatikan |
 | 11 | Dasar PBJT termasuk service charge | opsi outlet, default ya; konfirmasi konsultan pajak |
-| 12 | Hilt vs DI manual di Android | putuskan di P0 |
+| 12 | Hilt vs DI manual di Android | **diputuskan 2026-12-13:** DI manual |
 | 13 | Satu VPS dengan Tapumi atau terpisah | putuskan di P6 |
 | 14 | Membuka aturan 1 Tapumi ("tanpa integrasi kasir") untuk Tapumi POS | wajib diputuskan sebelum P5 |
 

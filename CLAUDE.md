@@ -53,12 +53,14 @@ Sama dengan Tapumi (`../cafely/CLAUDE.md` → Bahasa UI):
 
 | Lapisan | Teknologi |
 |---|---|
-| Backend | Go, modular monolith, `chi`, `pgx/v5`, `sqlc`, `goose`, `River`, `go-redis`, `slog` (sama dengan Tapumi) |
-| Database | PostgreSQL (sumber kebenaran server), Redis (data sementara saja) |
-| Aplikasi kasir | Android tablet, Kotlin + Jetpack Compose, **Room** (SQLite) sebagai database lokal, **WorkManager** untuk sinkron, Ktor + kotlinx.serialization, `minSdk 28` |
-| Web backoffice | Next.js (App Router, TypeScript) |
+| Backend | Go, modular monolith, `chi`, `pgx/v5`, `sqlc`, `goose`, `River`, `slog` (sama dengan Tapumi, tanpa Redis di awal) |
+| Database | PostgreSQL saja (sumber kebenaran + data sementara ber-`expires_at`); Redis ditunda sampai API lebih dari satu instance |
+| Aplikasi kasir | Android tablet, Kotlin + Jetpack Compose, **Room** (SQLite) sebagai database lokal, **WorkManager** untuk sinkron, OkHttp + kotlinx.serialization, ZXing (scan QR), DI manual, `minSdk 28` |
+| Web backoffice | Next.js (App Router, TypeScript), **ekspor statis** (`output: 'export'`), tanpa server Node |
 | Kontrak API | OpenAPI 3.1 di `api/openapi.yaml` → generate server Go + client Kotlin/TS |
-| Hardware | Printer thermal ESC/POS 58/80 mm (Bluetooth, USB, LAN), laci uang via printer, scanner barcode HID |
+| Hardware | Printer thermal ESC/POS 58/80 mm (Bluetooth, USB, LAN), printer bawaan terminal POS Android, printer label TSPL, laci uang via printer, scanner barcode HID |
+
+Bahasa hanya **Go, Kotlin, TypeScript**. Tidak memakai Rust/C++ lewat JNI, Flutter, atau React Native (alasan: `docs/ARCHITECTURE.md` → Keputusan stack).
 
 ## Struktur repo (monorepo, rencana)
 
@@ -101,7 +103,7 @@ Berbeda dengan Tapumi, Android **tidak** dipisah ke repo sendiri: satu repo, sat
 - **Waktu:** `timestamptz` UTC di server; di perangkat simpan epoch millis UTC + zona waktu outlet. Logika domain menerima `clock.Clock` (Go) / `Clock` (Kotlin), jangan `time.Now()` / `System.currentTimeMillis()` langsung.
 - **Jam perangkat tidak dipercaya** untuk keamanan: server mencatat `received_at` sendiri; `occurred_at` dari perangkat dipakai untuk laporan, dengan deteksi selisih jam (lihat `docs/OFFLINE_SYNC.md`).
 - **Snapshot harga:** baris order menyimpan nama, harga, pajak saat transaksi; perubahan menu tidak mengubah transaksi lama.
-- **Redis hanya untuk data yang boleh hilang.** Sumber kebenaran Postgres (server) dan Room (perangkat, sampai tersinkron).
+- **Data sementara** (kode pairing, anti-replay) di tabel Postgres dengan `expires_at`, rate limit di memori proses. Sumber kebenaran Postgres (server) dan Room (perangkat, sampai tersinkron). Bila Redis ditambahkan nanti, hanya untuk data yang boleh hilang.
 - **Job latar belakang** lewat River, idempoten. Sinkron di perangkat lewat WorkManager, idempoten.
 - Error API `application/problem+json` (RFC 9457).
 - **Tanpa PII di log.** Nomor HP tersamar.
@@ -111,7 +113,7 @@ Berbeda dengan Tapumi, Android **tidak** dipisah ke repo sendiri: satu repo, sat
 ## Perintah (rencana, dibuat di P0)
 
 ```
-make dev            # postgres + redis via docker compose, migrate, api + worker hot reload
+make dev            # postgres via docker compose, migrate, api + worker hot reload
 make migrate        # goose up
 make seed           # merchant, outlet, menu, staf, perangkat dev
 make sqlc           # generate query
