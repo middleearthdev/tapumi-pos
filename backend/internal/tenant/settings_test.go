@@ -10,7 +10,9 @@ func valid() Settings {
 	return Settings{
 		Name: " Senja Kemang ", Timezone: "Asia/Jakarta", BusinessDayStartsAt: "04:00",
 		TaxRateBp: 1000, TaxLabel: "PBJT", ServiceRateBp: 500, ServiceTaxable: true,
-		CashRoundingMode: "none",
+		CashRoundingMode: "none", CounterPreset: "kitchen", OrderTypes: []string{"take_away", "dine_in", "dine_in"},
+		OrderName: "optional", PaymentMethods: []string{"transfer", "cash"}, CashOutLimit: 100000,
+		BlindClose: true, IdleLockMinutes: 5,
 	}
 }
 
@@ -21,6 +23,9 @@ func TestNormalizeValid(t *testing.T) {
 	}
 	if s.Name != "Senja Kemang" {
 		t.Fatalf("name not trimmed: %q", s.Name)
+	}
+	if strings.Join(s.OrderTypes, ",") != "dine_in,take_away" || strings.Join(s.PaymentMethods, ",") != "cash,transfer" {
+		t.Fatalf("lists not canonical: %v %v", s.OrderTypes, s.PaymentMethods)
 	}
 	r := valid()
 	r.CashRoundingMode, r.CashRoundingUnit = "nearest", 500
@@ -37,6 +42,15 @@ func TestNormalizeErrors(t *testing.T) {
 		{"name", func(s *Settings) { s.Name = "  " }},
 		{"name", func(s *Settings) { s.Name = strings.Repeat("a", 101) }},
 		{"timezone", func(s *Settings) { s.Timezone = "Asia/Singapore" }},
+		{"counterPreset", func(s *Settings) { s.CounterPreset = "express" }},
+		{"orderTypes", func(s *Settings) { s.OrderTypes = nil }},
+		{"orderTypes", func(s *Settings) { s.OrderTypes = []string{"delivery"} }},
+		{"orderName", func(s *Settings) { s.OrderName = "maybe" }},
+		{"paymentMethods", func(s *Settings) { s.PaymentMethods = []string{} }},
+		{"paymentMethods", func(s *Settings) { s.PaymentMethods = []string{"cash", "card_number"} }},
+		{"cashOutLimit", func(s *Settings) { s.CashOutLimit = -1 }},
+		{"idleLockMinutes", func(s *Settings) { s.IdleLockMinutes = 0 }},
+		{"idleLockMinutes", func(s *Settings) { s.IdleLockMinutes = 61 }},
 		{"businessDayStartsAt", func(s *Settings) { s.BusinessDayStartsAt = "24:00" }},
 		{"businessDayStartsAt", func(s *Settings) { s.BusinessDayStartsAt = "4:00" }},
 		{"taxRateBp", func(s *Settings) { s.TaxRateBp = 1100 }},

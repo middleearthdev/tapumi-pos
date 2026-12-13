@@ -1,4 +1,4 @@
-package id.tapumi.pos.staff
+package id.tapumi.pos.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,9 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.tapumi.pos.designsystem.PosColors
 
-/** Six dots and a large keypad; digits never appear on screen. */
+/** Six dots and a large keypad; digits never appear on screen. Shared by staff sign-in and manager approval. */
 @Composable
 fun PinPad(
     length: Int,

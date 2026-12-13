@@ -16,6 +16,8 @@
 - Master data disimpan apa adanya dari server + `version` per entitas.
 - Database lokal dienkripsi? **Keputusan terbuka** (SQLCipher menambah ukuran & kerumitan; data tidak berisi PII pelanggan). Default: tidak, tetapi dikecualikan dari backup Android.
 - Migrasi Room bernomor dan dites (`MigrationTestHelper`). Dilarang `fallbackToDestructiveMigration`.
+- Room v3 (P2) menambah `shifts`, `orders`, `order_lines`, `order_line_modifiers`, `payments`, `cash_movements`, `overrides`, `receipt_counters`, `sync_outbox`. Aturan append-only dijaga **trigger SQLite** (`SalesGuards`), bukan hanya kode: order `paid`/`voided` tidak bisa diubah kecuali `prepStatus`, baris order final dan pembayaran tidak bisa diubah/dihapus, shift tertutup tidak bisa diubah, satu shift terbuka per perangkat.
+- Payload outbox P2 = agregat utuh (`order` dengan baris, Tambahan, pembayaran; `shift`; `cash_movement`; `override`), ditulis setiap order keluar dari draft dan setiap perubahan setelahnya. Push ke server dibuat di P3; sampai saat itu outbox hanya menumpuk dan tidak pernah dihapus.
 - Data `synced` lebih tua dari 30 hari boleh dipangkas dari perangkat; data `pending` **tidak pernah** dihapus otomatis.
 
 ## Push (transaksi)

@@ -55,6 +55,7 @@ dependencies {
     implementation(project(":core:db"))
     implementation(project(":core:auth"))
     implementation(project(":core:sync"))
+    implementation(project(":core:sales"))
     implementation(project(":core:designsystem"))
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:staff"))

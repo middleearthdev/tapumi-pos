@@ -44,6 +44,36 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate2To3KeepsSettingsAndInstallsGuards() {
+        helper.createDatabase(dbName, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO outlet_settings (outletId, name, edition, timezone, businessDayStartsAt, taxRateBp, taxLabel, " +
+                    "taxInclusive, serviceRateBp, serviceTaxable, updatedAtMillis) " +
+                    "VALUES ('o1', 'Senja Kemang', 'counter', 'Asia/Jakarta', '04:00', 1000, 'PBJT', 0, 500, 1, 1)"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 3, true, Migrations.MIGRATION_2_3).use { db ->
+            db.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'").use { c ->
+                c.moveToFirst()
+                assertEquals(SalesGuards.SQL.size, c.getInt(0))
+            }
+        }
+        val db =
+            Room
+                .databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, PosDatabase::class.java, dbName)
+                .addMigrations(*Migrations.ALL)
+                .build()
+        runBlocking {
+            val outlet = db.outletSettings().get()!!
+            assertEquals("kitchen", outlet.counterPreset)
+            assertEquals("dine_in,take_away", outlet.orderTypes)
+            assertEquals(5, outlet.idleLockMinutes)
+            assertEquals(0, db.sales().outboxCount())
+        }
+        db.close()
+    }
+
+    @Test
     fun everyVersionOpensWithAllMigrations() {
         helper.createDatabase(dbName, 1).close()
         helper.runMigrationsAndValidate(

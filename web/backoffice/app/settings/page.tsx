@@ -6,7 +6,7 @@ import type { components } from "@tapumi-pos/api-client";
 import { AppShell } from "@/components/AppShell";
 import { api } from "@/lib/api";
 import { webClient } from "@/lib/session";
-import { parseFieldErrors } from "@/lib/format";
+import { parseFieldErrors, parseRupiah } from "@/lib/format";
 
 type Outlet = components["schemas"]["OutletSettings"];
 type Input = components["schemas"]["OutletSettingsInput"];
@@ -26,6 +26,24 @@ function fromBp(bp: number): string {
   return bp % 100 === 0 ? String(bp / 100) : `${Math.floor(bp / 100)},${String(bp % 100).padStart(2, "0").replace(/0$/, "")}`;
 }
 
+const orderTypes: { value: Input["orderTypes"][number]; label: string }[] = [
+  { value: "dine_in", label: "Makan di tempat" },
+  { value: "take_away", label: "Bawa pulang" },
+];
+const methods: { value: Input["paymentMethods"][number]; label: string }[] = [
+  { value: "cash", label: "Tunai" },
+  { value: "qris_static", label: "QRIS" },
+  { value: "card_debit", label: "Debit" },
+  { value: "card_credit", label: "Kredit" },
+  { value: "transfer", label: "Transfer" },
+];
+
+// Toggles a value in a list while keeping the given display order.
+function toggle<T>(list: T[], value: T, order: T[]): T[] {
+  const next = list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+  return order.filter((v) => next.includes(v));
+}
+
 function toInput(o: Outlet): Input {
   const rest: Partial<Outlet> = { ...o };
   delete rest.id;
@@ -41,6 +59,18 @@ function Field({ label, error, help, children }: { label: string; error?: string
       {help && !error && <small className="muted">{help}</small>}
       {error && <small className="error">{error}</small>}
     </label>
+  );
+}
+
+// Checkbox groups need a fieldset: a wrapping label would make its caption toggle the first box.
+function Group({ label, error, help, children }: { label: string; error?: string; help?: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="field">
+      <legend>{label}</legend>
+      {children}
+      {help && !error && <small className="muted">{help}</small>}
+      {error && <small className="error">{error}</small>}
+    </fieldset>
   );
 }
 
@@ -151,6 +181,73 @@ function SettingsForm({ outlet, onSaved }: { outlet: Outlet; onSaved: (o: Outlet
       </section>
 
       <section>
+        <h2>Register</h2>
+        <div className="row">
+          <Field
+            label="Counter preset"
+            error={errors.counterPreset}
+            help={
+              form.counterPreset === "kitchen"
+                ? "Nomor antrean, daftar Diproses dan Siap untuk memanggil pelanggan."
+                : "Tanpa antrean. Setelah bayar langsung kembali ke pesanan baru."
+            }
+          >
+            <select value={form.counterPreset} onChange={(e) => set("counterPreset", e.target.value as Input["counterPreset"])}>
+              <option value="kitchen">Dengan dapur</option>
+              <option value="quick">Cepat</option>
+            </select>
+          </Field>
+          <Field label="Order name" error={errors.orderName} help="Nama pelanggan atau nomor meja di pesanan.">
+            <select value={form.orderName} onChange={(e) => set("orderName", e.target.value as Input["orderName"])}>
+              <option value="off">Tidak dipakai</option>
+              <option value="optional">Opsional</option>
+              <option value="required">Wajib</option>
+            </select>
+          </Field>
+        </div>
+        <Group label="Order types" error={errors.orderTypes} help="Kasir hanya ditanya tipe pesanan bila lebih dari satu aktif.">
+          <span className="checks">
+            {orderTypes.map((t) => (
+              <label key={t.value} className="check">
+                <input
+                  type="checkbox"
+                  checked={form.orderTypes.includes(t.value)}
+                  onChange={() => set("orderTypes", toggle(form.orderTypes, t.value, orderTypes.map((x) => x.value)))}
+                />
+                {t.label}
+              </label>
+            ))}
+          </span>
+        </Group>
+        <Group label="Payment methods" error={errors.paymentMethods} help="QRIS statis, Debit, Kredit, dan Transfer hanya dicatat, tanpa koneksi ke bank.">
+          <span className="checks">
+            {methods.map((m) => (
+              <label key={m.value} className="check">
+                <input
+                  type="checkbox"
+                  checked={form.paymentMethods.includes(m.value)}
+                  onChange={() => set("paymentMethods", toggle(form.paymentMethods, m.value, methods.map((x) => x.value)))}
+                />
+                {m.label}
+              </label>
+            ))}
+          </span>
+        </Group>
+        <Field label="Lock after idle" error={errors.idleLockMinutes} help="Tablet terkunci dan staf masuk lagi dengan PIN.">
+          <span className="suffix">
+            <input
+              type="number"
+              min={1}
+              max={60}
+              value={form.idleLockMinutes}
+              onChange={(e) => set("idleLockMinutes", Number(e.target.value))}
+            />
+            <span>menit</span>
+          </span>
+        </Field>
+      </section>
+
+      <section>
         <h2>Cash & discounts</h2>
         <div className="row">
           <Field label="Cash rounding" error={errors.cashRoundingMode ?? errors.cashRoundingUnit} help="Hanya untuk pembayaran tunai.">
@@ -184,6 +281,21 @@ function SettingsForm({ outlet, onSaved }: { outlet: Outlet; onSaved: (o: Outlet
             <PercentInput bp={form.manualDiscountLimitBp} onChange={(v) => set("manualDiscountLimitBp", v)} />
           </Field>
         </div>
+        <Field label="Cash out without PIN" error={errors.cashOutLimit} help="Kas keluar di atas jumlah ini butuh PIN manajer.">
+          <span className="suffix">
+            <span>Rp</span>
+            <input
+              inputMode="numeric"
+              value={form.cashOutLimit === 0 ? "" : form.cashOutLimit.toLocaleString("id-ID")}
+              placeholder="0"
+              onChange={(e) => set("cashOutLimit", parseRupiah(e.target.value))}
+            />
+          </span>
+        </Field>
+        <label className="check">
+          <input type="checkbox" checked={form.blindClose} onChange={(e) => set("blindClose", e.target.checked)} />
+          Kasir menghitung laci tanpa melihat kas seharusnya saat tutup shift
+        </label>
       </section>
 
       <section>

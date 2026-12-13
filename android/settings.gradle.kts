@@ -23,6 +23,8 @@ include(
     ":core:sync",
     ":core:db",
     ":core:money",
+    ":core:order",
+    ":core:sales",
     ":core:designsystem",
     ":feature:onboarding",
     ":feature:staff",

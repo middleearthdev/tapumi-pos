@@ -94,6 +94,29 @@ interface CatalogDao {
     @Query("SELECT COUNT(*) FROM items")
     suspend fun itemCount(): Int
 
+    @Query("SELECT * FROM items WHERE id = :id")
+    suspend fun item(id: String): ItemEntity?
+
+    @Query("SELECT * FROM items WHERE barcode = :barcode AND barcode != '' LIMIT 1")
+    suspend fun itemByBarcode(barcode: String): ItemEntity?
+
+    @Query("SELECT * FROM categories WHERE id = :id")
+    suspend fun category(id: String): CategoryEntity?
+
+    @Query("SELECT * FROM variants WHERE itemId = :itemId ORDER BY position, name, id")
+    suspend fun variantsOf(itemId: String): List<VariantEntity>
+
+    @Query(
+        """
+        SELECT g.* FROM modifier_groups g JOIN item_modifier_groups l ON l.groupId = g.id
+        WHERE l.itemId = :itemId ORDER BY l.position, g.position, g.name
+        """
+    )
+    suspend fun groupsOf(itemId: String): List<ModifierGroupEntity>
+
+    @Query("SELECT * FROM modifiers WHERE groupId IN (:groupIds) ORDER BY position, name, id")
+    suspend fun modifiersIn(groupIds: List<String>): List<ModifierEntity>
+
     @Upsert
     suspend fun upsertCategories(rows: List<CategoryEntity>)
 

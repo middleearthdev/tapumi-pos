@@ -35,5 +35,40 @@ object Migrations {
             }
         }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
+    /** v3 (P2): register settings, shifts, orders, payments, cash movements, overrides, receipt counters, outbox. */
+    val MIGRATION_2_3 =
+        object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `counterPreset` TEXT NOT NULL DEFAULT 'kitchen'",
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `orderTypes` TEXT NOT NULL DEFAULT 'dine_in,take_away'",
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `orderName` TEXT NOT NULL DEFAULT 'optional'",
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `paymentMethods` TEXT NOT NULL DEFAULT 'cash,qris_static,card_debit,card_credit,transfer'",
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `cashOutLimit` INTEGER NOT NULL DEFAULT 100000",
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `blindClose` INTEGER NOT NULL DEFAULT 1",
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `idleLockMinutes` INTEGER NOT NULL DEFAULT 5",
+                    "CREATE TABLE IF NOT EXISTS `shifts` (`id` TEXT NOT NULL, `outletId` TEXT NOT NULL, `deviceId` TEXT NOT NULL, `openedByStaffId` TEXT NOT NULL, `openedAtMillis` INTEGER NOT NULL, `openingCash` INTEGER NOT NULL, `businessDate` TEXT NOT NULL, `closedByStaffId` TEXT, `closedAtMillis` INTEGER, `countedCash` INTEGER, `expectedCash` INTEGER, `difference` INTEGER, `closeNote` TEXT NOT NULL, `syncState` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE INDEX IF NOT EXISTS `index_shifts_closedAtMillis` ON `shifts` (`closedAtMillis`)",
+                    "CREATE TABLE IF NOT EXISTS `orders` (`id` TEXT NOT NULL, `shiftId` TEXT NOT NULL, `outletId` TEXT NOT NULL, `deviceId` TEXT NOT NULL, `staffId` TEXT NOT NULL, `status` TEXT NOT NULL, `orderType` TEXT NOT NULL, `customerName` TEXT NOT NULL, `receiptNo` TEXT, `queueNo` INTEGER, `businessDate` TEXT, `createdAtMillis` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL, `closedAtMillis` INTEGER, `orderDiscountKind` TEXT, `orderDiscountValue` INTEGER NOT NULL, `orderDiscountApprovedBy` TEXT, `taxRateBp` INTEGER NOT NULL, `taxLabel` TEXT NOT NULL, `taxInclusive` INTEGER NOT NULL, `serviceRateBp` INTEGER NOT NULL, `serviceTaxable` INTEGER NOT NULL, `gross` INTEGER NOT NULL, `discountTotal` INTEGER NOT NULL, `subtotal` INTEGER NOT NULL, `service` INTEGER NOT NULL, `tax` INTEGER NOT NULL, `total` INTEGER NOT NULL, `roundingAmount` INTEGER NOT NULL, `voidReason` TEXT NOT NULL, `voidedByStaffId` TEXT, `voidApprovedBy` TEXT, `prepStatus` TEXT NOT NULL, `syncState` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE INDEX IF NOT EXISTS `index_orders_shiftId` ON `orders` (`shiftId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_orders_status` ON `orders` (`status`)",
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_orders_receiptNo` ON `orders` (`receiptNo`)",
+                    "CREATE TABLE IF NOT EXISTS `order_lines` (`id` TEXT NOT NULL, `orderId` TEXT NOT NULL, `position` INTEGER NOT NULL, `itemId` TEXT NOT NULL, `variantId` TEXT NOT NULL, `itemName` TEXT NOT NULL, `variantName` TEXT NOT NULL, `categoryName` TEXT NOT NULL, `unitPrice` INTEGER NOT NULL, `qty` INTEGER NOT NULL, `note` TEXT NOT NULL, `taxable` INTEGER NOT NULL, `serviceApplies` INTEGER NOT NULL, `discountKind` TEXT, `discountValue` INTEGER NOT NULL, `discountApprovedBy` TEXT, `gross` INTEGER NOT NULL, `lineDiscount` INTEGER NOT NULL, `orderDiscount` INTEGER NOT NULL, `net` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE INDEX IF NOT EXISTS `index_order_lines_orderId` ON `order_lines` (`orderId`)",
+                    "CREATE TABLE IF NOT EXISTS `order_line_modifiers` (`lineId` TEXT NOT NULL, `position` INTEGER NOT NULL, `orderId` TEXT NOT NULL, `groupId` TEXT NOT NULL, `modifierId` TEXT NOT NULL, `groupName` TEXT NOT NULL, `name` TEXT NOT NULL, `price` INTEGER NOT NULL, PRIMARY KEY(`lineId`, `position`))",
+                    "CREATE TABLE IF NOT EXISTS `payments` (`id` TEXT NOT NULL, `orderId` TEXT NOT NULL, `shiftId` TEXT NOT NULL, `method` TEXT NOT NULL, `amount` INTEGER NOT NULL, `tendered` INTEGER NOT NULL, `changeAmount` INTEGER NOT NULL, `reference` TEXT NOT NULL, `staffId` TEXT NOT NULL, `occurredAtMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE INDEX IF NOT EXISTS `index_payments_orderId` ON `payments` (`orderId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_payments_shiftId` ON `payments` (`shiftId`)",
+                    "CREATE TABLE IF NOT EXISTS `cash_movements` (`id` TEXT NOT NULL, `shiftId` TEXT NOT NULL, `kind` TEXT NOT NULL, `amount` INTEGER NOT NULL, `reason` TEXT NOT NULL, `staffId` TEXT NOT NULL, `approvedByStaffId` TEXT, `occurredAtMillis` INTEGER NOT NULL, `syncState` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE INDEX IF NOT EXISTS `index_cash_movements_shiftId` ON `cash_movements` (`shiftId`)",
+                    "CREATE TABLE IF NOT EXISTS `overrides` (`id` TEXT NOT NULL, `action` TEXT NOT NULL, `entityId` TEXT NOT NULL, `requestedByStaffId` TEXT NOT NULL, `approvedByStaffId` TEXT NOT NULL, `reason` TEXT NOT NULL, `occurredAtMillis` INTEGER NOT NULL, `syncState` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE TABLE IF NOT EXISTS `receipt_counters` (`businessDate` TEXT NOT NULL, `lastSeq` INTEGER NOT NULL, PRIMARY KEY(`businessDate`))",
+                    "CREATE TABLE IF NOT EXISTS `sync_outbox` (`id` TEXT NOT NULL, `entity` TEXT NOT NULL, `entityId` TEXT NOT NULL, `payloadJson` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, `lastError` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE INDEX IF NOT EXISTS `index_sync_outbox_createdAtMillis` ON `sync_outbox` (`createdAtMillis`)"
+                ).forEach(db::execSQL)
+                SalesGuards.install(db)
+            }
+        }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 }

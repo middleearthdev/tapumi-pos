@@ -170,6 +170,13 @@ type Outlet struct {
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
 	ChangeSeq             int64
+	CounterPreset         string
+	OrderTypes            []string
+	OrderName             string
+	PaymentMethods        []string
+	CashOutLimit          int64
+	BlindClose            bool
+	IdleLockMinutes       int32
 }
 
 type OwnerSession struct {

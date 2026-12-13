@@ -132,8 +132,18 @@ textarea {
   margin-bottom: 12px;
   font-size: 14px;
 }
-.field > span {
+.field > span,
+.field > legend {
   font-weight: 600;
+}
+fieldset.field {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+fieldset.field > legend {
+  padding: 0;
+  margin-bottom: 6px;
 }
 .field.narrow {
   max-width: 320px;

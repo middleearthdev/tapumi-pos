@@ -36,6 +36,8 @@ import id.tapumi.pos.auth.SignedInStaff
 import id.tapumi.pos.db.StaffDao
 import id.tapumi.pos.db.StaffEntity
 import id.tapumi.pos.designsystem.EmptyState
+import id.tapumi.pos.designsystem.PIN_LENGTH
+import id.tapumi.pos.designsystem.PinPad
 import id.tapumi.pos.designsystem.PosColors
 import java.text.DateFormat
 import java.util.Date

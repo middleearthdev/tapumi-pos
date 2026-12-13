@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="counter_cart_title">Order</string>
-    <string name="counter_cart_empty">Pilih item dari menu untuk mulai pesanan.</string>
+    <string name="tab_register">Register</string>
+    <string name="tab_bills">Open Bills (%1$d)</string>
+    <string name="tab_orders">Orders (%1$d)</string>
+    <string name="tab_shift">Shift</string>
+    <string name="done_title">Lunas</string>
+    <string name="done_queue">Nomor pesanan</string>
+    <string name="done_change">Kembalian %1$s</string>
+    <string name="done_no_change">Tanpa kembalian</string>
+    <string name="done_receipt">Struk %1$s</string>
+    <string name="done_new">New order</string>
+    <string name="done_banner">Lunas %1$s · %2$s</string>
+    <string name="bill_saved">Open bill %1$s disimpan.</string>
+    <string name="orders_title">Orders</string>
+    <string name="orders_empty">Belum ada pesanan yang diproses. Pesanan yang sudah dibayar muncul di sini sampai diambil.</string>
+    <string name="orders_preparing">Diproses</string>
+    <string name="orders_ready">Siap</string>
+    <string name="orders_mark_ready">Mark ready</string>
+    <string name="orders_picked_up">Picked up</string>
+    <string name="shift_closed">Shift ditutup. Selisih %1$s.</string>
 </resources>

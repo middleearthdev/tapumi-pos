@@ -541,6 +541,20 @@ export interface components {
         CashRoundingUnit: 0 | 100 | 500 | 1000;
         /** @enum {string} */
         CashRoundingMode: "none" | "down" | "nearest";
+        /**
+         * @description Counter edition preset (docs/PRODUCT.md); quick = no queue number or kitchen, kitchen = queue number, kitchen ticket and order status list.
+         * @enum {string}
+         */
+        CounterPreset: "quick" | "kitchen";
+        /** @enum {string} */
+        OrderType: "dine_in" | "take_away";
+        /**
+         * @description Whether the register asks for a customer name or table number.
+         * @enum {string}
+         */
+        OrderNameMode: "off" | "optional" | "required";
+        /** @enum {string} */
+        PaymentMethodCode: "cash" | "qris_static" | "card_debit" | "card_credit" | "transfer";
         OutletSettingsInput: {
             name: string;
             address: string;
@@ -559,6 +573,16 @@ export interface components {
             receiptHeader: string;
             receiptFooter: string;
             taxNumber: string;
+            counterPreset: components["schemas"]["CounterPreset"];
+            /** @description The register asks for the order type only when more than one is enabled. */
+            orderTypes: components["schemas"]["OrderType"][];
+            orderName: components["schemas"]["OrderNameMode"];
+            paymentMethods: components["schemas"]["PaymentMethodCode"][];
+            /** @description Largest cash out a cashier may record without a manager PIN; 0 = always needs a PIN. */
+            cashOutLimit: components["schemas"]["Rupiah"];
+            /** @description Hide expected cash until the cashier enters the counted cash (docs/PAYMENTS.md). */
+            blindClose: boolean;
+            idleLockMinutes: number;
         };
         OutletSettings: components["schemas"]["OutletSettingsInput"] & {
             /** Format: uuid */

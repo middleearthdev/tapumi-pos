@@ -75,6 +75,9 @@ func (s *Server) UpdateOutletSettings(ctx context.Context, req apigen.UpdateOutl
 		CashRoundingUnit: int(b.CashRoundingUnit), CashRoundingMode: string(b.CashRoundingMode),
 		ManualDiscountLimitBp: b.ManualDiscountLimitBp,
 		ReceiptHeader:         b.ReceiptHeader, ReceiptFooter: b.ReceiptFooter, TaxNumber: b.TaxNumber,
+		CounterPreset: string(b.CounterPreset), OrderTypes: strs(b.OrderTypes), OrderName: string(b.OrderName),
+		PaymentMethods: strs(b.PaymentMethods), CashOutLimit: b.CashOutLimit, BlindClose: b.BlindClose,
+		IdleLockMinutes: b.IdleLockMinutes,
 	})
 	var ve *tenant.ValidationError
 	switch {
@@ -97,5 +100,24 @@ func outletSettings(o dbq.Outlet) apigen.OutletSettings {
 		CashRoundingUnit: apigen.CashRoundingUnit(o.CashRoundingUnit), CashRoundingMode: apigen.CashRoundingMode(o.CashRoundingMode),
 		ManualDiscountLimitBp: int(o.ManualDiscountLimitBp),
 		ReceiptHeader:         o.ReceiptHeader, ReceiptFooter: o.ReceiptFooter, TaxNumber: o.TaxNumber,
+		CounterPreset: apigen.CounterPreset(o.CounterPreset), OrderTypes: enums[apigen.OrderType](o.OrderTypes),
+		OrderName: apigen.OrderNameMode(o.OrderName), PaymentMethods: enums[apigen.PaymentMethodCode](o.PaymentMethods),
+		CashOutLimit: o.CashOutLimit, BlindClose: o.BlindClose, IdleLockMinutes: int(o.IdleLockMinutes),
 	}
+}
+
+func strs[T ~string](in []T) []string {
+	out := make([]string, len(in))
+	for i, v := range in {
+		out[i] = string(v)
+	}
+	return out
+}
+
+func enums[T ~string](in []string) []T {
+	out := make([]T, len(in))
+	for i, v := range in {
+		out[i] = T(v)
+	}
+	return out
 }

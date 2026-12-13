@@ -15,6 +15,7 @@ dependencies {
     api(project(":core:designsystem"))
     api(project(":core:money"))
     api(project(":core:db"))
+    api(project(":core:sales"))
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
 }

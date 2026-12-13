@@ -1,0 +1,143 @@
+package id.tapumi.pos.register
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import id.tapumi.pos.money.formatRupiah
+import id.tapumi.pos.order.Modifiers
+import id.tapumi.pos.sales.CartItem
+import id.tapumi.pos.sales.ChosenModifier
+import id.tapumi.pos.sales.ItemDetail
+
+/** Choose a Varian and Tambahan; only shown when the item has a choice to make (docs/PRODUCT.md register rule). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ItemDialog(
+    item: ItemDetail,
+    onAdd: (CartItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var variantId by remember { mutableStateOf(item.variants.singleOrNull()?.id) }
+    var chosen by remember {
+        mutableStateOf(
+            item.groups.associate { g ->
+                g.id to (if (g.minSelect == 1 && g.maxSelect == 1) setOfNotNull(g.options.firstOrNull { it.available }?.id) else emptySet())
+            }
+        )
+    }
+    var qty by remember { mutableLongStateOf(1L) }
+    var note by remember { mutableStateOf("") }
+    val variant = item.variants.firstOrNull { it.id == variantId }
+    val problems = Modifiers.validate(item.groups, chosen)
+    val unit = variant?.let { Modifiers.unitPrice(it.price, item.groups, chosen) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(item.name) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                if (item.variants.size > 1) {
+                    Text(stringResource(R.string.item_variant), style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item.variants.forEach { v ->
+                            FilterChip(
+                                selected = v.id == variantId,
+                                onClick = { variantId = v.id },
+                                label = { Text("${v.name.ifBlank { item.name }} · ${formatRupiah(v.price)}") }
+                            )
+                        }
+                    }
+                }
+                item.groups.forEach { g ->
+                    val rule =
+                        when {
+                            g.minSelect > 0 && g.maxSelect == 1 -> stringResource(R.string.item_pick_one)
+                            g.minSelect > 0 -> stringResource(R.string.item_pick_range, g.minSelect, g.maxSelect)
+                            g.maxSelect > 0 -> stringResource(R.string.item_pick_up_to, g.maxSelect)
+                            else -> stringResource(R.string.item_optional)
+                        }
+                    Text("${g.name} · $rule", style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        g.options.forEach { o ->
+                            val label = if (o.price > 0) "${o.name} +${formatRupiah(o.price)}" else o.name
+                            FilterChip(
+                                selected = o.id in chosen[g.id].orEmpty(),
+                                enabled = o.available,
+                                onClick = { chosen = chosen + (g.id to Modifiers.toggle(g, chosen[g.id].orEmpty(), o.id)) },
+                                label = { Text(if (o.available) label else "$label · ${stringResource(R.string.catalog_unavailable)}") }
+                            )
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = { if (qty > 1) qty-- }) { Text("−") }
+                    Text(qty.toString(), style = MaterialTheme.typography.titleLarge)
+                    OutlinedButton(onClick = { if (qty < 999) qty++ }) { Text("+") }
+                }
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(60) },
+                    label = { Text(stringResource(R.string.item_note)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (variant == null) Text(stringResource(R.string.item_choose_variant), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = variant != null && problems.isEmpty(),
+                onClick = {
+                    val v = variant ?: return@Button
+                    onAdd(
+                        CartItem(
+                            itemId = item.itemId,
+                            variantId = v.id,
+                            itemName = item.name,
+                            variantName = v.name,
+                            categoryName = item.categoryName,
+                            variantPrice = v.price,
+                            taxable = item.taxable,
+                            serviceApplies = item.serviceApplies,
+                            modifiers =
+                            item.groups.flatMap { g ->
+                                g.options.filter {
+                                    it.id in chosen[g.id].orEmpty()
+                                }.map { ChosenModifier(g.id, g.name, it.id, it.name, it.price) }
+                            },
+                            qty = qty,
+                            note = note
+                        )
+                    )
+                }
+            ) { Text(stringResource(R.string.item_add, formatRupiah((unit ?: 0) * qty))) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+    )
+}

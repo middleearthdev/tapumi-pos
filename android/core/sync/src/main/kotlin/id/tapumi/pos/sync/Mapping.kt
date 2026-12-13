@@ -22,5 +22,12 @@ internal fun OutletSettings.toEntity(nowMillis: Long) =
         manualDiscountLimitBp = manualDiscountLimitBp,
         receiptHeader = receiptHeader,
         receiptFooter = receiptFooter,
-        taxNumber = taxNumber
+        taxNumber = taxNumber,
+        counterPreset = counterPreset.value,
+        orderTypes = orderTypes.joinToString(",") { it.value },
+        orderName = orderName.value,
+        paymentMethods = paymentMethods.joinToString(",") { it.value },
+        cashOutLimit = cashOutLimit,
+        blindClose = blindClose,
+        idleLockMinutes = idleLockMinutes
     )

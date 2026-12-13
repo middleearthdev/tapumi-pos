@@ -1,0 +1,343 @@
+package id.tapumi.pos.db
+
+import androidx.room.Dao
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+/** Transactions are made here first and pushed later (docs/OFFLINE_SYNC.md); ids are device UUIDv7. */
+object SyncStates {
+    const val PENDING = "pending"
+    const val SYNCED = "synced"
+    const val FAILED = "failed"
+}
+
+/** One shift per device at a time (docs/PAYMENTS.md → Shift); immutable once closed. */
+@Entity(tableName = "shifts", indices = [Index("closedAtMillis")])
+data class ShiftEntity(
+    @PrimaryKey val id: String,
+    val outletId: String,
+    val deviceId: String,
+    val openedByStaffId: String,
+    val openedAtMillis: Long,
+    val openingCash: Long,
+    val businessDate: String,
+    val closedByStaffId: String? = null,
+    val closedAtMillis: Long? = null,
+    val countedCash: Long? = null,
+    val expectedCash: Long? = null,
+    val difference: Long? = null,
+    val closeNote: String = "",
+    val syncState: String = SyncStates.PENDING
+)
+
+/** draft = cart on screen, open = Open bill, paid and voided are final (docs/ORDERS.md → Siklus pesanan). */
+@Entity(tableName = "orders", indices = [Index("shiftId"), Index("status"), Index(value = ["receiptNo"], unique = true)])
+data class OrderEntity(
+    @PrimaryKey val id: String,
+    val shiftId: String,
+    val outletId: String,
+    val deviceId: String,
+    val staffId: String,
+    val status: String,
+    val orderType: String,
+    val customerName: String = "",
+    val receiptNo: String? = null,
+    val queueNo: Int? = null,
+    val businessDate: String? = null,
+    val createdAtMillis: Long,
+    val updatedAtMillis: Long,
+    val closedAtMillis: Long? = null,
+    val orderDiscountKind: String? = null,
+    val orderDiscountValue: Long = 0,
+    val orderDiscountApprovedBy: String? = null,
+    val taxRateBp: Int = 0,
+    val taxLabel: String = "",
+    val taxInclusive: Boolean = false,
+    val serviceRateBp: Int = 0,
+    val serviceTaxable: Boolean = false,
+    val gross: Long = 0,
+    val discountTotal: Long = 0,
+    val subtotal: Long = 0,
+    val service: Long = 0,
+    val tax: Long = 0,
+    val total: Long = 0,
+    val roundingAmount: Long = 0,
+    val voidReason: String = "",
+    val voidedByStaffId: String? = null,
+    val voidApprovedBy: String? = null,
+    /** none, preparing, ready, picked_up: the kitchen preset's order list; not money, may change after paid. */
+    val prepStatus: String = "none",
+    val syncState: String = SyncStates.PENDING
+) {
+    companion object {
+        const val DRAFT = "draft"
+        const val OPEN = "open"
+        const val PAID = "paid"
+        const val VOIDED = "voided"
+    }
+}
+
+/** Snapshot of what was sold: name, Varian, price and tax flags at the time (CLAUDE.md → Snapshot harga). */
+@Entity(tableName = "order_lines", indices = [Index("orderId")])
+data class OrderLineEntity(
+    @PrimaryKey val id: String,
+    val orderId: String,
+    val position: Int,
+    val itemId: String,
+    val variantId: String,
+    val itemName: String,
+    val variantName: String,
+    val categoryName: String,
+    val unitPrice: Long,
+    val qty: Long,
+    val note: String = "",
+    val taxable: Boolean,
+    val serviceApplies: Boolean,
+    val discountKind: String? = null,
+    val discountValue: Long = 0,
+    val discountApprovedBy: String? = null,
+    val gross: Long = 0,
+    val lineDiscount: Long = 0,
+    val orderDiscount: Long = 0,
+    val net: Long = 0
+)
+
+@Entity(tableName = "order_line_modifiers", primaryKeys = ["lineId", "position"])
+data class OrderLineModifierEntity(
+    val lineId: String,
+    val position: Int,
+    val orderId: String,
+    val groupId: String,
+    val modifierId: String,
+    val groupName: String,
+    val name: String,
+    val price: Long
+)
+
+/** Recorded tender; non-cash is only recorded, never processed (CLAUDE.md rule 5). */
+@Entity(tableName = "payments", indices = [Index("orderId"), Index("shiftId")])
+data class PaymentEntity(
+    @PrimaryKey val id: String,
+    val orderId: String,
+    val shiftId: String,
+    val method: String,
+    val amount: Long,
+    val tendered: Long,
+    val changeAmount: Long,
+    val reference: String = "",
+    val staffId: String,
+    val occurredAtMillis: Long
+)
+
+/** Cash in/out of the drawer during a shift. */
+@Entity(tableName = "cash_movements", indices = [Index("shiftId")])
+data class CashMovementEntity(
+    @PrimaryKey val id: String,
+    val shiftId: String,
+    val kind: String,
+    val amount: Long,
+    val reason: String,
+    val staffId: String,
+    val approvedByStaffId: String? = null,
+    val occurredAtMillis: Long,
+    val syncState: String = SyncStates.PENDING
+)
+
+/** A manager or owner PIN approval (CLAUDE.md rule 6). */
+@Entity(tableName = "overrides")
+data class OverrideEntity(
+    @PrimaryKey val id: String,
+    val action: String,
+    val entityId: String,
+    val requestedByStaffId: String,
+    val approvedByStaffId: String,
+    val reason: String,
+    val occurredAtMillis: Long,
+    val syncState: String = SyncStates.PENDING
+)
+
+/** Last receipt sequence per business date on this device. */
+@Entity(tableName = "receipt_counters")
+data class ReceiptCounterEntity(
+    @PrimaryKey val businessDate: String,
+    val lastSeq: Int
+)
+
+/** Written in the same Room transaction as the change it describes (docs/OFFLINE_SYNC.md → Database lokal). */
+@Entity(tableName = "sync_outbox", indices = [Index("createdAtMillis")])
+data class OutboxEntity(
+    @PrimaryKey val id: String,
+    val entity: String,
+    val entityId: String,
+    val payloadJson: String,
+    val createdAtMillis: Long,
+    val attempts: Int = 0,
+    val lastError: String = ""
+)
+
+/** Cash figures of one shift for the close screen and its summary. */
+data class ShiftTotals(
+    val cashSales: Long,
+    val cashIn: Long,
+    val cashOut: Long,
+    val paidOrders: Int,
+    val voidedOrders: Int
+)
+
+data class MethodTotal(
+    val method: String,
+    val amount: Long,
+    val count: Int
+)
+
+@Dao
+interface SalesDao {
+    @Query("SELECT * FROM shifts WHERE closedAtMillis IS NULL LIMIT 1")
+    fun observeOpenShift(): Flow<ShiftEntity?>
+
+    @Query("SELECT * FROM shifts WHERE closedAtMillis IS NULL LIMIT 1")
+    suspend fun openShift(): ShiftEntity?
+
+    @Query("SELECT * FROM shifts WHERE id = :id")
+    suspend fun shift(id: String): ShiftEntity?
+
+    @Insert
+    suspend fun insertShift(shift: ShiftEntity)
+
+    @Update
+    suspend fun updateShift(shift: ShiftEntity)
+
+    @Query("SELECT * FROM orders WHERE id = :id")
+    suspend fun order(id: String): OrderEntity?
+
+    @Query("SELECT * FROM orders WHERE id = :id")
+    fun observeOrder(id: String): Flow<OrderEntity?>
+
+    @Query("SELECT * FROM orders WHERE status = 'draft' AND shiftId = :shiftId ORDER BY createdAtMillis DESC LIMIT 1")
+    suspend fun draft(shiftId: String): OrderEntity?
+
+    @Query("SELECT * FROM orders WHERE status = 'open' ORDER BY createdAtMillis")
+    fun observeOpenBills(): Flow<List<OrderEntity>>
+
+    @Query("SELECT * FROM orders WHERE status = 'open'")
+    suspend fun openBills(): List<OrderEntity>
+
+    @Query(
+        """
+        SELECT * FROM orders WHERE status = 'paid' AND prepStatus IN ('preparing', 'ready')
+        ORDER BY closedAtMillis
+        """
+    )
+    fun observeKitchenQueue(): Flow<List<OrderEntity>>
+
+    @Query("SELECT * FROM orders WHERE shiftId = :shiftId AND status IN ('paid', 'voided') ORDER BY closedAtMillis DESC")
+    fun observeClosedOrders(shiftId: String): Flow<List<OrderEntity>>
+
+    @Insert
+    suspend fun insertOrder(order: OrderEntity)
+
+    @Update
+    suspend fun updateOrder(order: OrderEntity)
+
+    @Query("DELETE FROM orders WHERE id = :id AND status = 'draft'")
+    suspend fun deleteDraft(id: String)
+
+    @Query("UPDATE orders SET prepStatus = :status, updatedAtMillis = :now WHERE id = :id")
+    suspend fun setPrepStatus(
+        id: String,
+        status: String,
+        now: Long
+    )
+
+    @Query("SELECT * FROM order_lines WHERE orderId = :orderId ORDER BY position")
+    suspend fun lines(orderId: String): List<OrderLineEntity>
+
+    @Query("SELECT * FROM order_lines WHERE orderId = :orderId ORDER BY position")
+    fun observeLines(orderId: String): Flow<List<OrderLineEntity>>
+
+    @Upsert
+    suspend fun upsertLines(lines: List<OrderLineEntity>)
+
+    @Query("DELETE FROM order_lines WHERE id = :id")
+    suspend fun deleteLine(id: String)
+
+    @Query("DELETE FROM order_lines WHERE orderId = :orderId")
+    suspend fun deleteLinesOf(orderId: String)
+
+    @Query("SELECT * FROM order_line_modifiers WHERE orderId = :orderId ORDER BY lineId, position")
+    suspend fun modifiers(orderId: String): List<OrderLineModifierEntity>
+
+    @Query("SELECT * FROM order_line_modifiers WHERE orderId = :orderId ORDER BY lineId, position")
+    fun observeModifiers(orderId: String): Flow<List<OrderLineModifierEntity>>
+
+    @Insert
+    suspend fun insertModifiers(rows: List<OrderLineModifierEntity>)
+
+    @Query("DELETE FROM order_line_modifiers WHERE lineId = :lineId")
+    suspend fun deleteModifiersOf(lineId: String)
+
+    @Query("DELETE FROM order_line_modifiers WHERE orderId = :orderId")
+    suspend fun deleteModifiersOfOrder(orderId: String)
+
+    @Query("SELECT * FROM payments WHERE orderId = :orderId ORDER BY occurredAtMillis")
+    suspend fun payments(orderId: String): List<PaymentEntity>
+
+    @Query("SELECT * FROM payments WHERE orderId = :orderId ORDER BY occurredAtMillis")
+    fun observePayments(orderId: String): Flow<List<PaymentEntity>>
+
+    @Insert
+    suspend fun insertPayment(payment: PaymentEntity)
+
+    @Insert
+    suspend fun insertCashMovement(row: CashMovementEntity)
+
+    @Query("SELECT * FROM cash_movements WHERE shiftId = :shiftId ORDER BY occurredAtMillis")
+    fun observeCashMovements(shiftId: String): Flow<List<CashMovementEntity>>
+
+    @Insert
+    suspend fun insertOverride(row: OverrideEntity)
+
+    @Query(
+        """
+        SELECT
+          COALESCE((SELECT SUM(p.amount) FROM payments p JOIN orders o ON o.id = p.orderId
+                    WHERE p.shiftId = :shiftId AND p.method = 'cash' AND o.status = 'paid'), 0) AS cashSales,
+          COALESCE((SELECT SUM(amount) FROM cash_movements WHERE shiftId = :shiftId AND kind = 'in'), 0) AS cashIn,
+          COALESCE((SELECT SUM(amount) FROM cash_movements WHERE shiftId = :shiftId AND kind = 'out'), 0) AS cashOut,
+          (SELECT COUNT(*) FROM orders WHERE shiftId = :shiftId AND status = 'paid') AS paidOrders,
+          (SELECT COUNT(*) FROM orders WHERE shiftId = :shiftId AND status = 'voided') AS voidedOrders
+        """
+    )
+    suspend fun shiftTotals(shiftId: String): ShiftTotals
+
+    @Query(
+        """
+        SELECT p.method AS method, SUM(p.amount) AS amount, COUNT(*) AS count
+        FROM payments p JOIN orders o ON o.id = p.orderId
+        WHERE p.shiftId = :shiftId AND o.status = 'paid'
+        GROUP BY p.method ORDER BY p.method
+        """
+    )
+    suspend fun methodTotals(shiftId: String): List<MethodTotal>
+
+    @Query("SELECT lastSeq FROM receipt_counters WHERE businessDate = :businessDate")
+    suspend fun lastSeq(businessDate: String): Int?
+
+    @Upsert
+    suspend fun upsertCounter(row: ReceiptCounterEntity)
+
+    @Insert
+    suspend fun insertOutbox(row: OutboxEntity)
+
+    @Query("SELECT COUNT(*) FROM sync_outbox")
+    fun observeOutboxCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM sync_outbox")
+    suspend fun outboxCount(): Int
+}
