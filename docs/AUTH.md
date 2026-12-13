@@ -15,16 +15,20 @@ Polanya mengikuti Tapumi (`../cafely/docs/AUTH.md`); bagian yang beda dari Tapum
 ## Perangkat kasir: pairing
 
 - Owner: backoffice → Devices → Set up device → nama perangkat → QR + kode 6 karakter, TTL 5 menit, sekali pakai (Redis `GETDEL`), sama dengan Tapumi.
-- Tablet: scan QR atau ketik kode → `POST /v1/device/pairing` → `{deviceToken, device{deviceCode, outlet}}` sekali. Token di **Android Keystore** (EncryptedSharedPreferences/DataStore terenkripsi), dikecualikan dari backup.
-- **POS:** server memberi `deviceCode` 2 karakter unik per outlet untuk nomor struk (`ORDERS.md`).
-- Cabut perangkat: `revoked_at`; push berikutnya ditolak untuk event setelah waktu itu (`OFFLINE_SYNC.md`).
+- Tablet: scan QR atau ketik kode → `POST /v1/device/pairing` → `{deviceToken, device, outlet}` sekali. Token dienkripsi AES-GCM dengan kunci **Android Keystore** lalu disimpan di SharedPreferences; aplikasi menolak backup dan transfer perangkat (`allowBackup=false`, `data_extraction_rules`).
+- **Dibangun (P1):** `POST /v1/backoffice/outlets/{id}/device-pairings` membuat kode dari alfabet tanpa huruf/angka mirip (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`), payload QR `tapumipos-pair:KODE`. Redis: `device:pairing:code:{KODE}` (SetNX, 5 menit) dan `device:pairing:{id}` (status untuk polling backoffice, 10 menit). Klaim memakai `GETDEL`, jadi kode yang sama tidak bisa dipakai dua kali; backoffice bisa membatalkan. Klaim dibatasi per IP klien (`X-Forwarded-For` hanya dipercaya bila `TRUST_PROXY=true`).
+- Tablet memindai QR dengan CameraX + ZXing (tanpa Google Play Services) dan hanya menerima QR berawalan `tapumipos-pair:`; kode juga bisa diketik (huruf kecil, spasi, dan `-` dinormalkan). Setelah pairing tablet langsung menarik master data.
+- **POS:** server memberi `deviceCode` 2 karakter unik per outlet untuk nomor struk (`ORDERS.md`): A1…A9, B1…Z9, kode terkecil yang belum pernah dipakai. Kode perangkat yang dicabut **tidak dipakai ulang**, supaya nomor struk lama tidak bentrok.
+- Cabut perangkat: `revoked_at`; request perangkat berikutnya ditolak 403 `device_revoked` dan push berikutnya ditolak untuk event setelah waktu itu (`OFFLINE_SYNC.md`). Tablet yang menerima `device_revoked` menampilkan "Device removed" dan bisa dipasang ulang; P2 wajib menolak pasang ulang selama ada transaksi belum tersinkron.
 
 ## Staf: PIN
 
 - Kasir & manajer: nama + PIN 6 angka (tidak boleh satu angka berulang), aktivasi dengan kode dari backoffice; owner tidak pernah melihat PIN.
+- **Dibangun (P1):** backoffice → Team → Create PIN code membuat kode aktivasi 8 angka (disimpan sebagai SHA-256, berlaku 24 jam, ditampilkan sekali). Membuat kode baru menghapus PIN lama. Di tablet (online): pilih nama → kode + PIN baru dua kali → `POST /v1/device/staff/{id}/activate` (dibatasi 5 / 10 menit per perangkat) → tablet langsung pull sehingga hash baru ada di perangkat. Staf hanya bisa diaktifkan dari perangkat outlet tempat ia ditugaskan.
+- Parameter hash: argon2id `m=65536 KiB, t=3, p=1`, salt 16 byte, hasil 32 byte, format PHC `$argon2id$v=19$m=…,t=…,p=…$salt$hash`. Tablet menolak hash dengan memori < 19 MiB, jadi hash yang diubah menjadi murah tidak diterima. Vektor bersama Go/Kotlin: `testdata/pin_vectors.json`.
 - **POS: verifikasi offline.** Hash argon2id PIN staf outlet dikirim ke perangkat lewat pull dan diverifikasi lokal. Konsekuensi yang diterima: reset PIN/nonaktifkan staf baru berlaku setelah perangkat online; hash bisa diekstrak dari perangkat yang di-root, jadi parameter argon2id harus berat (≥ 64 MB, 3 iterasi, diukur di tablet murah ≤ 500 ms) dan PIN tetap hanya berlaku di perangkat outlet itu.
-- 5× salah → kunci 15 menit (lokal + dilaporkan).
-- Sesi PIN di memori; layar terkunci kembali ke pilih staf setelah idle (default 5 menit, pengaturan outlet) dan setelah setiap transaksi bila opsi "PIN per transaksi" aktif.
+- 5× salah → kunci 15 menit (lokal + dilaporkan). **Dibangun (P1):** kunci lokal per staf per perangkat (tabel Room `pin_lockouts`); pelaporan ke server menyusul bersama push di P2.
+- Sesi PIN di memori; layar terkunci kembali ke pilih staf setelah idle (default 5 menit, pengaturan outlet) dan setelah setiap transaksi bila opsi "PIN per transaksi" aktif. **P1:** idle 5 menit tetap dan tombol Lock di header; pengaturan per outlet dan "PIN per transaksi" menyusul.
 
 ## Override manajer
 
@@ -37,6 +41,7 @@ Penghitung di Redis (sama dengan Tapumi), berlaku lintas instance API.
 
 | Aksi | Batas |
 |---|---|
-| Mulai pairing | 10 / 10 menit per IP |
-| Push/pull | 120 / menit per perangkat |
+| Klaim pairing | 10 / 10 menit per IP |
+| Aktivasi PIN staf | 5 / 10 menit per perangkat |
+| Push/pull | 120 / menit per perangkat (belum dipasang; P2 bersama push) |
 | Login owner | sama dengan Tapumi |

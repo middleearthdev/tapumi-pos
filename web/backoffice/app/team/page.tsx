@@ -109,7 +109,7 @@ function ActivationBox({ member, activation, onClose }: { member: Member; activa
       <h2>PIN code for {member.name}</h2>
       <div className="code">{activation.code.replace(/(\d{4})(\d{4})/, "$1 $2")}</div>
       <p className="muted">
-        Di tablet kasir, ketuk nama {member.name}, pilih Activate PIN, lalu masukkan kode ini dan PIN baru 6 angka. Kode hanya
+        Di tablet kasir, ketuk nama {member.name}, masukkan kode ini, lalu buat PIN baru 6 angka. Kode hanya
         ditampilkan sekali dan berlaku sampai {formatDateTime(activation.expiresAt)}. Tablet harus online saat aktivasi.
       </p>
       <div>

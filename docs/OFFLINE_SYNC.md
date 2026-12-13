@@ -29,14 +29,17 @@
 ## Pull (master data)
 
 - `GET /v1/device/sync/pull?cursor=…` → perubahan sejak cursor (katalog, Tambahan, pajak, metode bayar, staf + hash PIN, pengaturan outlet, preset diskon) + `nextCursor`.
-- Cursor = `change_seq` monotonik server (sequence Postgres per merchant), bukan timestamp perangkat.
+- Cursor = `change_seq` monotonik server, bukan timestamp perangkat. **Dibangun (P1):** satu sequence Postgres `change_seq`; trigger `bump_change_seq` mengisi kolom itu pada setiap INSERT/UPDATE `outlets`, `categories`, `items`, `modifier_groups`, `staff`, setelah mengambil `pg_advisory_xact_lock` per merchant. Kunci itu membuat urutan nomor sama dengan urutan commit di satu merchant, jadi pull tidak pernah melewatkan baris yang commit belakangan dengan nomor lebih kecil. Anak (Varian, Tambahan, tautan item–grup) selalu ditulis ulang bersama induknya sehingga induknya ikut naik.
+- Halaman: tiap jenis dibatasi `limit` (default 500). Bila ada jenis yang penuh, batas halaman = `change_seq` terakhir terkecil dari jenis yang penuh; baris di atas batas dibuang dari halaman ini, `hasMore=true`, dan `nextCursor` = batas itu. Perangkat menulis satu halaman beserta cursor-nya dalam satu transaksi Room, jadi pull yang terputus aman diulang.
+- Item dan grup Tambahan dikirim utuh (Varian, pilihan, tautan grup); perangkat mengganti seluruh anaknya.
+- Staf yang dinonaktifkan atau tidak lagi ditugaskan ke outlet dikirim sebagai tombstone tanpa hash PIN; perangkat menghapusnya.
 - Penghapusan dikirim sebagai tombstone (`deleted: true`).
 - Perubahan katalog tidak memengaruhi keranjang/open bill yang sudah berisi snapshot harga.
 
 ## Pemicu sinkron
 
 - WorkManager periodik (15 menit, constraint jaringan) + segera setelah order `paid`, tutup shift, dan saat jaringan kembali.
-- Pull juga saat aplikasi dibuka dan sebelum Open shift (bila online).
+- Pull juga saat aplikasi dibuka dan sebelum Open shift (bila online). **Dibangun (P1):** saat aplikasi di layar: pull langsung, lalu tiap 60 detik selama online, dan segera saat internet kembali. Di latar belakang: WorkManager periodik 15 menit. Pull dijaga mutex sehingga tidak pernah berjalan dua sekaligus.
 - Indikator di header register: Online / Offline / n transaksi belum terkirim. Tidak memblokir kasir.
 
 ## PIN staf offline
@@ -63,7 +66,7 @@
 
 ## Online-only
 
-Hal yang memang butuh server: pairing perangkat, login owner di backoffice, laporan lintas perangkat, (P5) stempel Tapumi. Stempel Tapumi offline → diantrekan, lihat `TAPUMI_INTEGRATION.md`.
+Hal yang memang butuh server: pairing perangkat, aktivasi PIN staf (sekali per kode), login owner di backoffice, laporan lintas perangkat, (P5) stempel Tapumi. Stempel Tapumi offline → diantrekan, lihat `TAPUMI_INTEGRATION.md`.
 
 ## Test wajib
 
@@ -71,4 +74,4 @@ Hal yang memang butuh server: pairing perangkat, login owner di backoffice, lapo
 - Matikan jaringan di tengah batch → sebagian diterima, sisa diulang, hasil akhir tanpa duplikat.
 - Crash aplikasi setelah bayar sebelum push → order dan outbox masih ada saat dibuka ulang.
 - `business_date` offline di batas 04:00 dengan zona `Asia/Jayapura`.
-- Migrasi Room dari setiap versi skema yang pernah rilis.
+- Migrasi Room dari setiap versi skema yang pernah rilis. **P1:** `core/db/src/androidTest/MigrationTest` (1→2), dijalankan di emulator dengan `./gradlew :core:db:connectedDebugAndroidTest`; belum di CI karena butuh emulator.

@@ -5,7 +5,7 @@
 | Fase | Isi | Selesai bila |
 |---|---|---|
 | **P0 Fondasi** | monorepo, Makefile, docker compose, Go skeleton (core, tenant, device), OpenAPI kerangka, Android skeleton (modul, Room, designsystem), backoffice skeleton, CI | `make dev`, `make test`, `make build-android` jalan di CI |
-| **P1 Katalog & perangkat** | backoffice: outlet, pajak/service, katalog + Varian + Tambahan, staf + PIN, pairing; tablet: pairing, pull master data, PIN offline | tablet baru dipasang, katalog tampil offline, staf masuk PIN tanpa internet |
+| **P1 Katalog & perangkat** | backoffice: outlet, pajak/service, katalog + Varian + Tambahan, staf + PIN, pairing; tablet: pairing, pull master data, PIN offline | tablet baru dipasang, katalog tampil offline, staf masuk PIN tanpa internet. **Tercapai 2026-12-13** di emulator tablet terhadap API lokal (pairing dengan kode, katalog + Tidak tersedia offline, PIN offline, aktivasi PIN, perubahan menu tersinkron, cabut perangkat) |
 | **P2 Jualan offline** | register, keranjang, diskon, open bill, bayar (tunai, QRIS statis, EDC, transfer, split), shift, kas masuk/keluar, override, Room + outbox | satu hari jualan penuh dalam mode pesawat dengan ringkasan shift benar |
 | **P3 Sinkron & cetak** | push/pull, idempotensi, rollup laporan; struk & tiket dapur ESC/POS (teks + raster), printer bawaan terminal POS, laci, Test print | data offline masuk server tanpa duplikat; struk tercetak di 58 & 80 mm |
 | **P4 Laporan & refund** | laporan backoffice, export CSV, refund, cetak ulang, riwayat | owner menutup buku harian dari backoffice |
