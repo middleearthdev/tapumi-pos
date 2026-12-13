@@ -20,6 +20,8 @@ type Config struct {
 	BackofficeURL      string
 	GoogleClientID     string
 	GoogleClientSecret string
+	// TrustProxy is true when Caddy sits in front and appends the client IP to X-Forwarded-For.
+	TrustProxy bool
 }
 
 // Envs that a process may run in.
@@ -45,6 +47,7 @@ func Load(getenv func(string) string) (Config, error) {
 		BackofficeURL:      strings.TrimRight(or(getenv("BACKOFFICE_URL"), "http://localhost:3100"), "/"),
 		GoogleClientID:     getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
+		TrustProxy:         getenv("TRUST_PROXY") == "true",
 	}
 	var errs []error
 	switch c.Env {

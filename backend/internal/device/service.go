@@ -1,4 +1,4 @@
-// Package device authenticates paired cashier devices; pairing itself arrives in P1.
+// Package device pairs and authenticates cashier devices (docs/AUTH.md → Perangkat kasir).
 package device
 
 import (

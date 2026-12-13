@@ -12,20 +12,72 @@ import (
 
 type Querier interface {
 	BindOwnerGoogle(ctx context.Context, arg BindOwnerGoogleParams) (int64, error)
+	CategoryInOutlet(ctx context.Context, arg CategoryInOutletParams) (bool, error)
+	CountGroupsInOutlet(ctx context.Context, arg CountGroupsInOutletParams) (int64, error)
+	CountOutlets(ctx context.Context, ids []uuid.UUID) (int64, error)
 	CreateOwnerSession(ctx context.Context, arg CreateOwnerSessionParams) error
+	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
+	DeleteItem(ctx context.Context, arg DeleteItemParams) (int64, error)
+	DeleteItemGroups(ctx context.Context, itemID uuid.UUID) error
+	DeleteModifierGroup(ctx context.Context, arg DeleteModifierGroupParams) (int64, error)
+	DeleteModifiersExcept(ctx context.Context, arg DeleteModifiersExceptParams) error
+	DeleteStaffOutlets(ctx context.Context, staffID uuid.UUID) error
+	DeleteVariantsExcept(ctx context.Context, arg DeleteVariantsExceptParams) error
 	GetDeviceByTokenHash(ctx context.Context, tokenHash []byte) (Device, error)
+	GetItem(ctx context.Context, arg GetItemParams) (Item, error)
+	GetModifierGroup(ctx context.Context, arg GetModifierGroupParams) (ModifierGroup, error)
 	GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error)
+	GetOutletDevice(ctx context.Context, arg GetOutletDeviceParams) (Device, error)
+	GetOutletIfChanged(ctx context.Context, arg GetOutletIfChangedParams) ([]Outlet, error)
 	GetOwnerSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetOwnerSessionByTokenHashRow, error)
+	GetStaff(ctx context.Context, id uuid.UUID) (GetStaffRow, error)
+	GetStaffForActivation(ctx context.Context, arg GetStaffForActivationParams) (GetStaffForActivationRow, error)
+	InsertCategory(ctx context.Context, arg InsertCategoryParams) (Category, error)
+	InsertDevice(ctx context.Context, arg InsertDeviceParams) (Device, error)
+	InsertItem(ctx context.Context, arg InsertItemParams) (Item, error)
+	InsertItemGroup(ctx context.Context, arg InsertItemGroupParams) error
+	InsertModifierGroup(ctx context.Context, arg InsertModifierGroupParams) (ModifierGroup, error)
+	InsertStaff(ctx context.Context, arg InsertStaffParams) error
+	InsertStaffOutlet(ctx context.Context, arg InsertStaffOutletParams) error
+	ItemsUsingGroup(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
 	ListActiveOwnersByEmail(ctx context.Context, email *string) ([]ListActiveOwnersByEmailRow, error)
+	ListCategories(ctx context.Context, outletID uuid.UUID) ([]Category, error)
+	ListItemGroupsForItems(ctx context.Context, itemIds []uuid.UUID) ([]ItemModifierGroup, error)
+	ListItems(ctx context.Context, outletID uuid.UUID) ([]Item, error)
+	ListModifierGroups(ctx context.Context, outletID uuid.UUID) ([]ModifierGroup, error)
+	ListModifiersForGroups(ctx context.Context, groupIds []uuid.UUID) ([]Modifier, error)
+	ListOutletDevices(ctx context.Context, outletID uuid.UUID) ([]Device, error)
 	ListOutlets(ctx context.Context) ([]Outlet, error)
+	ListStaff(ctx context.Context) ([]ListStaffRow, error)
+	ListVariantsForItems(ctx context.Context, itemIds []uuid.UUID) ([]Variant, error)
+	MarkDeviceSynced(ctx context.Context, arg MarkDeviceSyncedParams) error
+	PullCategories(ctx context.Context, arg PullCategoriesParams) ([]Category, error)
+	PullItems(ctx context.Context, arg PullItemsParams) ([]Item, error)
+	PullModifierGroups(ctx context.Context, arg PullModifierGroupsParams) ([]ModifierGroup, error)
+	PullStaff(ctx context.Context, arg PullStaffParams) ([]PullStaffRow, error)
+	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (int64, error)
 	RevokeOwnerSession(ctx context.Context, arg RevokeOwnerSessionParams) error
+	SetItemAvailable(ctx context.Context, arg SetItemAvailableParams) (Item, error)
+	SetStaffActivation(ctx context.Context, arg SetStaffActivationParams) error
+	SetStaffPin(ctx context.Context, arg SetStaffPinParams) error
 	TouchDevice(ctx context.Context, arg TouchDeviceParams) error
+	TouchItems(ctx context.Context, ids []uuid.UUID) error
 	TouchOwnerSession(ctx context.Context, arg TouchOwnerSessionParams) error
+	TouchStaff(ctx context.Context, id uuid.UUID) error
+	UncategorizeItems(ctx context.Context, categoryID uuid.NullUUID) error
+	UnlinkGroup(ctx context.Context, groupID uuid.UUID) error
+	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
+	UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, error)
+	UpdateModifierGroup(ctx context.Context, arg UpdateModifierGroupParams) (ModifierGroup, error)
 	UpdateOutletSettings(ctx context.Context, arg UpdateOutletSettingsParams) (Outlet, error)
+	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error
 	UpsertDevice(ctx context.Context, arg UpsertDeviceParams) error
 	UpsertMerchant(ctx context.Context, arg UpsertMerchantParams) error
+	UpsertModifier(ctx context.Context, arg UpsertModifierParams) error
 	UpsertOutlet(ctx context.Context, arg UpsertOutletParams) error
 	UpsertOwner(ctx context.Context, arg UpsertOwnerParams) error
+	UpsertVariant(ctx context.Context, arg UpsertVariantParams) error
+	UsedDeviceCodes(ctx context.Context, outletID uuid.UUID) ([]string, error)
 }
 
 var _ Querier = (*Queries)(nil)

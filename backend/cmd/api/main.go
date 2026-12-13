@@ -12,13 +12,17 @@ import (
 	"time"
 
 	"github.com/middleearthdev/tapumi-pos/internal/auth"
+	"github.com/middleearthdev/tapumi-pos/internal/catalog"
 	"github.com/middleearthdev/tapumi-pos/internal/core/clock"
 	"github.com/middleearthdev/tapumi-pos/internal/core/config"
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/logging"
+	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
 	"github.com/middleearthdev/tapumi-pos/internal/httpapi"
+	"github.com/middleearthdev/tapumi-pos/internal/staff"
+	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
 	"github.com/middleearthdev/tapumi-pos/internal/tenant"
 )
 
@@ -52,15 +56,24 @@ func run() error {
 	defer func() { _ = rdb.Close() }()
 
 	authSvc := &auth.Service{Pool: pool, Clock: clock.Real{}, Log: log}
+	devices := device.NewService(pool, clock.Real{})
+	staffSvc := staff.NewService(pool, clock.Real{})
 	secure := !cfg.IsDev()
 	handler := httpapi.Router(httpapi.Deps{
-		Log:     log,
-		Version: cfg.Version,
-		DB:      pool,
-		Redis:   redisx.Pinger{Client: rdb},
-		Devices: device.NewService(pool, clock.Real{}),
-		Tenants: tenant.NewService(pool),
-		Auth:    authSvc,
+		Log:        log,
+		Version:    cfg.Version,
+		DB:         pool,
+		Redis:      redisx.Pinger{Client: rdb},
+		Devices:    devices,
+		DeviceSvc:  devices,
+		Pairer:     &device.Pairer{Svc: devices, Redis: rdb},
+		Tenants:    tenant.NewService(pool),
+		Auth:       authSvc,
+		Catalog:    catalog.NewService(pool),
+		Staff:      staffSvc,
+		Sync:       &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices},
+		Limiter:    ratelimit.New(rdb),
+		TrustProxy: cfg.TrustProxy,
 		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{
 			GoogleClientID: cfg.GoogleClientID, GoogleClientSecret: cfg.GoogleClientSecret,
 			BackofficeURL: cfg.BackofficeURL, CookieSecure: secure, DevLogin: cfg.IsDev(),

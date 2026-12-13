@@ -62,6 +62,18 @@ func (ns NullRiverJobState) Value() (driver.Value, error) {
 	return string(ns.RiverJobState), nil
 }
 
+type Category struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+	OutletID   uuid.UUID
+	Name       string
+	Position   int32
+	ChangeSeq  int64
+	DeletedAt  *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Device struct {
 	ID         uuid.UUID
 	MerchantID uuid.UUID
@@ -77,12 +89,62 @@ type Device struct {
 	UpdatedAt  time.Time
 }
 
+type Item struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	OutletID       uuid.UUID
+	CategoryID     uuid.NullUUID
+	Name           string
+	Description    string
+	Sku            string
+	Barcode        string
+	Taxable        bool
+	ServiceApplies bool
+	Position       int32
+	Available      bool
+	ChangeSeq      int64
+	DeletedAt      *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type ItemModifierGroup struct {
+	MerchantID uuid.UUID
+	ItemID     uuid.UUID
+	GroupID    uuid.UUID
+	Position   int32
+}
+
 type Merchant struct {
 	ID               uuid.UUID
 	Name             string
 	TapumiMerchantID uuid.NullUUID
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+}
+
+type Modifier struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+	GroupID    uuid.UUID
+	Name       string
+	Price      int64
+	Available  bool
+	Position   int32
+}
+
+type ModifierGroup struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+	OutletID   uuid.UUID
+	Name       string
+	MinSelect  int32
+	MaxSelect  int32
+	Position   int32
+	ChangeSeq  int64
+	DeletedAt  *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type Outlet struct {
@@ -107,6 +169,7 @@ type Outlet struct {
 	TapumiOutletID        uuid.NullUUID
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
+	ChangeSeq             int64
 }
 
 type OwnerSession struct {
@@ -165,13 +228,32 @@ type RiverQueue struct {
 }
 
 type Staff struct {
+	ID                  uuid.UUID
+	MerchantID          uuid.UUID
+	Name                string
+	Role                string
+	Email               *string
+	GoogleSub           *string
+	Active              bool
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	PinHash             *string
+	ActivationCodeHash  []byte
+	ActivationExpiresAt *time.Time
+	ChangeSeq           int64
+}
+
+type StaffOutlet struct {
+	MerchantID uuid.UUID
+	StaffID    uuid.UUID
+	OutletID   uuid.UUID
+}
+
+type Variant struct {
 	ID         uuid.UUID
 	MerchantID uuid.UUID
+	ItemID     uuid.UUID
 	Name       string
-	Role       string
-	Email      *string
-	GoogleSub  *string
-	Active     bool
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	Price      int64
+	Position   int32
 }

@@ -14,9 +14,13 @@ import (
 
 	"github.com/middleearthdev/tapumi-pos/internal/apigen"
 	"github.com/middleearthdev/tapumi-pos/internal/auth"
+	"github.com/middleearthdev/tapumi-pos/internal/catalog"
 	"github.com/middleearthdev/tapumi-pos/internal/core/httpx"
 	"github.com/middleearthdev/tapumi-pos/internal/core/problem"
+	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
+	"github.com/middleearthdev/tapumi-pos/internal/staff"
+	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
 	"github.com/middleearthdev/tapumi-pos/internal/tenant"
 )
 
@@ -27,13 +31,21 @@ type Pinger interface {
 
 // Deps are the services the handlers call.
 type Deps struct {
-	Log     *slog.Logger
-	Version string
-	DB      Pinger
-	Redis   Pinger
-	Devices httpx.DeviceAuthenticator
-	Tenants *tenant.Service
-	Auth    *auth.Service
+	Log       *slog.Logger
+	Version   string
+	DB        Pinger
+	Redis     Pinger
+	Devices   httpx.DeviceAuthenticator
+	Tenants   *tenant.Service
+	Auth      *auth.Service
+	Catalog   *catalog.Service
+	Staff     *staff.Service
+	DeviceSvc *device.Service
+	Pairer    *device.Pairer
+	Sync      *possync.Service
+	Limiter   *ratelimit.Limiter
+	// TrustProxy reads the client IP from the last X-Forwarded-For hop (Caddy in front).
+	TrustProxy bool
 	// WebLogin serves Google and dev sign-in; nil in tests that do not need it.
 	WebLogin     *auth.WebLogin
 	CookieSecure bool
@@ -47,7 +59,7 @@ var _ apigen.StrictServerInterface = (*Server)(nil)
 // Router mounts every route with shared middleware; device routes need a device token, backoffice routes an owner session.
 func Router(d Deps) http.Handler {
 	r := chi.NewRouter()
-	r.Use(httpx.RequestID, httpx.Recoverer(d.Log), httpx.AccessLog(d.Log))
+	r.Use(httpx.RequestID, httpx.Recoverer(d.Log), httpx.ClientIP(d.TrustProxy), httpx.AccessLog(d.Log))
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { problem.Write(w, r, problem.NotFound()) })
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 		problem.Write(w, r, problem.New(http.StatusMethodNotAllowed, problem.CodeBadRequest, ""))
@@ -122,17 +134,6 @@ func (s *Server) GetDeviceMe(ctx context.Context, _ apigen.GetDeviceMeRequestObj
 	}
 	return apigen.GetDeviceMe200JSONResponse{
 		Device: apigen.Device{Id: d.ID, Name: d.Name, DeviceCode: d.Code},
-		Outlet: apigen.Outlet{
-			Id:                  o.ID,
-			Name:                o.Name,
-			Edition:             apigen.Edition(o.Edition),
-			Timezone:            o.Timezone,
-			BusinessDayStartsAt: tenant.FormatClock(o.BusinessDayStartsAt),
-			TaxRateBp:           int(o.TaxRateBp),
-			TaxLabel:            o.TaxLabel,
-			TaxInclusive:        o.TaxInclusive,
-			ServiceRateBp:       int(o.ServiceRateBp),
-			ServiceTaxable:      o.ServiceTaxable,
-		},
+		Outlet: outletSettings(o),
 	}, nil
 }

@@ -36,6 +36,145 @@ func (q *Queries) GetDeviceByTokenHash(ctx context.Context, tokenHash []byte) (D
 	return i, err
 }
 
+const getOutletDevice = `-- name: GetOutletDevice :one
+SELECT id, merchant_id, outlet_id, name, device_code, token_hash, app_version, last_seen_at, last_sync_at, revoked_at, created_at, updated_at FROM devices WHERE id = $1 AND outlet_id = $2
+`
+
+type GetOutletDeviceParams struct {
+	ID       uuid.UUID
+	OutletID uuid.UUID
+}
+
+func (q *Queries) GetOutletDevice(ctx context.Context, arg GetOutletDeviceParams) (Device, error) {
+	row := q.db.QueryRow(ctx, getOutletDevice, arg.ID, arg.OutletID)
+	var i Device
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.OutletID,
+		&i.Name,
+		&i.DeviceCode,
+		&i.TokenHash,
+		&i.AppVersion,
+		&i.LastSeenAt,
+		&i.LastSyncAt,
+		&i.RevokedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertDevice = `-- name: InsertDevice :one
+INSERT INTO devices (id, merchant_id, outlet_id, name, device_code, token_hash)
+VALUES ($1, app_merchant_id(), $2, $3, $4, $5)
+RETURNING id, merchant_id, outlet_id, name, device_code, token_hash, app_version, last_seen_at, last_sync_at, revoked_at, created_at, updated_at
+`
+
+type InsertDeviceParams struct {
+	ID         uuid.UUID
+	OutletID   uuid.UUID
+	Name       string
+	DeviceCode string
+	TokenHash  []byte
+}
+
+func (q *Queries) InsertDevice(ctx context.Context, arg InsertDeviceParams) (Device, error) {
+	row := q.db.QueryRow(ctx, insertDevice,
+		arg.ID,
+		arg.OutletID,
+		arg.Name,
+		arg.DeviceCode,
+		arg.TokenHash,
+	)
+	var i Device
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.OutletID,
+		&i.Name,
+		&i.DeviceCode,
+		&i.TokenHash,
+		&i.AppVersion,
+		&i.LastSeenAt,
+		&i.LastSyncAt,
+		&i.RevokedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const listOutletDevices = `-- name: ListOutletDevices :many
+SELECT id, merchant_id, outlet_id, name, device_code, token_hash, app_version, last_seen_at, last_sync_at, revoked_at, created_at, updated_at FROM devices WHERE outlet_id = $1 ORDER BY revoked_at IS NOT NULL, created_at, id
+`
+
+func (q *Queries) ListOutletDevices(ctx context.Context, outletID uuid.UUID) ([]Device, error) {
+	rows, err := q.db.Query(ctx, listOutletDevices, outletID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Device
+	for rows.Next() {
+		var i Device
+		if err := rows.Scan(
+			&i.ID,
+			&i.MerchantID,
+			&i.OutletID,
+			&i.Name,
+			&i.DeviceCode,
+			&i.TokenHash,
+			&i.AppVersion,
+			&i.LastSeenAt,
+			&i.LastSyncAt,
+			&i.RevokedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markDeviceSynced = `-- name: MarkDeviceSynced :exec
+UPDATE devices SET last_sync_at = $1::timestamptz WHERE id = $2::uuid
+`
+
+type MarkDeviceSyncedParams struct {
+	SyncedAt time.Time
+	ID       uuid.UUID
+}
+
+func (q *Queries) MarkDeviceSynced(ctx context.Context, arg MarkDeviceSyncedParams) error {
+	_, err := q.db.Exec(ctx, markDeviceSynced, arg.SyncedAt, arg.ID)
+	return err
+}
+
+const revokeDevice = `-- name: RevokeDevice :execrows
+UPDATE devices SET revoked_at = $1::timestamptz, updated_at = now()
+WHERE id = $2::uuid AND outlet_id = $3::uuid AND revoked_at IS NULL
+`
+
+type RevokeDeviceParams struct {
+	RevokedAt time.Time
+	ID        uuid.UUID
+	OutletID  uuid.UUID
+}
+
+func (q *Queries) RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeDevice, arg.RevokedAt, arg.ID, arg.OutletID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const touchDevice = `-- name: TouchDevice :exec
 UPDATE devices SET last_seen_at = $1::timestamptz,
   app_version = COALESCE($2::text, app_version)
@@ -78,4 +217,28 @@ func (q *Queries) UpsertDevice(ctx context.Context, arg UpsertDeviceParams) erro
 		arg.TokenHash,
 	)
 	return err
+}
+
+const usedDeviceCodes = `-- name: UsedDeviceCodes :many
+SELECT device_code::text FROM devices WHERE outlet_id = $1
+`
+
+func (q *Queries) UsedDeviceCodes(ctx context.Context, outletID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, usedDeviceCodes, outletID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var device_code string
+		if err := rows.Scan(&device_code); err != nil {
+			return nil, err
+		}
+		items = append(items, device_code)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

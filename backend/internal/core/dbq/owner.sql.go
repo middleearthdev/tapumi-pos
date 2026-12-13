@@ -102,23 +102,27 @@ func (q *Queries) GetOwnerSessionByTokenHash(ctx context.Context, tokenHash []by
 }
 
 const listActiveOwnersByEmail = `-- name: ListActiveOwnersByEmail :many
-SELECT s.id, s.merchant_id, s.name, s.role, s.email, s.google_sub, s.active, s.created_at, s.updated_at, m.name AS merchant_name FROM staff s
+SELECT s.id, s.merchant_id, s.name, s.role, s.email, s.google_sub, s.active, s.created_at, s.updated_at, s.pin_hash, s.activation_code_hash, s.activation_expires_at, s.change_seq, m.name AS merchant_name FROM staff s
 JOIN merchants m ON m.id = s.merchant_id
 WHERE s.email = $1 AND s.role = 'owner' AND s.active
 ORDER BY s.created_at, s.id
 `
 
 type ListActiveOwnersByEmailRow struct {
-	ID           uuid.UUID
-	MerchantID   uuid.UUID
-	Name         string
-	Role         string
-	Email        *string
-	GoogleSub    *string
-	Active       bool
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	MerchantName string
+	ID                  uuid.UUID
+	MerchantID          uuid.UUID
+	Name                string
+	Role                string
+	Email               *string
+	GoogleSub           *string
+	Active              bool
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	PinHash             *string
+	ActivationCodeHash  []byte
+	ActivationExpiresAt *time.Time
+	ChangeSeq           int64
+	MerchantName        string
 }
 
 func (q *Queries) ListActiveOwnersByEmail(ctx context.Context, email *string) ([]ListActiveOwnersByEmailRow, error) {
@@ -140,6 +144,10 @@ func (q *Queries) ListActiveOwnersByEmail(ctx context.Context, email *string) ([
 			&i.Active,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PinHash,
+			&i.ActivationCodeHash,
+			&i.ActivationExpiresAt,
+			&i.ChangeSeq,
 			&i.MerchantName,
 		); err != nil {
 			return nil, err
