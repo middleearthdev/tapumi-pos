@@ -22,6 +22,12 @@ const (
 	CodeInternal     = "internal"
 	// CodeDeviceRevoked tells the cashier app to stop syncing and ask for a new pairing.
 	CodeDeviceRevoked = "device_revoked"
+	// CodeLoginFailed never says whether the email belongs to an owner.
+	CodeLoginFailed = "login_failed"
+	// CodeCSRF means a cookie write came without the X-Pos-Client header.
+	CodeCSRF = "client_header_required"
+	// CodeValidation lists invalid fields in detail.
+	CodeValidation = "validation_failed"
 	// CodeUnavailable means a dependency (Postgres, Redis) is down.
 	CodeUnavailable = "unavailable"
 )

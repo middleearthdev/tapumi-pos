@@ -11,13 +11,13 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/middleearthdev/tapumi-pos/internal/apigen"
-	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
+	"github.com/middleearthdev/tapumi-pos/internal/auth"
 	"github.com/middleearthdev/tapumi-pos/internal/core/httpx"
 	"github.com/middleearthdev/tapumi-pos/internal/core/problem"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
+	"github.com/middleearthdev/tapumi-pos/internal/tenant"
 )
 
 // Pinger is satisfied by *pgxpool.Pool and a small Redis adapter.
@@ -32,7 +32,11 @@ type Deps struct {
 	DB      Pinger
 	Redis   Pinger
 	Devices httpx.DeviceAuthenticator
-	Outlets func(ctx context.Context, d device.Device) (dbq.Outlet, error)
+	Tenants *tenant.Service
+	Auth    *auth.Service
+	// WebLogin serves Google and dev sign-in; nil in tests that do not need it.
+	WebLogin     *auth.WebLogin
+	CookieSecure bool
 }
 
 // Server implements apigen.StrictServerInterface.
@@ -40,7 +44,7 @@ type Server struct{ d Deps }
 
 var _ apigen.StrictServerInterface = (*Server)(nil)
 
-// Router mounts every route with shared middleware; device routes require a device token.
+// Router mounts every route with shared middleware; device routes need a device token, backoffice routes an owner session.
 func Router(d Deps) http.Handler {
 	r := chi.NewRouter()
 	r.Use(httpx.RequestID, httpx.Recoverer(d.Log), httpx.AccessLog(d.Log))
@@ -48,19 +52,11 @@ func Router(d Deps) http.Handler {
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 		problem.Write(w, r, problem.New(http.StatusMethodNotAllowed, problem.CodeBadRequest, ""))
 	})
+	if d.WebLogin != nil {
+		d.WebLogin.Routes(r)
+	}
 	r.Group(func(r chi.Router) {
-		requireDevice := httpx.RequireDevice(d.Devices, d.Log)
-		r.Use(func(next http.Handler) http.Handler {
-			guarded := requireDevice(next)
-			return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-				// pairing is the only device route reachable without a token (P1)
-				if strings.HasPrefix(req.URL.Path, "/v1/device/") && req.URL.Path != "/v1/device/pairing" {
-					guarded.ServeHTTP(w, req)
-					return
-				}
-				next.ServeHTTP(w, req)
-			})
-		})
+		r.Use(guards(d))
 		strict := apigen.NewStrictHandlerWithOptions(&Server{d: d}, nil, apigen.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 				problem.Write(w, r, problem.BadRequest(err.Error()))
@@ -78,6 +74,27 @@ func Router(d Deps) http.Handler {
 		apigen.HandlerWithOptions(strict, apigen.ChiServerOptions{BaseRouter: r})
 	})
 	return r
+}
+
+// guards picks the authentication a contract route needs from its path.
+func guards(d Deps) func(http.Handler) http.Handler {
+	requireDevice := httpx.RequireDevice(d.Devices, d.Log)
+	requireOwner := httpx.RequireOwner(d.Auth, d.Log)
+	return func(next http.Handler) http.Handler {
+		device, owner := requireDevice(next), requireOwner(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			p := req.URL.Path
+			switch {
+			// pairing is the only device route reachable without a token
+			case strings.HasPrefix(p, "/v1/device/") && p != "/v1/device/pairing":
+				device.ServeHTTP(w, req)
+			case strings.HasPrefix(p, "/v1/backoffice/"), p == "/v1/auth/session", p == "/v1/auth/logout":
+				owner.ServeHTTP(w, req)
+			default:
+				next.ServeHTTP(w, req)
+			}
+		})
+	}
 }
 
 // GetHealth reports ok only when Postgres and Redis answer within two seconds.
@@ -99,7 +116,7 @@ func (s *Server) GetDeviceMe(ctx context.Context, _ apigen.GetDeviceMeRequestObj
 	if !ok {
 		return nil, problem.Unauthorized()
 	}
-	o, err := s.d.Outlets(ctx, d)
+	o, err := s.d.Tenants.Outlet(ctx, d.OutletID)
 	if err != nil {
 		return nil, fmt.Errorf("device me: %w", err)
 	}
@@ -110,7 +127,7 @@ func (s *Server) GetDeviceMe(ctx context.Context, _ apigen.GetDeviceMeRequestObj
 			Name:                o.Name,
 			Edition:             apigen.Edition(o.Edition),
 			Timezone:            o.Timezone,
-			BusinessDayStartsAt: clockString(o.BusinessDayStartsAt),
+			BusinessDayStartsAt: tenant.FormatClock(o.BusinessDayStartsAt),
 			TaxRateBp:           int(o.TaxRateBp),
 			TaxLabel:            o.TaxLabel,
 			TaxInclusive:        o.TaxInclusive,
@@ -118,9 +135,4 @@ func (s *Server) GetDeviceMe(ctx context.Context, _ apigen.GetDeviceMeRequestObj
 			ServiceTaxable:      o.ServiceTaxable,
 		},
 	}, nil
-}
-
-func clockString(t pgtype.Time) string {
-	mins := t.Microseconds / 60_000_000
-	return fmt.Sprintf("%02d:%02d", mins/60, mins%60)
 }

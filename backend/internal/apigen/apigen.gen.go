@@ -11,8 +11,54 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for CashRoundingMode.
+const (
+	Down    CashRoundingMode = "down"
+	Nearest CashRoundingMode = "nearest"
+	None    CashRoundingMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the CashRoundingMode enum.
+func (e CashRoundingMode) Valid() bool {
+	switch e {
+	case Down:
+		return true
+	case Nearest:
+		return true
+	case None:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CashRoundingUnit.
+const (
+	N0    CashRoundingUnit = 0
+	N100  CashRoundingUnit = 100
+	N1000 CashRoundingUnit = 1000
+	N500  CashRoundingUnit = 500
+)
+
+// Valid indicates whether the value is a known member of the CashRoundingUnit enum.
+func (e CashRoundingUnit) Valid() bool {
+	switch e {
+	case N0:
+		return true
+	case N100:
+		return true
+	case N1000:
+		return true
+	case N500:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for Edition.
 const (
@@ -49,6 +95,78 @@ func (e HealthStatus) Valid() bool {
 		return false
 	}
 }
+
+// Defines values for OutletTimezone.
+const (
+	AsiaJakarta  OutletTimezone = "Asia/Jakarta"
+	AsiaJayapura OutletTimezone = "Asia/Jayapura"
+	AsiaMakassar OutletTimezone = "Asia/Makassar"
+)
+
+// Valid indicates whether the value is a known member of the OutletTimezone enum.
+func (e OutletTimezone) Valid() bool {
+	switch e {
+	case AsiaJakarta:
+		return true
+	case AsiaJayapura:
+		return true
+	case AsiaMakassar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClientHeader.
+const (
+	ClientHeaderWeb ClientHeader = "web"
+)
+
+// Valid indicates whether the value is a known member of the ClientHeader enum.
+func (e ClientHeader) Valid() bool {
+	switch e {
+	case ClientHeaderWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogoutOwnerParamsXPosClient.
+const (
+	LogoutOwnerParamsXPosClientWeb LogoutOwnerParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the LogoutOwnerParamsXPosClient enum.
+func (e LogoutOwnerParamsXPosClient) Valid() bool {
+	switch e {
+	case LogoutOwnerParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateOutletSettingsParamsXPosClient.
+const (
+	UpdateOutletSettingsParamsXPosClientWeb UpdateOutletSettingsParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateOutletSettingsParamsXPosClient enum.
+func (e UpdateOutletSettingsParamsXPosClient) Valid() bool {
+	switch e {
+	case UpdateOutletSettingsParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// CashRoundingMode defines model for CashRoundingMode.
+type CashRoundingMode string
+
+// CashRoundingUnit Rupiah step for cash rounding; 0 when the mode is none (docs/ORDERS.md step 7).
+type CashRoundingUnit int
 
 // Device defines model for Device.
 type Device struct {
@@ -96,6 +214,85 @@ type Outlet struct {
 	Timezone string `json:"timezone"`
 }
 
+// OutletList defines model for OutletList.
+type OutletList struct {
+	Items []OutletSettings `json:"items"`
+}
+
+// OutletSettings defines model for OutletSettings.
+type OutletSettings struct {
+	Address             string           `json:"address"`
+	BusinessDayStartsAt string           `json:"businessDayStartsAt"`
+	CashRoundingMode    CashRoundingMode `json:"cashRoundingMode"`
+
+	// CashRoundingUnit Rupiah step for cash rounding; 0 when the mode is none (docs/ORDERS.md step 7).
+	CashRoundingUnit CashRoundingUnit `json:"cashRoundingUnit"`
+
+	// Edition Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
+	Edition Edition            `json:"edition"`
+	Id      openapi_types.UUID `json:"id"`
+
+	// ManualDiscountLimitBp Largest manual discount a cashier may give without a manager PIN; 0 = always needs a PIN.
+	ManualDiscountLimitBp int    `json:"manualDiscountLimitBp"`
+	Name                  string `json:"name"`
+	ReceiptFooter         string `json:"receiptFooter"`
+	ReceiptHeader         string `json:"receiptHeader"`
+	ServiceRateBp         int    `json:"serviceRateBp"`
+	ServiceTaxable        bool   `json:"serviceTaxable"`
+	TaxInclusive          bool   `json:"taxInclusive"`
+	TaxLabel              string `json:"taxLabel"`
+	TaxNumber             string `json:"taxNumber"`
+
+	// TaxRateBp PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md).
+	TaxRateBp int `json:"taxRateBp"`
+
+	// Timezone WIB, WITA or WIT.
+	Timezone OutletTimezone `json:"timezone"`
+}
+
+// OutletSettingsInput defines model for OutletSettingsInput.
+type OutletSettingsInput struct {
+	Address             string           `json:"address"`
+	BusinessDayStartsAt string           `json:"businessDayStartsAt"`
+	CashRoundingMode    CashRoundingMode `json:"cashRoundingMode"`
+
+	// CashRoundingUnit Rupiah step for cash rounding; 0 when the mode is none (docs/ORDERS.md step 7).
+	CashRoundingUnit CashRoundingUnit `json:"cashRoundingUnit"`
+
+	// ManualDiscountLimitBp Largest manual discount a cashier may give without a manager PIN; 0 = always needs a PIN.
+	ManualDiscountLimitBp int    `json:"manualDiscountLimitBp"`
+	Name                  string `json:"name"`
+	ReceiptFooter         string `json:"receiptFooter"`
+	ReceiptHeader         string `json:"receiptHeader"`
+	ServiceRateBp         int    `json:"serviceRateBp"`
+	ServiceTaxable        bool   `json:"serviceTaxable"`
+	TaxInclusive          bool   `json:"taxInclusive"`
+	TaxLabel              string `json:"taxLabel"`
+	TaxNumber             string `json:"taxNumber"`
+
+	// TaxRateBp PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md).
+	TaxRateBp int `json:"taxRateBp"`
+
+	// Timezone WIB, WITA or WIT.
+	Timezone OutletTimezone `json:"timezone"`
+}
+
+// OutletTimezone WIB, WITA or WIT.
+type OutletTimezone string
+
+// OwnerSession defines model for OwnerSession.
+type OwnerSession struct {
+	Merchant struct {
+		Id   openapi_types.UUID `json:"id"`
+		Name string             `json:"name"`
+	} `json:"merchant"`
+	Owner struct {
+		Email string             `json:"email"`
+		Id    openapi_types.UUID `json:"id"`
+		Name  string             `json:"name"`
+	} `json:"owner"`
+}
+
 // Problem defines model for Problem.
 type Problem struct {
 	// Code Stable machine-readable code, e.g. device_revoked, rate_limited.
@@ -107,8 +304,47 @@ type Problem struct {
 	Type     string  `json:"type"`
 }
 
+// ClientHeader defines model for ClientHeader.
+type ClientHeader string
+
+// LogoutOwnerParams defines parameters for LogoutOwner.
+type LogoutOwnerParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient LogoutOwnerParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// LogoutOwnerParamsXPosClient defines parameters for LogoutOwner.
+type LogoutOwnerParamsXPosClient string
+
+// UpdateOutletSettingsParams defines parameters for UpdateOutletSettings.
+type UpdateOutletSettingsParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient UpdateOutletSettingsParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// UpdateOutletSettingsParamsXPosClient defines parameters for UpdateOutletSettings.
+type UpdateOutletSettingsParamsXPosClient string
+
+// UpdateOutletSettingsJSONRequestBody defines body for UpdateOutletSettings for application/json ContentType.
+type UpdateOutletSettingsJSONRequestBody = OutletSettingsInput
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// LogoutOwner End the owner session and clear the cookie
+	// (POST /v1/auth/logout)
+	LogoutOwner(w http.ResponseWriter, r *http.Request, params LogoutOwnerParams)
+	// GetOwnerSession The signed-in owner and merchant
+	// (GET /v1/auth/session)
+	GetOwnerSession(w http.ResponseWriter, r *http.Request)
+	// ListOutlets Outlets of the session merchant
+	// (GET /v1/backoffice/outlets)
+	ListOutlets(w http.ResponseWriter, r *http.Request)
+	// GetOutletSettings One outlet with all its settings
+	// (GET /v1/backoffice/outlets/{outletId})
+	GetOutletSettings(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID)
+	// UpdateOutletSettings Replace the editable settings of an outlet
+	// (PUT /v1/backoffice/outlets/{outletId})
+	UpdateOutletSettings(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params UpdateOutletSettingsParams)
 	// GetDeviceMe The paired device and its outlet
 	// (GET /v1/device/me)
 	GetDeviceMe(w http.ResponseWriter, r *http.Request)
@@ -120,6 +356,36 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// LogoutOwner End the owner session and clear the cookie
+// (POST /v1/auth/logout)
+func (_ Unimplemented) LogoutOwner(w http.ResponseWriter, r *http.Request, params LogoutOwnerParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetOwnerSession The signed-in owner and merchant
+// (GET /v1/auth/session)
+func (_ Unimplemented) GetOwnerSession(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListOutlets Outlets of the session merchant
+// (GET /v1/backoffice/outlets)
+func (_ Unimplemented) ListOutlets(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetOutletSettings One outlet with all its settings
+// (GET /v1/backoffice/outlets/{outletId})
+func (_ Unimplemented) GetOutletSettings(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateOutletSettings Replace the editable settings of an outlet
+// (PUT /v1/backoffice/outlets/{outletId})
+func (_ Unimplemented) UpdateOutletSettings(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params UpdateOutletSettingsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // GetDeviceMe The paired device and its outlet
 // (GET /v1/device/me)
@@ -141,6 +407,159 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// LogoutOwner operation middleware
+func (siw *ServerInterfaceWrapper) LogoutOwner(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LogoutOwnerParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient LogoutOwnerParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogoutOwner(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOwnerSession operation middleware
+func (siw *ServerInterfaceWrapper) GetOwnerSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOwnerSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOutlets operation middleware
+func (siw *ServerInterfaceWrapper) ListOutlets(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOutlets(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOutletSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetOutletSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOutletSettings(w, r, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateOutletSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOutletSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateOutletSettingsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient UpdateOutletSettingsParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateOutletSettings(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetDeviceMe operation middleware
 func (siw *ServerInterfaceWrapper) GetDeviceMe(w http.ResponseWriter, r *http.Request) {
@@ -289,11 +708,288 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/device/me", wrapper.GetDeviceMe)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/auth/session", wrapper.GetOwnerSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/logout", wrapper.LogoutOwner)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/outlets", wrapper.ListOutlets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/outlets/{outletId}", wrapper.GetOutletSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}", wrapper.UpdateOutletSettings)
+	})
 
 	return r
 }
 
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type LogoutOwnerRequestObject struct {
+	Params LogoutOwnerParams
+}
+
+type LogoutOwnerResponseObject interface {
+	VisitLogoutOwnerResponse(w http.ResponseWriter) error
+}
+
+type LogoutOwner204ResponseHeaders struct {
+	SetCookie *string
+}
+
+type LogoutOwner204Response struct {
+	Headers LogoutOwner204ResponseHeaders
+}
+
+func (response LogoutOwner204Response) VisitLogoutOwnerResponse(w http.ResponseWriter) error {
+	if response.Headers.SetCookie != nil {
+		w.Header().Set("Set-Cookie", fmt.Sprint(*response.Headers.SetCookie))
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+type LogoutOwner401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response LogoutOwner401ApplicationProblemPlusJSONResponse) VisitLogoutOwnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogoutOwner403ApplicationProblemPlusJSONResponse Problem
+
+func (response LogoutOwner403ApplicationProblemPlusJSONResponse) VisitLogoutOwnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOwnerSessionRequestObject struct {
+}
+
+type GetOwnerSessionResponseObject interface {
+	VisitGetOwnerSessionResponse(w http.ResponseWriter) error
+}
+
+type GetOwnerSession200JSONResponse OwnerSession
+
+func (response GetOwnerSession200JSONResponse) VisitGetOwnerSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOwnerSession401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetOwnerSession401ApplicationProblemPlusJSONResponse) VisitGetOwnerSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOutletsRequestObject struct {
+}
+
+type ListOutletsResponseObject interface {
+	VisitListOutletsResponse(w http.ResponseWriter) error
+}
+
+type ListOutlets200JSONResponse OutletList
+
+func (response ListOutlets200JSONResponse) VisitListOutletsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOutlets401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListOutlets401ApplicationProblemPlusJSONResponse) VisitListOutletsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutletSettingsRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+}
+
+type GetOutletSettingsResponseObject interface {
+	VisitGetOutletSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetOutletSettings200JSONResponse OutletSettings
+
+func (response GetOutletSettings200JSONResponse) VisitGetOutletSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutletSettings401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetOutletSettings401ApplicationProblemPlusJSONResponse) VisitGetOutletSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutletSettings404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetOutletSettings404ApplicationProblemPlusJSONResponse) VisitGetOutletSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOutletSettingsRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   UpdateOutletSettingsParams
+	Body     *UpdateOutletSettingsJSONRequestBody
+}
+
+type UpdateOutletSettingsResponseObject interface {
+	VisitUpdateOutletSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateOutletSettings200JSONResponse OutletSettings
+
+func (response UpdateOutletSettings200JSONResponse) VisitUpdateOutletSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOutletSettings400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOutletSettings400ApplicationProblemPlusJSONResponse) VisitUpdateOutletSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOutletSettings401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateOutletSettings401ApplicationProblemPlusJSONResponse) VisitUpdateOutletSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOutletSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateOutletSettings403ApplicationProblemPlusJSONResponse) VisitUpdateOutletSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOutletSettings404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateOutletSettings404ApplicationProblemPlusJSONResponse) VisitUpdateOutletSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GetDeviceMeRequestObject struct {
 }
@@ -385,6 +1081,21 @@ func (response GetHealth503ApplicationProblemPlusJSONResponse) VisitGetHealthRes
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// LogoutOwner End the owner session and clear the cookie
+	// (POST /v1/auth/logout)
+	LogoutOwner(ctx context.Context, request LogoutOwnerRequestObject) (LogoutOwnerResponseObject, error)
+	// GetOwnerSession The signed-in owner and merchant
+	// (GET /v1/auth/session)
+	GetOwnerSession(ctx context.Context, request GetOwnerSessionRequestObject) (GetOwnerSessionResponseObject, error)
+	// ListOutlets Outlets of the session merchant
+	// (GET /v1/backoffice/outlets)
+	ListOutlets(ctx context.Context, request ListOutletsRequestObject) (ListOutletsResponseObject, error)
+	// GetOutletSettings One outlet with all its settings
+	// (GET /v1/backoffice/outlets/{outletId})
+	GetOutletSettings(ctx context.Context, request GetOutletSettingsRequestObject) (GetOutletSettingsResponseObject, error)
+	// UpdateOutletSettings Replace the editable settings of an outlet
+	// (PUT /v1/backoffice/outlets/{outletId})
+	UpdateOutletSettings(ctx context.Context, request UpdateOutletSettingsRequestObject) (UpdateOutletSettingsResponseObject, error)
 	// GetDeviceMe The paired device and its outlet
 	// (GET /v1/device/me)
 	GetDeviceMe(ctx context.Context, request GetDeviceMeRequestObject) (GetDeviceMeResponseObject, error)
@@ -430,6 +1141,140 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// LogoutOwner operation middleware
+func (sh *strictHandler) LogoutOwner(w http.ResponseWriter, r *http.Request, params LogoutOwnerParams) {
+	var request LogoutOwnerRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LogoutOwner(ctx, request.(LogoutOwnerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogoutOwner")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogoutOwnerResponseObject); ok {
+		if err := validResponse.VisitLogoutOwnerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOwnerSession operation middleware
+func (sh *strictHandler) GetOwnerSession(w http.ResponseWriter, r *http.Request) {
+	var request GetOwnerSessionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOwnerSession(ctx, request.(GetOwnerSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOwnerSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOwnerSessionResponseObject); ok {
+		if err := validResponse.VisitGetOwnerSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOutlets operation middleware
+func (sh *strictHandler) ListOutlets(w http.ResponseWriter, r *http.Request) {
+	var request ListOutletsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOutlets(ctx, request.(ListOutletsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOutlets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOutletsResponseObject); ok {
+		if err := validResponse.VisitListOutletsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOutletSettings operation middleware
+func (sh *strictHandler) GetOutletSettings(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID) {
+	var request GetOutletSettingsRequestObject
+
+	request.OutletId = outletId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOutletSettings(ctx, request.(GetOutletSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOutletSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOutletSettingsResponseObject); ok {
+		if err := validResponse.VisitGetOutletSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOutletSettings operation middleware
+func (sh *strictHandler) UpdateOutletSettings(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params UpdateOutletSettingsParams) {
+	var request UpdateOutletSettingsRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	var body UpdateOutletSettingsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateOutletSettings(ctx, request.(UpdateOutletSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOutletSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateOutletSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateOutletSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // GetDeviceMe operation middleware

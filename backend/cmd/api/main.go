@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/middleearthdev/tapumi-pos/internal/auth"
 	"github.com/middleearthdev/tapumi-pos/internal/core/clock"
 	"github.com/middleearthdev/tapumi-pos/internal/core/config"
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
-	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
 	"github.com/middleearthdev/tapumi-pos/internal/core/logging"
 	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
@@ -51,14 +51,21 @@ func run() error {
 	}
 	defer func() { _ = rdb.Close() }()
 
-	tenants := tenant.NewService(pool)
+	authSvc := &auth.Service{Pool: pool, Clock: clock.Real{}, Log: log}
+	secure := !cfg.IsDev()
 	handler := httpapi.Router(httpapi.Deps{
 		Log:     log,
 		Version: cfg.Version,
 		DB:      pool,
 		Redis:   redisx.Pinger{Client: rdb},
 		Devices: device.NewService(pool, clock.Real{}),
-		Outlets: func(ctx context.Context, d device.Device) (dbq.Outlet, error) { return tenants.Outlet(ctx, d.OutletID) },
+		Tenants: tenant.NewService(pool),
+		Auth:    authSvc,
+		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{
+			GoogleClientID: cfg.GoogleClientID, GoogleClientSecret: cfg.GoogleClientSecret,
+			BackofficeURL: cfg.BackofficeURL, CookieSecure: secure, DevLogin: cfg.IsDev(),
+		}},
+		CookieSecure: secure,
 	})
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

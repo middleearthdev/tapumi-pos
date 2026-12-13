@@ -109,6 +109,18 @@ type Outlet struct {
 	UpdatedAt             time.Time
 }
 
+type OwnerSession struct {
+	ID         uuid.UUID
+	TokenHash  []byte
+	StaffID    uuid.UUID
+	MerchantID uuid.UUID
+	AuthMethod string
+	ExpiresAt  time.Time
+	RevokedAt  *time.Time
+	LastSeenAt *time.Time
+	CreatedAt  time.Time
+}
+
 type RiverJob struct {
 	ID           int64
 	State        RiverJobState
@@ -150,4 +162,16 @@ type RiverQueue struct {
 	Metadata  json.RawMessage
 	PausedAt  *time.Time
 	UpdatedAt time.Time
+}
+
+type Staff struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+	Name       string
+	Role       string
+	Email      *string
+	GoogleSub  *string
+	Active     bool
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }

@@ -5,6 +5,11 @@ Polanya mengikuti Tapumi (`../cafely/docs/AUTH.md`); bagian yang beda dari Tapum
 ## Owner (web backoffice)
 
 - Google (email yang terdaftar) atau passkey; sesi cookie HttpOnly. Tanpa self-signup di MVP (merchant dibuat dari CLI/admin), **keputusan terbuka** apakah POS punya self-signup.
+- **Dibangun (P1):** Google OIDC `GET /v1/auth/google/login` → Google → `GET /v1/auth/google/callback` (di luar kontrak OpenAPI karena redirect). State + nonce di Redis (`auth:oidc:{state}`, 10 menit, `GETDEL`) dan cookie `poidc` (anti login-CSRF). Email terverifikasi dicocokkan ke `staff.email` baris **owner** aktif; masuk pertama mengikat `staff.google_sub`, akun Google lain dengan alamat sama ditolak. Gagal → `/login/?error=login_failed|login_expired|sso_unavailable|sso_not_configured` (tidak pernah membedakan email terdaftar atau tidak).
+- Sesi `owner_sessions` (hash SHA-256 token, 30 hari, `revoked_at`), token hanya di cookie **`psid`** (`HttpOnly; SameSite=Lax; Secure` di luar development). Backoffice mem-proxy `/v1` di origin yang sama sehingga cookie first-party. Sesi ditolak bila dicabut, kedaluwarsa, atau owner dinonaktifkan. `GET /v1/auth/session`, `POST /v1/auth/logout`.
+- **CSRF:** setiap request tulis dengan cookie `psid` wajib header `X-Pos-Client: web` (403 `client_header_required`), karena `pos.tapumi.app` satu *site* dengan aplikasi lain di `tapumi.app`.
+- Satu email owner di beberapa merchant: sesi dibuka ke merchant pertama; pilih merchant menyusul bila ada kasusnya.
+- Lokal: `POST /v1/auth/dev-login {email}` hanya saat `APP_ENV=development`; seed membuat owner dev `owner@kopisenja.test`. Konfigurasi: `BACKOFFICE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (redirect `{BACKOFFICE_URL}/v1/auth/google/callback`).
 - Akun bersama dengan Tapumi (satu login untuk keduanya): **keputusan terbuka**, lihat `TAPUMI_INTEGRATION.md` → Akun.
 
 ## Perangkat kasir: pairing
