@@ -1,0 +1,19 @@
+root = "."
+tmp_dir = "tmp/worker"
+
+[build]
+  cmd = "go build -o ./tmp/worker/worker ./cmd/worker"
+  entrypoint = ["./tmp/worker/worker"]
+  include_ext = ["go"]
+  exclude_dir = ["tmp", "db", "testdata"]
+  exclude_regex = ["_test\\.go"]
+  log = "build-errors.log"
+  send_interrupt = true
+  kill_delay = "5s"
+  delay = 500
+
+[log]
+  main_only = true
+
+[misc]
+  clean_on_exit = true

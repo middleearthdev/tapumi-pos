@@ -5,7 +5,7 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 ## Tenant & perangkat
 
 - `merchants(id, name, tapumi_merchant_id null, created_at)`
-- `outlets(id, merchant_id, name, address, timezone, business_day_starts_at time default '04:00', tax_rate_bp, tax_label, tax_inclusive bool, service_rate_bp, service_taxable bool, cash_rounding_unit int, cash_rounding_mode, manual_discount_limit, receipt_header, receipt_footer, tax_number, tapumi_outlet_id null)`
+- `outlets(id, merchant_id, name, address, edition ('counter','table','bakery'), timezone, business_day_starts_at time default '04:00', tax_rate_bp, tax_label, tax_inclusive bool, service_rate_bp, service_taxable bool, cash_rounding_unit int, cash_rounding_mode, manual_discount_limit, receipt_header, receipt_footer, tax_number, tapumi_outlet_id null)`
 - `devices(id, merchant_id, outlet_id, name, device_code char(2), token_hash, last_seen_at, last_sync_at, app_version, revoked_at)` — unique `(outlet_id, device_code)`
 - `staff(id, merchant_id, name, role ('owner','manager','cashier'), email null, google_sub null, pin_hash null, pin_locked_until, active)`; `staff_outlets(staff_id, outlet_id)`
 

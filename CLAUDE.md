@@ -2,7 +2,7 @@
 
 Panduan kerja untuk Claude Code (dan developer) di repo **Tapumi POS**.
 
-> **Status: F0 belum dimulai (knowledge setup 2026-12-13).** Belum ada kode. Keputusan awal (2026-12-13): aplikasi kasir **Android tablet**, **offline-first**, backend **repo, service, server, dan database terpisah** dari Tapumi (integrasi menu & loyalti lewat API resmi, nanti; **fokus sekarang membangun POS**), pembayaran rilis pertama **tunai + QRIS statis/EDC dicatat manual** (tanpa payment gateway). Keputusan yang masih terbuka ada di `docs/ROADMAP.md` → Keputusan terbuka. Lihat `docs/ROADMAP.md`.
+> **Status: P0 Fondasi dikerjakan (mulai 2026-12-13)** di branch `feat/p0-foundation`: kerangka backend, kontrak API, Android, backoffice, CI. Keputusan awal (2026-12-13): aplikasi kasir **Android tablet**, **offline-first**, backend **repo, service, server, dan database terpisah** dari Tapumi (integrasi menu & loyalti lewat API resmi, nanti; **fokus sekarang membangun POS**), pembayaran rilis pertama **tunai + QRIS statis/EDC dicatat manual** (tanpa payment gateway). Keputusan yang masih terbuka ada di `docs/ROADMAP.md` → Keputusan terbuka. Lihat `docs/ROADMAP.md`.
 
 Baca dokumen ini dulu, lalu dokumen di `docs/` yang relevan dengan tugas:
 

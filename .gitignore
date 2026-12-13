@@ -1,18 +1,37 @@
+# OS & editor
 .DS_Store
+.idea/
+.vscode/
+*.iml
+local.properties
+
+# Secrets
 .env
 .env.*
 !.env.example
-/tmp/
+*.jks
+*.keystore
+
 # Go
-/backend/bin/
-# Node
+backend/bin/
+backend/tmp/
+/backend/api
+/backend/worker
+/backend/migrate
+/backend/seed
+*.test
+coverage.out
+build-errors.log
+
+# Node / Next.js
 node_modules/
 .next/
-# Android
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Android / Gradle
 .gradle/
-build/
-local.properties
-*.keystore
-*.jks
-.idea/
-*.iml
+.kotlin/
+android/**/build/
+android/captures/
