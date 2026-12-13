@@ -8,8 +8,16 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 
 ## Target pengguna
 
-- **Segmen awal:** F&B 1–5 outlet, 1–2 tablet kasir per outlet, counter service (pesan & bayar di kasir) dan dine-in sederhana (bayar belakangan).
-- **Bukan target rilis pertama:** restoran besar dengan banyak printer dapur/KDS, franchise dengan pusat produksi, bisnis non-F&B.
+- **Edisi POS** (diputuskan 2026-12-13, latar belakang `MARKET_RESEARCH.md` §4–5): satu inti, tiga edisi, satu outlet = satu edisi yang dipilih saat outlet dibuat. Satu APK untuk semua edisi (`ANDROID.md`).
+
+| Edisi | Alur | Jenis usaha | Rilis |
+|---|---|---|---|
+| **Counter** | pesan & bayar dulu, nomor antrean | kedai kopi & minuman, makanan cepat saji, kedai dine-in kasual (open bill ringan di satu perangkat), prasmanan/warteg (harga terbuka) | **rilis pertama (MVP)** |
+| Table | pesan di meja, bayar belakangan | cafe dine-in, rumah makan, restoran keluarga | setelah MVP |
+| Bakery | etalase, barcode, pre-order + DP | toko roti, kue, pastry, frozen food | setelah Table |
+
+- **Segmen awal:** F&B 1–5 outlet, 1–2 tablet kasir per outlet, **edisi Counter**.
+- **Bukan target rilis pertama:** alur meja (denah, HP pelayan, open bill lintas tablet, split bill → edisi Table), pre-order & stok kedaluwarsa (→ edisi Bakery), restoran besar dengan KDS, franchise dengan pusat produksi, food court, catering, bisnis non-F&B.
 
 ## Peran
 

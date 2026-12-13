@@ -24,13 +24,14 @@
 | 6 | Self-signup merchant | tidak; dibuat lewat CLI/admin |
 | 7 | Enkripsi database lokal (SQLCipher) | tidak; dikecualikan dari backup |
 | 8 | Dukungan printer bawaan tablet POS (Sunmi-type) | **diputuskan 2026-12-13:** masuk MVP (P3), lewat printer virtual ESC/POS atau SDK vendor |
-| 9 | Open bill dibagi antar tablet | tidak; per perangkat |
+| 9 | Open bill dibagi antar tablet | per perangkat di edisi Counter; lintas perangkat jadi bagian **edisi Table** |
 | 10 | "Powered by Tapumi" di struk bisa dimatikan | tidak bisa dimatikan |
 | 11 | Dasar PBJT termasuk service charge | opsi outlet, default ya; konfirmasi konsultan pajak |
 | 12 | Hilt vs DI manual di Android | **diputuskan 2026-12-13:** DI manual |
 | 13 | Satu VPS dengan Tapumi atau terpisah | **diputuskan 2026-12-13:** terpisah (server, database, Redis sendiri); integrasi hanya lewat API |
 | 14 | Membuka aturan 1 Tapumi ("tanpa integrasi kasir") untuk Tapumi POS | wajib diputuskan sebelum P5 |
+| 15 | Edisi POS dan urutan rilis | **diputuskan 2026-12-13:** Counter (P0–P6) → Table → Bakery (`PRODUCT.md` → Target pengguna) |
 
 ## Backlog setelah rilis
 
-QRIS dinamis/payment gateway, split bill, denah meja, KDS, stok & resep, promo otomatis, struk digital, iPad, integrasi akuntansi, pesan-antar.
+Edisi Table (denah meja, HP pelayan, open bill lintas tablet, split bill, printer per stasiun), edisi Bakery (barcode, stok & kedaluwarsa, pre-order + DP), QRIS dinamis/payment gateway, KDS, stok & resep, promo otomatis, struk digital, iPad, integrasi akuntansi, pesan-antar.
