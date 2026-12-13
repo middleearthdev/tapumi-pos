@@ -28,7 +28,7 @@
 | 10 | "Powered by Tapumi" di struk bisa dimatikan | tidak bisa dimatikan |
 | 11 | Dasar PBJT termasuk service charge | opsi outlet, default ya; konfirmasi konsultan pajak |
 | 12 | Hilt vs DI manual di Android | **diputuskan 2026-12-13:** DI manual |
-| 13 | Satu VPS dengan Tapumi atau terpisah | putuskan di P6 |
+| 13 | Satu VPS dengan Tapumi atau terpisah | **diputuskan 2026-12-13:** terpisah (server, database, Redis sendiri); integrasi hanya lewat API |
 | 14 | Membuka aturan 1 Tapumi ("tanpa integrasi kasir") untuk Tapumi POS | wajib diputuskan sebelum P5 |
 
 ## Backlog setelah rilis

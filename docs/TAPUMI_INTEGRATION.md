@@ -1,6 +1,8 @@
 # TAPUMI_INTEGRATION.md — Integrasi dengan Tapumi
 
-Target fase **P5**. Dokumen ini mencatat arah dan batasan agar keputusan di P0–P4 tidak menutup jalan integrasi.
+Target fase **P5**. Fokus sekarang membangun POS; dokumen ini hanya mencatat arah dan batasan agar keputusan di P0–P4 tidak menutup jalan integrasi.
+
+Tapumi POS dan Tapumi adalah **sistem terpisah** di server berbeda (database, Redis, deploy sendiri). Integrasi menu dan loyalti (stempel, voucher) **hanya lewat API resmi Tapumi**, tidak pernah lewat database atau jaringan internal bersama.
 
 ## Batasan dari Tapumi (wajib dihormati)
 

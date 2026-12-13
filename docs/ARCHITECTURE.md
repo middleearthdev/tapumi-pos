@@ -25,7 +25,7 @@ Kriteria: cepat, hemat resource, APK kecil, dukungan printer/hardware luas.
 | Aplikasi kasir | **Kotlin native + Jetpack Compose** | Akses langsung Bluetooth, USB, LAN, dan SDK vendor terminal POS (semuanya Java/Kotlin); APK paling kecil di antara framework UI modern; sama dengan Tapumi Bisnis Android. Flutter/React Native tetap butuh Kotlin untuk hardware dan menambah 5–12 MB. |
 | Backend | **Go** | Satu biner, RAM puluhan MB, sama dengan Tapumi. Beban POS (terima sinkron, rollup laporan) dibatasi Postgres, bukan CPU. |
 | Rust | **Tidak dipakai** | Tidak ada komputasi berat di kasir maupun server; JNI menambah 1–3 MB per ABI, crash native, build NDK, dan bahasa keempat. Logika bersama Go/Kotlin dijaga dengan vektor test bersama (`CONVENTIONS.md`). Pertimbangkan ulang hanya bila ada iOS/desktop dan mesin sinkron perlu satu kode (Kotlin Multiplatform juga kandidat), atau profiling membuktikan hotspot. |
-| Redis | **Dipakai sejak awal** (diputuskan founder) | Pola sama dengan Tapumi (`GETDEL` kode pairing, rate limit, anti-replay); rate limit tetap benar saat API lebih dari satu instance; siap untuk pub/sub real-time edisi Table. Hanya data yang boleh hilang; Redis mati = fitur terkait gagal tertutup (pairing/rate limit), penjualan di tablet tetap jalan karena offline-first. Bila satu VPS dengan Tapumi (keputusan #13), boleh berbagi instance dengan nomor database/prefix key terpisah. |
+| Redis | **Dipakai sejak awal** (diputuskan founder) | Pola sama dengan Tapumi (`GETDEL` kode pairing, rate limit, anti-replay); rate limit tetap benar saat API lebih dari satu instance; siap untuk pub/sub real-time edisi Table. Hanya data yang boleh hilang; Redis mati = fitur terkait gagal tertutup (pairing/rate limit), penjualan di tablet tetap jalan karena offline-first. Instance sendiri, tidak berbagi dengan Tapumi. |
 | Web backoffice | **Next.js ekspor statis** | Konsisten dengan Tapumi, tanpa server Node: file statis di Caddy/CDN, semua data lewat API dengan cookie sesi dari API. Konsekuensi: tidak ada route handler, server action, atau middleware Next; penjaga login di klien, otorisasi tetap di API. |
 
 ## URL (usulan)
@@ -60,4 +60,4 @@ Laporan tidak dihitung dari tabel transaksi mentah setiap request. Job River `re
 
 ## Infrastruktur
 
-Sama dengan Tapumi (VPS + Docker Compose + Caddy + Cloudflare, GHCR, backup harian; `../cafely/docs/DEPLOY.md`). Database **terpisah** dari Tapumi. Apakah satu VPS dengan Tapumi atau terpisah: keputusan saat P6.
+Pola sama dengan Tapumi (VPS + Docker Compose + Caddy + Cloudflare, GHCR, backup harian; `../cafely/docs/DEPLOY.md`), tetapi **sistem terpisah sepenuhnya**: server/VPS, Postgres, Redis, domain, secret, dan backup sendiri (keputusan #13, 2026-12-13). Satu-satunya hubungan dengan Tapumi adalah panggilan API resmi dari modul `tapumi` (P5).
