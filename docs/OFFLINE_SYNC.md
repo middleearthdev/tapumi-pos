@@ -1,0 +1,74 @@
+# OFFLINE_SYNC.md — Offline-first & sinkron
+
+## Prinsip
+
+1. **Perangkat adalah tempat transaksi terjadi.** Order, pembayaran, shift, dan event kas dibuat di Room dulu, lalu dikirim ke server. Kasir tidak pernah menunggu server.
+2. **Server adalah sumber kebenaran master data** (katalog, harga, pajak, staf, pengaturan outlet) dan **arsip permanen** transaksi.
+3. **Arah data jelas, tanpa merge dua arah:**
+   - Transaksi: perangkat → server (push). Hanya perangkat pembuat yang menulis; server tidak pernah mengubahnya.
+   - Master data: server → perangkat (pull). Perangkat tidak pernah mengubah master data, kecuali **"Tidak tersedia"** (lihat Konflik).
+4. **Idempoten berdasarkan ID klien (UUIDv7).** Push ulang = no-op. Sinkron bisa diulang kapan saja tanpa risiko ganda.
+
+## Database lokal (Room)
+
+- Tabel transaksi meniru server (`orders`, `order_lines`, `payments`, `refunds`, `shifts`, `cash_movements`, `overrides`) + kolom `sync_state` (`pending`, `synced`, `failed`) dan `synced_at`.
+- **Outbox** `sync_outbox(id, entity, entity_id, payload_json, created_at, attempts, last_error)`: ditulis **dalam transaksi Room yang sama** dengan perubahan datanya.
+- Master data disimpan apa adanya dari server + `version` per entitas.
+- Database lokal dienkripsi? **Keputusan terbuka** (SQLCipher menambah ukuran & kerumitan; data tidak berisi PII pelanggan). Default: tidak, tetapi dikecualikan dari backup Android.
+- Migrasi Room bernomor dan dites (`MigrationTestHelper`). Dilarang `fallbackToDestructiveMigration`.
+- Data `synced` lebih tua dari 30 hari boleh dipangkas dari perangkat; data `pending` **tidak pernah** dihapus otomatis.
+
+## Push (transaksi)
+
+- `POST /v1/device/sync/push` dengan batch ≤ 100 event outbox berurutan `created_at`.
+- Unit push = **agregat utuh**: order dikirim bersama baris & pembayarannya saat `paid`/`voided`; open bill dikirim sebagai snapshot terbaru (server menyimpan versi terakhir, tidak memakainya di laporan sampai `paid`).
+- Server memproses per item dalam transaksi DB sendiri, `INSERT ... ON CONFLICT (id) DO NOTHING` / upsert hanya untuk `open`, lalu membalas status per item: `accepted`, `duplicate`, `rejected{code}`.
+- `rejected` (mis. validasi gagal, perangkat dicabut) tidak diulang otomatis: ditandai `failed`, tampil di Settings → Sync dan dilaporkan ke backoffice. Transaksi yang ditolak **tetap ada di perangkat** dan tetap dihitung di ringkasan shift lokal.
+- Server memvalidasi ulang perhitungan total dengan `core/money` yang sama. Beda hasil → diterima apa adanya (uang sudah berpindah) tetapi ditandai `price_mismatch` untuk diperiksa. **Jangan pernah menolak penjualan yang sudah terjadi.**
+
+## Pull (master data)
+
+- `GET /v1/device/sync/pull?cursor=…` → perubahan sejak cursor (katalog, Tambahan, pajak, metode bayar, staf + hash PIN, pengaturan outlet, preset diskon) + `nextCursor`.
+- Cursor = `change_seq` monotonik server (sequence Postgres per merchant), bukan timestamp perangkat.
+- Penghapusan dikirim sebagai tombstone (`deleted: true`).
+- Perubahan katalog tidak memengaruhi keranjang/open bill yang sudah berisi snapshot harga.
+
+## Pemicu sinkron
+
+- WorkManager periodik (15 menit, constraint jaringan) + segera setelah order `paid`, tutup shift, dan saat jaringan kembali.
+- Pull juga saat aplikasi dibuka dan sebelum Open shift (bila online).
+- Indikator di header register: Online / Offline / n transaksi belum terkirim. Tidak memblokir kasir.
+
+## PIN staf offline
+
+- Verifikasi PIN harus jalan offline. Server mengirim **hash PIN** (argon2id + salt per staf) ke perangkat yang dipasang di outletnya lewat pull; perangkat memverifikasi lokal.
+- Kunci setelah 5× salah berlaku lokal (15 menit) dan dilaporkan saat sinkron.
+- Reset PIN / staf dinonaktifkan berlaku setelah pull berikutnya. Risiko jendela offline diterima dan dicatat di `AUTH.md`.
+
+## Jam perangkat
+
+- `occurred_at` dari perangkat dipakai untuk laporan; server menyimpan `received_at` sendiri.
+- Saat online, perangkat membandingkan jam dengan header `Date` server; selisih > 5 menit → peringatan ke kasir dan flag `clock_skew` di event.
+- `business_date` dihitung di perangkat dari `occurred_at` + zona waktu outlet + `business_day_starts_at`, lalu **dihitung ulang di server**; bila berbeda, server memakai hasilnya sendiri dan mencatat flag.
+
+## Konflik
+
+| Kasus | Aturan |
+|---|---|
+| Transaksi | Tidak ada konflik: satu penulis (perangkat pembuat), immutable setelah ditutup |
+| Open bill di dua perangkat | Tidak didukung di MVP: open bill milik perangkat pembuatnya |
+| "Tidak tersedia" diubah di perangkat & backoffice | Last-write-wins dengan timestamp server saat diterima; perangkat mengirim perubahan lewat outbox |
+| Item dihapus di backoffice saat ada di keranjang offline | Transaksi tetap memakai snapshot; tidak ditolak |
+| Perangkat dicabut saat offline | Push berikutnya ditolak `device_revoked` untuk event setelah `revoked_at`; event sebelum itu diterima. Data tetap di perangkat, owner bisa memulihkannya lewat **export** dari Settings → Sync (file terenkripsi untuk support) |
+
+## Online-only
+
+Hal yang memang butuh server: pairing perangkat, login owner di backoffice, laporan lintas perangkat, (P5) stempel Tapumi. Stempel Tapumi offline → diantrekan, lihat `TAPUMI_INTEGRATION.md`.
+
+## Test wajib
+
+- Push yang sama dua kali → satu order di server.
+- Matikan jaringan di tengah batch → sebagian diterima, sisa diulang, hasil akhir tanpa duplikat.
+- Crash aplikasi setelah bayar sebelum push → order dan outbox masih ada saat dibuka ulang.
+- `business_date` offline di batas 04:00 dengan zona `Asia/Jayapura`.
+- Migrasi Room dari setiap versi skema yang pernah rilis.

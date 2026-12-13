@@ -1,0 +1,72 @@
+# PRODUCT.md — Tapumi POS
+
+Sumber kebenaran perilaku produk. Bila tidak tercakup di sini atau di dokumen domain (`ORDERS.md`, `PAYMENTS.md`, `OFFLINE_SYNC.md`), tanyakan ke founder.
+
+## Masalah yang diselesaikan
+
+Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kalkulator, atau aplikasi kasir yang terputus dari alat lain. Owner tidak tahu angka harian yang bisa dipercaya, selisih kas sulit dilacak, dan data pelanggan (loyalti Tapumi) terpisah dari data penjualan. Tapumi POS mencatat penjualan dengan cepat, tetap jalan saat internet putus, dan menjadi sumber data transaksi untuk produk Tapumi lain.
+
+## Target pengguna
+
+- **Segmen awal:** F&B 1–5 outlet, 1–2 tablet kasir per outlet, counter service (pesan & bayar di kasir) dan dine-in sederhana (bayar belakangan).
+- **Bukan target rilis pertama:** restoran besar dengan banyak printer dapur/KDS, franchise dengan pusat produksi, bisnis non-F&B.
+
+## Peran
+
+| Peran | Tempat | Masuk | Bisa |
+|---|---|---|---|
+| Owner | Web backoffice | Google / passkey (pola sama dengan Tapumi) | Semua outlet: menu, harga, pajak, diskon, staf, perangkat, laporan, langganan |
+| Manajer | Aplikasi kasir (PIN) | Nama + PIN di perangkat kasir | Semua yang kasir bisa + **override**: refund, void item terkirim, diskon manual di atas batas, buka laci, koreksi shift; atur "Tidak tersedia" |
+| Kasir | Aplikasi kasir (PIN) | Nama + PIN di perangkat kasir | Buka/tutup shift, buat pesanan, terima bayar, cetak struk, open bill, void sebelum bayar |
+
+- Manajer di web backoffice: **keputusan terbuka** (lihat `ROADMAP.md`). Default: belum ada, manajer hanya di aplikasi kasir.
+- Kasir tidak punya nomor WhatsApp atau email; hanya nama + PIN di perangkat yang sudah dipasang (sama dengan Tapumi).
+
+## Fitur rilis pertama (MVP)
+
+1. **Pairing perangkat kasir** ke satu outlet (QR dari backoffice) + login staf dengan PIN.
+2. **Katalog per outlet:** kategori, item, Varian, grup Tambahan, harga, SKU/barcode opsional, "Tidak tersedia". Diatur di backoffice, tersalin ke perangkat.
+3. **Layar kasir (register):** grid kategori + item, cari, scan barcode, keranjang, catatan item, jumlah, diskon.
+4. **Tipe pesanan:** Dine in, Take away. Nama/nomor pesanan bebas (mis. nama pelanggan atau nomor meja yang diketik kasir).
+5. **Open bill:** simpan pesanan, tambah item, bayar belakangan (di perangkat yang sama, lihat `OFFLINE_SYNC.md`).
+6. **Pembayaran:** Tunai (uang diterima + kembalian), QRIS statis, Debit/Kredit EDC, Transfer (dicatat manual); split tender.
+7. **Pajak & service charge** per outlet (PBJT/pajak restoran, service), harga termasuk/belum termasuk pajak.
+8. **Struk** cetak (ESC/POS) dan **tiket dapur** opsional; cetak ulang struk.
+9. **Shift & kas laci:** modal awal, kas masuk/keluar, tutup shift dengan hitung kas, selisih.
+10. **Void & refund** dengan alasan + PIN manajer.
+11. **Offline-first** dengan sinkron otomatis.
+12. **Laporan di backoffice:** ringkasan harian, per metode bayar, per item/kategori, per shift/kasir, void & refund, export CSV.
+
+## Di luar rilis pertama (backlog)
+
+- Integrasi Tapumi (stempel dari transaksi, sinkron menu & "Tidak tersedia") → fase P5, `TAPUMI_INTEGRATION.md`.
+- QRIS dinamis / payment gateway, EDC terintegrasi.
+- Split bill, gabung bill, pindah meja, denah meja.
+- Open bill dibagi antar beberapa tablet (butuh online atau LAN).
+- Kitchen Display System (KDS), banyak printer per stasiun.
+- Stok bahan & resep (inventory), pembelian, supplier.
+- Promo otomatis (happy hour, beli X gratis Y), member diskon.
+- Struk digital (WhatsApp/email), e-Faktur, integrasi akuntansi.
+- Integrasi aplikasi pesan-antar dan pemesanan online.
+- iPad / iOS.
+
+## Paket & harga
+
+**Keputusan terbuka.** Belum diputuskan apakah POS dijual terpisah, dibundel dengan Tapumi Standar, atau sebagai add-on per perangkat. Bahas dengan agen `jeffbozz` (`../cafely`). Billing teknis kemungkinan memakai pola Tapumi (langganan per outlet, Midtrans, tanpa refund, `../cafely/docs/ADMIN.md`).
+
+## Copy & istilah
+
+| Pakai | Jangan |
+|---|---|
+| Varian | Ukuran dan harga |
+| Tambahan | Topping/Add-on/Modifier (di UI) |
+| Tidak tersedia | Habis |
+| Open bill | Bon, tagihan gantung |
+| Shift, Open shift, Close shift | Sesi kasir |
+| Kas masuk, Kas keluar | Petty cash |
+| Selisih kas | Minus/plus |
+| Void (sebelum bayar), Refund (setelah bayar) | Batal, Retur (untuk keduanya) |
+| stempel | poin |
+| owner | pemilik (di UI staf) |
+
+Error dan konsekuensi tindakan selalu jelas, tanpa jargon teknis: "Pesanan sudah dibayar. Pakai Refund untuk mengembalikan uang."

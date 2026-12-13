@@ -1,0 +1,42 @@
+# DATA_MODEL.md — Tapumi POS
+
+Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk transaksi), `merchant_id`, RLS `merchant_id = current_setting('app.merchant_id')`. Uang `bigint` rupiah. Tarif `int` basis poin.
+
+## Tenant & perangkat
+
+- `merchants(id, name, tapumi_merchant_id null, created_at)`
+- `outlets(id, merchant_id, name, address, timezone, business_day_starts_at time default '04:00', tax_rate_bp, tax_label, tax_inclusive bool, service_rate_bp, service_taxable bool, cash_rounding_unit int, cash_rounding_mode, manual_discount_limit, receipt_header, receipt_footer, tax_number, tapumi_outlet_id null)`
+- `devices(id, merchant_id, outlet_id, name, device_code char(2), token_hash, last_seen_at, last_sync_at, app_version, revoked_at)` — unique `(outlet_id, device_code)`
+- `staff(id, merchant_id, name, role ('owner','manager','cashier'), email null, google_sub null, pin_hash null, pin_locked_until, active)`; `staff_outlets(staff_id, outlet_id)`
+
+## Katalog (master, server → perangkat)
+
+- `categories(id, merchant_id, outlet_id, name, position, change_seq, deleted_at)`
+- `items(id, merchant_id, outlet_id, category_id, name, description, sku, barcode, taxable, service_applies, position, unavailable_until null, change_seq, deleted_at)`
+- `variants(id, item_id, merchant_id, name, price, position, …)`
+- `modifier_groups(id, merchant_id, outlet_id, name, min_select, max_select, …)`, `modifiers(id, group_id, name, price, …)`, `item_modifier_groups(item_id, group_id, position)`
+- `discount_presets(id, merchant_id, outlet_id, name, kind ('percent','amount'), value, scope ('line','order'))`
+- `payment_methods(id, merchant_id, outlet_id, code, label, enabled, position)`
+- Satu katalog per outlet (sama dengan "satu menu per outlet" Tapumi); salin antar outlet = salinan independen.
+- `change_seq bigint` dari sequence per merchant, naik setiap insert/update/delete (soft delete), dipakai pull.
+
+## Transaksi (perangkat → server, immutable setelah ditutup)
+
+- `shifts(id, merchant_id, outlet_id, device_id, opened_by, opened_at, opening_cash, closed_by, closed_at, counted_cash, expected_cash, difference, note, business_date_open)`
+- `cash_movements(id, shift_id, kind ('in','out','no_sale'), amount, reason, staff_id, override_id, occurred_at)`
+- `orders(id, merchant_id, outlet_id, device_id, shift_id, receipt_no, queue_no, order_type, label, status ('open','paid','voided'), gross, discount_total, subtotal, service, tax, total, rounding_amount, tax_rate_bp, service_rate_bp, tax_inclusive, opened_by, closed_by, opened_at, closed_at, business_date, void_reason, flags text[], received_at)` — unique `(outlet_id, receipt_no)`
+- `order_lines(id, order_id, item_id, variant_id, item_name, variant_name, category_name, unit_price, quantity, modifiers jsonb, line_discount, line_net, taxable, service_applies, note, sent_to_kitchen_at, voided_at, void_reason, void_override_id)`
+- `payments(id, order_id, method_code, method_label, amount, tendered, change, reference, occurred_at)`
+- `refunds(id, order_id, shift_id, device_id, amount, method_code, reason, staff_id, override_id, occurred_at, business_date)`, `refund_lines(refund_id, order_line_id, quantity, amount)`
+- `overrides(id, merchant_id, device_id, action, approver_staff_id, requested_by, reason, occurred_at)`
+- Trigger/constraint: `orders` dengan `status in ('paid','voided')` tidak bisa di-UPDATE; `order_lines`, `payments`, `refunds` append-only.
+
+## Laporan (diisi job)
+
+- `daily_sales(outlet_id, business_date, orders, gross, discounts, service, tax, net, refunds, voids)`
+- `daily_item_sales(outlet_id, business_date, item_id, variant_id, name, qty, net)`
+- `daily_payment_totals(outlet_id, business_date, method_code, amount)`
+
+## Room (perangkat)
+
+Tabel transaksi dengan kolom yang sama (+ `sync_state`, `synced_at`), tabel master data hasil pull, `sync_outbox`, `sync_cursor`, `device_identity` (token di Keystore, bukan Room).
