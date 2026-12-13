@@ -8,6 +8,8 @@ const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:8080/v1";
 const nextConfig: NextConfig = {
   output: isDev ? undefined : "export",
   trailingSlash: true,
+  // /v1 API paths have no trailing slash; without this next dev redirects /v1/health to /v1/health/
+  skipTrailingSlashRedirect: true,
   images: { unoptimized: true },
   transpilePackages: ["@tapumi-pos/api-client"],
   ...(isDev && {
