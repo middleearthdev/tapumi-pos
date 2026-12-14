@@ -103,7 +103,16 @@ class OutboxPusherTest {
                     .build()
             sales = Sales(db, clock)
             pusher = OutboxPusher(db, PosApi(server.url("/").toString().trimEnd('/'), { "tok" }, "test"), clock)
-            db.device().upsert(DeviceIdentityEntity("0193b6a0-0000-7000-8000-0000000000d1", "Kasir 1", "A1", "0193b6a0-0000-7000-8000-0000000000a1", 1, false))
+            db.device().upsert(
+                DeviceIdentityEntity(
+                    "0193b6a0-0000-7000-8000-0000000000d1",
+                    "Kasir 1",
+                    "A1",
+                    "0193b6a0-0000-7000-8000-0000000000a1",
+                    1,
+                    false
+                )
+            )
             db.outletSettings().upsert(
                 OutletSettingsEntity(
                     outletId = "0193b6a0-0000-7000-8000-0000000000a1",
