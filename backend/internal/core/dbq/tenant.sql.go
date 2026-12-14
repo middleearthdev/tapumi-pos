@@ -13,7 +13,7 @@ import (
 )
 
 const getOutlet = `-- name: GetOutlet :one
-SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at FROM outlets WHERE id = $1
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq FROM outlets WHERE id = $1
 `
 
 func (q *Queries) GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error) {
@@ -41,12 +41,65 @@ func (q *Queries) GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error) {
 		&i.TapumiOutletID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ChangeSeq,
 	)
 	return i, err
 }
 
+const getOutletIfChanged = `-- name: GetOutletIfChanged :many
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq FROM outlets WHERE id = $1 AND change_seq > $2
+`
+
+type GetOutletIfChangedParams struct {
+	ID    uuid.UUID
+	After int64
+}
+
+func (q *Queries) GetOutletIfChanged(ctx context.Context, arg GetOutletIfChangedParams) ([]Outlet, error) {
+	rows, err := q.db.Query(ctx, getOutletIfChanged, arg.ID, arg.After)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Outlet
+	for rows.Next() {
+		var i Outlet
+		if err := rows.Scan(
+			&i.ID,
+			&i.MerchantID,
+			&i.Name,
+			&i.Address,
+			&i.Edition,
+			&i.Timezone,
+			&i.BusinessDayStartsAt,
+			&i.TaxRateBp,
+			&i.TaxLabel,
+			&i.TaxInclusive,
+			&i.ServiceRateBp,
+			&i.ServiceTaxable,
+			&i.CashRoundingUnit,
+			&i.CashRoundingMode,
+			&i.ManualDiscountLimitBp,
+			&i.ReceiptHeader,
+			&i.ReceiptFooter,
+			&i.TaxNumber,
+			&i.TapumiOutletID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ChangeSeq,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOutlets = `-- name: ListOutlets :many
-SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at FROM outlets ORDER BY name, id
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq FROM outlets ORDER BY name, id
 `
 
 func (q *Queries) ListOutlets(ctx context.Context) ([]Outlet, error) {
@@ -80,6 +133,7 @@ func (q *Queries) ListOutlets(ctx context.Context) ([]Outlet, error) {
 			&i.TapumiOutletID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ChangeSeq,
 		); err != nil {
 			return nil, err
 		}
@@ -101,7 +155,7 @@ UPDATE outlets SET
   receipt_header = $13, receipt_footer = $14, tax_number = $15,
   updated_at = now()
 WHERE id = $16
-RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at
+RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq
 `
 
 type UpdateOutletSettingsParams struct {
@@ -165,6 +219,7 @@ func (q *Queries) UpdateOutletSettings(ctx context.Context, arg UpdateOutletSett
 		&i.TapumiOutletID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ChangeSeq,
 	)
 	return i, err
 }

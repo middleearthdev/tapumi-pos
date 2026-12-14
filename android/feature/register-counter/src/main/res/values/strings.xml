@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="counter_catalog_empty">Menu belum ada. Tambahkan menu dari backoffice, lalu sinkronkan perangkat ini.</string>
     <string name="counter_cart_title">Order</string>
     <string name="counter_cart_empty">Pilih item dari menu untuk mulai pesanan.</string>
 </resources>

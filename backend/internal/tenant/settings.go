@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
+	"github.com/middleearthdev/tapumi-pos/internal/core/validate"
 )
 
 // Settings is the editable part of an outlet (backoffice → Settings).
@@ -35,18 +35,8 @@ type Settings struct {
 	TaxNumber             string
 }
 
-// ValidationError lists invalid fields with an Indonesian message per field.
-type ValidationError struct {
-	Fields map[string]string
-}
-
-func (e *ValidationError) Error() string {
-	parts := make([]string, 0, len(e.Fields))
-	for k, v := range e.Fields {
-		parts = append(parts, k+": "+v)
-	}
-	return "tenant: invalid settings: " + strings.Join(parts, "; ")
-}
+// ValidationError is the shared field error type.
+type ValidationError = validate.Error
 
 var clockRE = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
@@ -64,16 +54,8 @@ func (s Settings) Normalize() (Settings, error) {
 	s.ReceiptHeader = strings.TrimSpace(s.ReceiptHeader)
 	s.ReceiptFooter = strings.TrimSpace(s.ReceiptFooter)
 	s.TaxNumber = strings.TrimSpace(s.TaxNumber)
-	f := map[string]string{}
-	textLen := func(field, v string, lo, hi int) {
-		if n := utf8.RuneCountInString(v); n < lo || n > hi {
-			if lo > 0 && n == 0 {
-				f[field] = "Wajib diisi."
-				return
-			}
-			f[field] = fmt.Sprintf("Maksimal %d karakter.", hi)
-		}
-	}
+	var c validate.Collector
+	textLen := c.Text
 	textLen("name", s.Name, 1, 100)
 	textLen("address", s.Address, 0, 300)
 	textLen("taxLabel", s.TaxLabel, 1, 20)
@@ -81,36 +63,33 @@ func (s Settings) Normalize() (Settings, error) {
 	textLen("receiptFooter", s.ReceiptFooter, 0, 500)
 	textLen("taxNumber", s.TaxNumber, 0, 40)
 	if !Timezones[s.Timezone] {
-		f["timezone"] = "Pilih WIB, WITA, atau WIT."
+		c.Add("timezone", "Pilih WIB, WITA, atau WIT.")
 	}
 	if !clockRE.MatchString(s.BusinessDayStartsAt) {
-		f["businessDayStartsAt"] = "Format jam HH:MM, mis. 04:00."
+		c.Add("businessDayStartsAt", "Format jam HH:MM, mis. 04:00.")
 	}
 	if s.TaxRateBp < 0 || s.TaxRateBp > MaxTaxRateBp {
-		f["taxRateBp"] = "Pajak 0–10%."
+		c.Add("taxRateBp", "Pajak 0–10%.")
 	}
 	if s.ServiceRateBp < 0 || s.ServiceRateBp > 10000 {
-		f["serviceRateBp"] = "Service 0–100%."
+		c.Add("serviceRateBp", "Service 0–100%.")
 	}
 	if s.ManualDiscountLimitBp < 0 || s.ManualDiscountLimitBp > 10000 {
-		f["manualDiscountLimitBp"] = "Batas diskon 0–100%."
+		c.Add("manualDiscountLimitBp", "Batas diskon 0–100%.")
 	}
 	switch s.CashRoundingMode {
 	case "none":
 		if s.CashRoundingUnit != 0 {
-			f["cashRoundingUnit"] = "Kosongkan bila tanpa pembulatan."
+			c.Add("cashRoundingUnit", "Kosongkan bila tanpa pembulatan.")
 		}
 	case "down", "nearest":
 		if s.CashRoundingUnit != 100 && s.CashRoundingUnit != 500 && s.CashRoundingUnit != 1000 {
-			f["cashRoundingUnit"] = "Pilih Rp100, Rp500, atau Rp1.000."
+			c.Add("cashRoundingUnit", "Pilih Rp100, Rp500, atau Rp1.000.")
 		}
 	default:
-		f["cashRoundingMode"] = "Pilih tanpa pembulatan, ke bawah, atau terdekat."
+		c.Add("cashRoundingMode", "Pilih tanpa pembulatan, ke bawah, atau terdekat.")
 	}
-	if len(f) > 0 {
-		return s, &ValidationError{Fields: f}
-	}
-	return s, nil
+	return s, c.Err()
 }
 
 // Outlets lists the context merchant's outlets.

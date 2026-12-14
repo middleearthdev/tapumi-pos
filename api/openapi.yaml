@@ -11,6 +11,9 @@ tags:
   - name: device
   - name: auth
   - name: backoffice
+  - name: catalog
+  - name: staff
+  - name: devices
 paths:
   /v1/health:
     get:
@@ -150,6 +153,665 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/catalog:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      operationId: getCatalog
+      tags: [catalog]
+      summary: Categories, items and Tambahan groups of an outlet
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalog"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/categories:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: createCategory
+      tags: [catalog]
+      summary: Add a category
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/categories/{categoryId}:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: categoryId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      operationId: updateCategory
+      tags: [catalog]
+      summary: Rename or move a category
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteCategory
+      tags: [catalog]
+      summary: Delete a category; its items stay, without a category
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/items:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: createItem
+      tags: [catalog]
+      summary: Add an item with its Varian and Tambahan groups
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemInput"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/items/{itemId}:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: itemId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      operationId: updateItem
+      tags: [catalog]
+      summary: Replace an item, its Varian and its Tambahan groups
+      description: Varian ids that are sent are kept so reports stay grouped; Varian left out are removed.
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteItem
+      tags: [catalog]
+      summary: Delete an item
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/items/{itemId}/availability:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: itemId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      operationId: setItemAvailability
+      tags: [catalog]
+      summary: Mark an item available or Tidak tersedia
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemAvailability"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/modifier-groups:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: createModifierGroup
+      tags: [catalog]
+      summary: Add a Tambahan group
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModifierGroupInput"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModifierGroup"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId}:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: groupId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      operationId: updateModifierGroup
+      tags: [catalog]
+      summary: Replace a Tambahan group and its options
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModifierGroupInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModifierGroup"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteModifierGroup
+      tags: [catalog]
+      summary: Delete a Tambahan group and unlink it from items
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/staff:
+    get:
+      operationId: listStaff
+      tags: [staff]
+      summary: Owner, managers and cashiers of the merchant
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffList"
+        "401":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createStaff
+      tags: [staff]
+      summary: Add a manager or cashier
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffInput"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMember"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/staff/{staffId}:
+    parameters:
+      - name: staffId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      operationId: updateStaff
+      tags: [staff]
+      summary: Change name, role, outlets or deactivate
+      description: Deactivating removes the PIN. The owner row keeps the owner role and cannot be deactivated.
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMember"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/staff/{staffId}/activation:
+    parameters:
+      - name: staffId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: createStaffActivation
+      tags: [staff]
+      summary: Issue a one-time code to set or reset the cashier PIN
+      description: Clears the current PIN. The code is shown once and is valid for 24 hours (docs/AUTH.md, Staf PIN).
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffActivation"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/devices:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      operationId: listOutletDevices
+      tags: [devices]
+      summary: Paired and revoked cashier devices
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutletDeviceList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/devices/{deviceId}:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: deviceId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    delete:
+      operationId: revokeDevice
+      tags: [devices]
+      summary: Revoke a device; its token stops working
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "204":
+          description: Revoked
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/device-pairings:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: createDevicePairing
+      tags: [devices]
+      summary: Start pairing a new cashier device
+      description: Returns a QR payload and 6-character code, single use, valid for 5 minutes.
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DevicePairingInput"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DevicePairing"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/device-pairings/{pairingId}:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: pairingId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      operationId: getDevicePairing
+      tags: [devices]
+      summary: Poll a pairing until the device claims it
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DevicePairingStatus"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: cancelDevicePairing
+      tags: [devices]
+      summary: Cancel a pending pairing
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "204":
+          description: Cancelled
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/device/pairing:
+    post:
+      operationId: claimDevicePairing
+      tags: [device]
+      summary: Pair this device with a code from the backoffice
+      description: Public, rate limited per IP. Unknown, used, cancelled or expired codes are 404 pairing_not_found. The token is returned once.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DevicePairingClaim"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DevicePairingResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+  /v1/device/sync/pull:
+    get:
+      operationId: pullChanges
+      tags: [device]
+      summary: Master data changed after a cursor
+      description: Pages until hasMore is false. Deleted rows come back with deleted true (docs/OFFLINE_SYNC.md → Pull).
+      security:
+        - deviceToken: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: nextCursor of the previous page; 0 or absent for a full download.
+          schema: {type: integer, format: int64, minimum: 0}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPull"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /v1/device/staff/{staffId}/activate:
+    parameters:
+      - name: staffId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: activateStaffPin
+      tags: [device]
+      summary: Set a staff PIN with the activation code from the backoffice
+      security:
+        - deviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffPinActivation"
+      responses:
+        "204":
+          description: PIN set; the hash arrives on the next pull
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     ClientHeader:
@@ -209,7 +871,7 @@ components:
         device:
           $ref: "#/components/schemas/Device"
         outlet:
-          $ref: "#/components/schemas/Outlet"
+          $ref: "#/components/schemas/OutletSettings"
     Device:
       type: object
       required: [id, name, deviceCode]
@@ -219,28 +881,6 @@ components:
         deviceCode:
           type: string
           pattern: "^[A-Z0-9]{2}$"
-    Outlet:
-      type: object
-      required: [id, name, edition, timezone, businessDayStartsAt, taxRateBp, taxLabel, taxInclusive, serviceRateBp, serviceTaxable]
-      properties:
-        id: {type: string, format: uuid}
-        name: {type: string}
-        edition:
-          $ref: "#/components/schemas/Edition"
-        timezone:
-          type: string
-          description: IANA zone, e.g. Asia/Jakarta.
-        businessDayStartsAt:
-          type: string
-          pattern: "^[0-2][0-9]:[0-5][0-9]$"
-          description: Local clock time the business date rolls over (docs/ORDERS.md).
-        taxRateBp:
-          type: integer
-          description: Basis points; 1000 = 10%.
-        taxLabel: {type: string}
-        taxInclusive: {type: boolean}
-        serviceRateBp: {type: integer}
-        serviceTaxable: {type: boolean}
     OwnerSession:
       type: object
       required: [owner, merchant]
@@ -318,3 +958,341 @@ components:
             id: {type: string, format: uuid}
             edition:
               $ref: "#/components/schemas/Edition"
+    Rupiah:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Whole rupiah, never a float.
+    CategoryInput:
+      type: object
+      required: [name, position]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 50}
+        position: {type: integer}
+    Category:
+      allOf:
+        - $ref: "#/components/schemas/CategoryInput"
+        - type: object
+          required: [id]
+          properties:
+            id: {type: string, format: uuid}
+    VariantInput:
+      type: object
+      required: [name, price]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Keep an existing Varian; omit for a new one.
+        name:
+          type: string
+          maxLength: 40
+          description: Empty for an item without Varian.
+        price:
+          $ref: "#/components/schemas/Rupiah"
+    Variant:
+      type: object
+      required: [id, name, price]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        price:
+          $ref: "#/components/schemas/Rupiah"
+    ItemInput:
+      type: object
+      required: [name, description, sku, barcode, taxable, serviceApplies, position, variants, modifierGroupIds]
+      properties:
+        categoryId: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 80}
+        description: {type: string, maxLength: 300}
+        sku: {type: string, maxLength: 40}
+        barcode: {type: string, maxLength: 40}
+        taxable: {type: boolean}
+        serviceApplies: {type: boolean}
+        position: {type: integer}
+        variants:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/VariantInput"
+        modifierGroupIds:
+          type: array
+          maxItems: 20
+          items: {type: string, format: uuid}
+    Item:
+      type: object
+      required: [id, name, description, sku, barcode, taxable, serviceApplies, position, available, variants, modifierGroupIds]
+      properties:
+        id: {type: string, format: uuid}
+        categoryId: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        sku: {type: string}
+        barcode: {type: string}
+        taxable: {type: boolean}
+        serviceApplies: {type: boolean}
+        position: {type: integer}
+        available:
+          type: boolean
+          description: false shows "Tidak tersedia" on the register.
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Variant"
+        modifierGroupIds:
+          type: array
+          items: {type: string, format: uuid}
+    ItemAvailability:
+      type: object
+      required: [available]
+      properties:
+        available: {type: boolean}
+    ModifierInput:
+      type: object
+      required: [name, price, available]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 50}
+        price:
+          $ref: "#/components/schemas/Rupiah"
+        available: {type: boolean}
+    Modifier:
+      type: object
+      required: [id, name, price, available]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        price:
+          $ref: "#/components/schemas/Rupiah"
+        available: {type: boolean}
+    ModifierGroupInput:
+      type: object
+      required: [name, minSelect, maxSelect, position, modifiers]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 50}
+        minSelect: {type: integer, minimum: 0, maximum: 20}
+        maxSelect: {type: integer, minimum: 1, maximum: 20}
+        position: {type: integer}
+        modifiers:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/ModifierInput"
+    ModifierGroup:
+      type: object
+      required: [id, name, minSelect, maxSelect, position, modifiers]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        minSelect: {type: integer}
+        maxSelect: {type: integer}
+        position: {type: integer}
+        modifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Modifier"
+    Catalog:
+      type: object
+      required: [categories, items, modifierGroups]
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        modifierGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModifierGroup"
+    StaffRole:
+      type: string
+      enum: [owner, manager, cashier]
+    PinStatus:
+      type: string
+      enum: [none, activation_pending, set]
+    StaffInput:
+      type: object
+      required: [name, role, outletIds]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 60}
+        role:
+          $ref: "#/components/schemas/StaffRole"
+        outletIds:
+          type: array
+          items: {type: string, format: uuid}
+    StaffUpdate:
+      allOf:
+        - $ref: "#/components/schemas/StaffInput"
+        - type: object
+          required: [active]
+          properties:
+            active: {type: boolean}
+    StaffMember:
+      type: object
+      required: [id, name, role, outletIds, active, pinStatus]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        role:
+          $ref: "#/components/schemas/StaffRole"
+        email: {type: string}
+        outletIds:
+          type: array
+          items: {type: string, format: uuid}
+        active: {type: boolean}
+        pinStatus:
+          $ref: "#/components/schemas/PinStatus"
+    StaffList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffMember"
+    StaffActivation:
+      type: object
+      required: [code, expiresAt]
+      properties:
+        code:
+          type: string
+          pattern: "^[0-9]{8}$"
+        expiresAt: {type: string, format: date-time}
+    OutletDevice:
+      type: object
+      required: [id, name, deviceCode, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        deviceCode: {type: string}
+        appVersion: {type: string}
+        lastSeenAt: {type: string, format: date-time}
+        lastSyncAt: {type: string, format: date-time}
+        revokedAt: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+    OutletDeviceList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutletDevice"
+    DevicePairingInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 50}
+    DevicePairing:
+      type: object
+      required: [pairingId, code, qrPayload, expiresAt]
+      properties:
+        pairingId: {type: string, format: uuid}
+        code: {type: string, pattern: "^[A-Z2-9]{6}$"}
+        qrPayload:
+          type: string
+          description: "tapumipos-pair:{code}"
+        expiresAt: {type: string, format: date-time}
+    DevicePairingStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, paired, expired]
+        device:
+          $ref: "#/components/schemas/OutletDevice"
+    DevicePairingClaim:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 6
+          maxLength: 40
+          description: The 6-character code or the whole QR payload.
+    DevicePairingResult:
+      type: object
+      required: [deviceToken, device, outlet]
+      properties:
+        deviceToken:
+          type: string
+          description: Store in the Android Keystore; never shown again.
+        device:
+          $ref: "#/components/schemas/Device"
+        outlet:
+          $ref: "#/components/schemas/OutletSettings"
+    StaffPinActivation:
+      type: object
+      required: [activationCode, newPin]
+      properties:
+        activationCode: {type: string, pattern: "^[0-9]{8}$"}
+        newPin:
+          type: string
+          pattern: "^[0-9]{6}$"
+          description: Six digits, not all the same.
+    PullStaff:
+      type: object
+      required: [id, name, role, deleted, activationPending]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        role:
+          $ref: "#/components/schemas/StaffRole"
+        pinHash:
+          type: string
+          description: argon2id PHC string, verified on the device (docs/AUTH.md).
+        activationPending: {type: boolean}
+        deleted:
+          type: boolean
+          description: Deactivated or no longer at this outlet.
+    PullCategory:
+      allOf:
+        - $ref: "#/components/schemas/Category"
+        - type: object
+          required: [deleted]
+          properties:
+            deleted: {type: boolean}
+    PullItem:
+      allOf:
+        - $ref: "#/components/schemas/Item"
+        - type: object
+          required: [deleted]
+          properties:
+            deleted: {type: boolean}
+    PullModifierGroup:
+      allOf:
+        - $ref: "#/components/schemas/ModifierGroup"
+        - type: object
+          required: [deleted]
+          properties:
+            deleted: {type: boolean}
+    SyncPull:
+      type: object
+      required: [nextCursor, hasMore, categories, items, modifierGroups, staff]
+      properties:
+        nextCursor: {type: integer, format: int64}
+        hasMore: {type: boolean}
+        outlet:
+          $ref: "#/components/schemas/OutletSettings"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/PullCategory"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PullItem"
+        modifierGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/PullModifierGroup"
+        staff:
+          type: array
+          items:
+            $ref: "#/components/schemas/PullStaff"

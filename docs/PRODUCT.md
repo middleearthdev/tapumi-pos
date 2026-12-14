@@ -16,6 +16,16 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 | Table | pesan di meja, bayar belakangan | cafe dine-in, rumah makan, restoran keluarga | setelah MVP |
 | Bakery | etalase, barcode, pre-order + DP | toko roti, kue, pastry, frozen food | setelah Table |
 
+- **Preset edisi Counter** (diputuskan 2026-12-13): dua kumpulan setelan bawaan di kode yang sama, dipilih per outlet di backoffice. Preset hanya mengisi setelan awal, bukan layar atau alur terpisah; owner tetap bisa mengubah setelannya satu per satu.
+
+| Preset | Untuk | Setelan bawaan |
+|---|---|---|
+| **Cepat** | booth, jajanan, toko roti etalase tanpa pre-order, minuman sederhana | tanpa nomor antrean, tanpa tiket dapur, tanpa daftar pesanan; setelah bayar langsung kembali ke pesanan baru |
+| **Dengan dapur** | kedai kopi, minuman racikan, makanan cepat saji | nomor antrean otomatis, tiket ke bar/dapur, daftar pesanan **Diproses → Siap → Diambil** untuk memanggil pelanggan |
+
+- Toko roti yang hanya jualan dari etalase memakai Counter preset Cepat sejak rilis pertama; pre-order + DP, barcode, dan kedaluwarsa menunggu edisi Bakery.
+- **Prinsip layar kasir (semua edisi):** jangan bertanya bila jawabannya selalu sama. Tipe pesanan hanya ditanyakan bila outlet mengaktifkan lebih dari satu tipe; nama/nomor pesanan hanya diminta bila outlet memakainya; setelah bayar kembali ke pesanan baru tanpa langkah tambahan.
+
 - **Segmen awal:** F&B 1–5 outlet, 1–2 tablet kasir per outlet, **edisi Counter**.
 - **Bukan target rilis pertama:** alur meja (denah, HP pelayan, open bill lintas tablet, split bill → edisi Table), pre-order & stok kedaluwarsa (→ edisi Bakery), restoran besar dengan KDS, franchise dengan pusat produksi, food court, catering, bisnis non-F&B.
 
@@ -35,7 +45,8 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 1. **Pairing perangkat kasir** ke satu outlet (QR dari backoffice) + login staf dengan PIN.
 2. **Katalog per outlet:** kategori, item, Varian, grup Tambahan, harga, SKU/barcode opsional, "Tidak tersedia". Diatur di backoffice, tersalin ke perangkat.
 3. **Layar kasir (register):** grid kategori + item, cari, scan barcode, keranjang, catatan item, jumlah, diskon.
-4. **Tipe pesanan:** Dine in, Take away. Nama/nomor pesanan bebas (mis. nama pelanggan atau nomor meja yang diketik kasir).
+4. **Tipe pesanan:** Dine in, Take away, diaktifkan per outlet; bila hanya satu yang aktif, kasir tidak ditanya. Nama/nomor pesanan bebas (mis. nama pelanggan atau nomor meja yang diketik kasir), opsional per outlet.
+4a. **Preset Counter** Cepat / Dengan dapur (lihat Target pengguna). Preset Dengan dapur: nomor antrean otomatis per hari bisnis dan daftar pesanan Diproses → Siap → Diambil di perangkat (offline, tanpa layar dapur).
 5. **Open bill:** simpan pesanan, tambah item, bayar belakangan (di perangkat yang sama, lihat `OFFLINE_SYNC.md`).
 6. **Pembayaran:** Tunai (uang diterima + kembalian), QRIS statis, Debit/Kredit EDC, Transfer (dicatat manual); split tender.
 7. **Pajak & service charge** per outlet (PBJT/pajak restoran, service), harga termasuk/belum termasuk pajak.
@@ -51,7 +62,7 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 - QRIS dinamis / payment gateway, EDC terintegrasi.
 - Split bill, gabung bill, pindah meja, denah meja.
 - Open bill dibagi antar beberapa tablet (butuh online atau LAN).
-- Kitchen Display System (KDS), banyak printer per stasiun.
+- Kitchen Display System (KDS), banyak printer per stasiun. Daftar pesanan Diproses/Siap di tablet kasir (preset Dengan dapur) **bukan** KDS dan masuk rilis pertama.
 - Stok bahan & resep (inventory), pembelian, supplier.
 - Promo otomatis (happy hour, beli X gratis Y), member diskon.
 - Struk digital (WhatsApp/email), e-Faktur, integrasi akuntansi.

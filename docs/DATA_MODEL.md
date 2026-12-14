@@ -7,20 +7,21 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 - `merchants(id, name, tapumi_merchant_id null, created_at)`
 - `outlets(id, merchant_id, name, address, edition ('counter','table','bakery'), timezone, business_day_starts_at time default '04:00', tax_rate_bp, tax_label, tax_inclusive bool, service_rate_bp, service_taxable bool, cash_rounding_unit int, cash_rounding_mode, manual_discount_limit, receipt_header, receipt_footer, tax_number, tapumi_outlet_id null)`
 - `devices(id, merchant_id, outlet_id, name, device_code char(2), token_hash, last_seen_at, last_sync_at, app_version, revoked_at)` — unique `(outlet_id, device_code)`
-- `staff(id, merchant_id, name, role ('owner','manager','cashier'), email null, google_sub null, pin_hash null, pin_locked_until, active)`; `staff_outlets(staff_id, outlet_id)`. Owner wajib `email` (huruf kecil, unik per merchant). `pin_hash`, `pin_locked_until`, `staff_outlets` ditambahkan bersama PIN staf (P1).
+- `staff(id, merchant_id, name, role ('owner','manager','cashier'), email null, google_sub null, pin_hash null, activation_code_hash null, activation_expires_at null, active, change_seq)`; `staff_outlets(staff_id, outlet_id)`. Owner wajib `email` (huruf kecil, unik per merchant). Kunci PIN salah disimpan di perangkat (`AUTH.md`), bukan di server.
 - `owner_sessions(id, token_hash unique, staff_id, merchant_id, auth_method ('google','dev'), expires_at, revoked_at, last_seen_at)`: dicari dari token sebelum tenant diketahui, jadi tanpa RLS dan tanpa grant ke role merchant.
 - Outlet: `timezone` hanya `Asia/Jakarta|Asia/Makassar|Asia/Jayapura`; pembulatan tunai `none` + unit 0, atau `down|nearest` + unit 100/500/1000.
 
 ## Katalog (master, server → perangkat)
 
 - `categories(id, merchant_id, outlet_id, name, position, change_seq, deleted_at)`
-- `items(id, merchant_id, outlet_id, category_id, name, description, sku, barcode, taxable, service_applies, position, unavailable_until null, change_seq, deleted_at)`
-- `variants(id, item_id, merchant_id, name, price, position, …)`
-- `modifier_groups(id, merchant_id, outlet_id, name, min_select, max_select, …)`, `modifiers(id, group_id, name, price, …)`, `item_modifier_groups(item_id, group_id, position)`
+- `items(id, merchant_id, outlet_id, category_id null, name, description, sku, barcode, taxable, service_applies, position, available, change_seq, deleted_at)`; `available=false` = **Tidak tersedia**. Batas waktu otomatis ("sampai besok") belum dibangun.
+- `variants(id, merchant_id, item_id, name, price bigint ≥ 0, position)`; setiap item minimal satu Varian. ID Varian dipertahankan saat item disimpan ulang bila memang milik item itu.
+- `modifier_groups(id, merchant_id, outlet_id, name, min_select, max_select, position, change_seq, deleted_at)`, `modifiers(id, merchant_id, group_id, name, price, available, position)`, `item_modifier_groups(merchant_id, item_id, group_id, position)`
 - `discount_presets(id, merchant_id, outlet_id, name, kind ('percent','amount'), value, scope ('line','order'))`
 - `payment_methods(id, merchant_id, outlet_id, code, label, enabled, position)`
 - Satu katalog per outlet (sama dengan "satu menu per outlet" Tapumi); salin antar outlet = salinan independen.
-- `change_seq bigint` dari sequence per merchant, naik setiap insert/update/delete (soft delete), dipakai pull.
+- `change_seq bigint` dari satu sequence `change_seq`, diisi trigger `bump_change_seq` pada setiap insert/update (hapus = soft delete `deleted_at`) di `outlets`, `categories`, `items`, `modifier_groups`, `staff`, dengan advisory lock per merchant supaya urutan nomor = urutan commit. Varian, pilihan Tambahan, dan tautan item–grup ditulis ulang bersama induknya. Detail pull: `OFFLINE_SYNC.md` → Pull.
+- Menghapus kategori membuat itemnya tanpa kategori; menghapus grup Tambahan melepasnya dari semua item (item ikut naik `change_seq`).
 
 ## Transaksi (perangkat → server, immutable setelah ditutup)
 
@@ -42,3 +43,5 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 ## Room (perangkat)
 
 Tabel transaksi dengan kolom yang sama (+ `sync_state`, `synced_at`), tabel master data hasil pull, `sync_outbox`, `sync_cursor`, `device_identity` (token di Keystore, bukan Room).
+
+**Dibangun (P1), skema v2** (`android/core/db/schemas`, migrasi `MIGRATION_1_2`): `outlet_settings` (semua pengaturan outlet), `categories`, `items`, `variants` (`price` Long rupiah), `modifier_groups`, `modifiers`, `item_modifier_groups`, `staff` (`pinHash`, `activationPending`), `pin_lockouts(staffId, failures, lockedUntilMillis)`, `device_identity(deviceId, name, deviceCode, outletId, pairedAtMillis, revoked)`, `sync_state(key, value)` untuk cursor pull dan waktu pull terakhir. Tabel transaksi dan outbox menyusul di P2 sebagai v3.

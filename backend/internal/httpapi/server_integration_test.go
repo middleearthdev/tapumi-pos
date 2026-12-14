@@ -20,15 +20,19 @@ import (
 
 	"github.com/middleearthdev/tapumi-pos/internal/apigen"
 	"github.com/middleearthdev/tapumi-pos/internal/auth"
+	"github.com/middleearthdev/tapumi-pos/internal/catalog"
 	"github.com/middleearthdev/tapumi-pos/internal/core/clock"
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ids"
+	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
 	"github.com/middleearthdev/tapumi-pos/internal/core/tenantctx"
 	"github.com/middleearthdev/tapumi-pos/internal/core/testenv"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
 	"github.com/middleearthdev/tapumi-pos/internal/httpapi"
+	"github.com/middleearthdev/tapumi-pos/internal/staff"
+	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
 	"github.com/middleearthdev/tapumi-pos/internal/tenant"
 )
 
@@ -66,14 +70,22 @@ func newServer(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 	rdb := testenv.Redis(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	authSvc := &auth.Service{Pool: pool, Clock: clock.Real{}, Log: log}
+	devices := device.NewService(pool, clock.Real{})
+	staffSvc := staff.NewService(pool, clock.Real{})
 	h := httpapi.Router(httpapi.Deps{
-		Log:     log,
-		Version: "test",
-		DB:      pool,
-		Redis:   redisx.Pinger{Client: rdb},
-		Devices: device.NewService(pool, clock.Real{}),
-		Tenants: tenant.NewService(pool),
-		Auth:    authSvc,
+		Log:       log,
+		Version:   "test",
+		DB:        pool,
+		Redis:     redisx.Pinger{Client: rdb},
+		Devices:   devices,
+		DeviceSvc: devices,
+		Pairer:    &device.Pairer{Svc: devices, Redis: rdb},
+		Tenants:   tenant.NewService(pool),
+		Auth:      authSvc,
+		Catalog:   catalog.NewService(pool),
+		Staff:     staffSvc,
+		Sync:      &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices, Limit: pullLimit},
+		Limiter:   ratelimit.New(rdb),
 		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{
 			BackofficeURL: "http://localhost:3100", DevLogin: true,
 		}},
@@ -173,8 +185,7 @@ func newBrowser(t *testing.T, base string) *browser {
 	return &browser{t: t, c: &http.Client{Jar: jar}, base: base, header: true}
 }
 
-func (b *browser) do(method, path string, body any) reply {
-	b.t.Helper()
+func (b *browser) newRequest(method, path string, body any) *http.Request {
 	var r io.Reader
 	if body != nil {
 		raw, _ := json.Marshal(body)
@@ -185,6 +196,11 @@ func (b *browser) do(method, path string, body any) reply {
 	if b.header {
 		req.Header.Set("X-Pos-Client", "web")
 	}
+	return req
+}
+
+func (b *browser) send(req *http.Request) reply {
+	b.t.Helper()
 	res, err := b.c.Do(req)
 	if err != nil {
 		b.t.Fatal(err)
@@ -195,6 +211,11 @@ func (b *browser) do(method, path string, body any) reply {
 		b.t.Fatal(err)
 	}
 	return reply{status: res.StatusCode, contentType: res.Header.Get("Content-Type"), body: raw}
+}
+
+func (b *browser) do(method, path string, body any) reply {
+	b.t.Helper()
+	return b.send(b.newRequest(method, path, body))
 }
 
 func settingsInput(o apigen.OutletSettings) apigen.OutletSettingsInput {
@@ -241,7 +262,7 @@ func TestOwnerLoginAndOutletSettings(t *testing.T) {
 
 	in := settingsInput(list.Items[0])
 	in.TaxRateBp, in.TaxLabel, in.ServiceRateBp, in.BusinessDayStartsAt = 1000, "PBJT 10%", 500, "05:30"
-	in.CashRoundingMode, in.CashRoundingUnit = apigen.Nearest, 500
+	in.CashRoundingMode, in.CashRoundingUnit = apigen.CashRoundingModeNearest, 500
 
 	br.header = false
 	if res := br.do(http.MethodPut, "/v1/backoffice/outlets/"+a.outlet.String(), in); res.status != http.StatusForbidden {
@@ -262,7 +283,7 @@ func TestOwnerLoginAndOutletSettings(t *testing.T) {
 	}
 
 	bad := in
-	bad.TaxRateBp, bad.CashRoundingMode, bad.CashRoundingUnit = 1000, apigen.None, 100
+	bad.TaxRateBp, bad.CashRoundingMode, bad.CashRoundingUnit = 1000, apigen.CashRoundingModeNone, 100
 	res = br.do(http.MethodPut, "/v1/backoffice/outlets/"+a.outlet.String(), bad)
 	var p apigen.Problem
 	_ = json.Unmarshal(res.body, &p)

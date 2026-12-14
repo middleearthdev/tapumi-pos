@@ -7,6 +7,9 @@ import { SessionGate, useSession, webClient } from "@/lib/session";
 
 const nav = [
   { href: "/", label: "Overview" },
+  { href: "/menu/", label: "Menu" },
+  { href: "/team/", label: "Team" },
+  { href: "/devices/", label: "Devices" },
   { href: "/settings/", label: "Settings" },
 ];
 

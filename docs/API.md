@@ -7,12 +7,13 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 | Prefix | Pemakai | Auth |
 |---|---|---|
 | `/v1/device/pairing` | Perangkat baru | publik + kode pairing |
-| `/v1/device/sync/push`, `/v1/device/sync/pull` | Aplikasi kasir | token perangkat (Bearer) + `X-Device-Id` |
+| `/v1/device/sync/push`, `/v1/device/sync/pull` | Aplikasi kasir | token perangkat (Bearer). Pull dibangun di P1 (`?cursor=`, halaman `{nextCursor, hasMore, outlet?, categories, items, modifierGroups, staff}`), push di P2 |
 | `/v1/device/me` | Aplikasi kasir | token perangkat |
+| `/v1/device/staff/{id}/activate` | Aplikasi kasir | token perangkat + kode aktivasi 8 angka; menyetel PIN staf (online) |
 | `/v1/backoffice/*` | Web backoffice (owner) | cookie sesi |
-| `/v1/backoffice/outlets/{id}/catalog/*` | owner | katalog, Tambahan, diskon, metode bayar |
-| `/v1/backoffice/outlets/{id}/devices*` | owner | pairing, cabut, status sinkron |
-| `/v1/backoffice/outlets/{id}/staff*` | owner | staf, kode aktivasi PIN |
+| `/v1/backoffice/outlets/{id}/catalog`, `…/categories*`, `…/items*` (+ `/availability`), `…/modifier-groups*` | owner | katalog, Varian, Tambahan, Tidak tersedia (P1); diskon & metode bayar menyusul |
+| `/v1/backoffice/outlets/{id}/devices*`, `…/device-pairings*` | owner | daftar & cabut perangkat, buat/pantau/batalkan kode pairing |
+| `/v1/backoffice/staff*` | owner | staf lintas outlet (penugasan outlet di body), `…/{id}/activation` membuat kode PIN |
 | `/v1/backoffice/reports/*` | owner | ringkasan, per item, per metode, per shift, export CSV |
 | `/v1/auth/*` | owner | Google (`/google/login`, `/google/callback`, di luar kontrak), `session`, `logout`, dev login; passkey menyusul |
 | `/v1/backoffice/outlets`, `/v1/backoffice/outlets/{id}` | owner | daftar outlet; baca & ganti pengaturan (pajak, service, hari bisnis, pembulatan, struk). Edisi tidak bisa diubah di sini. Validasi gagal → 400 `validation_failed`, `detail` berisi baris `field: pesan` |
@@ -23,4 +24,4 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 
 ## Kode error penting
 
-`device_revoked`, `pairing_not_found`, `shift_not_open`, `order_closed`, `override_required`, `refund_exceeds_paid`, `price_mismatch` (flag, bukan penolakan), `login_failed`, `pin_locked`.
+`device_revoked`, `pairing_not_found`, `activation_invalid` (kode PIN salah, kedaluwarsa, atau sudah dipakai), `validation_failed`, `rate_limited`, `shift_not_open`, `order_closed`, `override_required`, `refund_exceeds_paid`, `price_mismatch` (flag, bukan penolakan), `login_failed`, `pin_locked`.

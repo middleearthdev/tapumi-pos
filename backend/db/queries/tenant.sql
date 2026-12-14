@@ -25,3 +25,6 @@ UPDATE outlets SET
   updated_at = now()
 WHERE id = @id
 RETURNING *;
+
+-- name: GetOutletIfChanged :many
+SELECT * FROM outlets WHERE id = @id AND change_seq > @after;

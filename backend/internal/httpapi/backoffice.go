@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"sort"
-	"strings"
 
 	"github.com/middleearthdev/tapumi-pos/internal/apigen"
 	"github.com/middleearthdev/tapumi-pos/internal/auth"
@@ -81,27 +79,13 @@ func (s *Server) UpdateOutletSettings(ctx context.Context, req apigen.UpdateOutl
 	var ve *tenant.ValidationError
 	switch {
 	case errors.As(err, &ve):
-		return nil, problem.New(http.StatusBadRequest, problem.CodeValidation, validationDetail(ve))
+		return nil, problem.New(http.StatusBadRequest, problem.CodeValidation, ve.Detail())
 	case errors.Is(err, tenant.ErrNotFound):
 		return nil, problem.NotFound()
 	case err != nil:
 		return nil, err
 	}
 	return apigen.UpdateOutletSettings200JSONResponse(outletSettings(o)), nil
-}
-
-// validationDetail is "field: message" pairs in a stable order so the backoffice can map them to inputs.
-func validationDetail(ve *tenant.ValidationError) string {
-	keys := make([]string, 0, len(ve.Fields))
-	for k := range ve.Fields {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	parts := make([]string, len(keys))
-	for i, k := range keys {
-		parts[i] = k + ": " + ve.Fields[k]
-	}
-	return strings.Join(parts, "\n")
 }
 
 func outletSettings(o dbq.Outlet) apigen.OutletSettings {

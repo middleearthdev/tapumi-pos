@@ -115,6 +115,371 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/backoffice/outlets/{outletId}/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        /** Categories, items and Tambahan groups of an outlet */
+        get: operations["getCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a category */
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename or move a category */
+        put: operations["updateCategory"];
+        post?: never;
+        /** Delete a category; its items stay, without a category */
+        delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an item with its Varian and Tambahan groups */
+        post: operations["createItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace an item, its Varian and its Tambahan groups
+         * @description Varian ids that are sent are kept so reports stay grouped; Varian left out are removed.
+         */
+        put: operations["updateItem"];
+        post?: never;
+        /** Delete an item */
+        delete: operations["deleteItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/items/{itemId}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark an item available or Tidak tersedia */
+        put: operations["setItemAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/modifier-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a Tambahan group */
+        post: operations["createModifierGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/modifier-groups/{groupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a Tambahan group and its options */
+        put: operations["updateModifierGroup"];
+        post?: never;
+        /** Delete a Tambahan group and unlink it from items */
+        delete: operations["deleteModifierGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner, managers and cashiers of the merchant */
+        get: operations["listStaff"];
+        put?: never;
+        /** Add a manager or cashier */
+        post: operations["createStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/staff/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change name, role, outlets or deactivate
+         * @description Deactivating removes the PIN. The owner row keeps the owner role and cannot be deactivated.
+         */
+        put: operations["updateStaff"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/staff/{staffId}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a one-time code to set or reset the cashier PIN
+         * @description Clears the current PIN. The code is shown once and is valid for 24 hours (docs/AUTH.md, Staf PIN).
+         */
+        post: operations["createStaffActivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        /** Paired and revoked cashier devices */
+        get: operations["listOutletDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a device; its token stops working */
+        delete: operations["revokeDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/device-pairings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start pairing a new cashier device
+         * @description Returns a QR payload and 6-character code, single use, valid for 5 minutes.
+         */
+        post: operations["createDevicePairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/device-pairings/{pairingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                pairingId: string;
+            };
+            cookie?: never;
+        };
+        /** Poll a pairing until the device claims it */
+        get: operations["getDevicePairing"];
+        put?: never;
+        post?: never;
+        /** Cancel a pending pairing */
+        delete: operations["cancelDevicePairing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/device/pairing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pair this device with a code from the backoffice
+         * @description Public, rate limited per IP. Unknown, used, cancelled or expired codes are 404 pairing_not_found. The token is returned once.
+         */
+        post: operations["claimDevicePairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/device/sync/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Master data changed after a cursor
+         * @description Pages until hasMore is false. Deleted rows come back with deleted true (docs/OFFLINE_SYNC.md → Pull).
+         */
+        get: operations["pullChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/device/staff/{staffId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set a staff PIN with the activation code from the backoffice */
+        post: operations["activateStaffPin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -140,29 +505,13 @@ export interface components {
         Edition: "counter" | "table" | "bakery";
         DeviceMe: {
             device: components["schemas"]["Device"];
-            outlet: components["schemas"]["Outlet"];
+            outlet: components["schemas"]["OutletSettings"];
         };
         Device: {
             /** Format: uuid */
             id: string;
             name: string;
             deviceCode: string;
-        };
-        Outlet: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            edition: components["schemas"]["Edition"];
-            /** @description IANA zone, e.g. Asia/Jakarta. */
-            timezone: string;
-            /** @description Local clock time the business date rolls over (docs/ORDERS.md). */
-            businessDayStartsAt: string;
-            /** @description Basis points; 1000 = 10%. */
-            taxRateBp: number;
-            taxLabel: string;
-            taxInclusive: boolean;
-            serviceRateBp: number;
-            serviceTaxable: boolean;
         };
         OwnerSession: {
             owner: {
@@ -215,6 +564,213 @@ export interface components {
             /** Format: uuid */
             id: string;
             edition: components["schemas"]["Edition"];
+        };
+        /**
+         * Format: int64
+         * @description Whole rupiah, never a float.
+         */
+        Rupiah: number;
+        CategoryInput: {
+            name: string;
+            position: number;
+        };
+        Category: components["schemas"]["CategoryInput"] & {
+            /** Format: uuid */
+            id: string;
+        };
+        VariantInput: {
+            /**
+             * Format: uuid
+             * @description Keep an existing Varian; omit for a new one.
+             */
+            id?: string;
+            /** @description Empty for an item without Varian. */
+            name: string;
+            price: components["schemas"]["Rupiah"];
+        };
+        Variant: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            price: components["schemas"]["Rupiah"];
+        };
+        ItemInput: {
+            /** Format: uuid */
+            categoryId?: string;
+            name: string;
+            description: string;
+            sku: string;
+            barcode: string;
+            taxable: boolean;
+            serviceApplies: boolean;
+            position: number;
+            variants: components["schemas"]["VariantInput"][];
+            modifierGroupIds: string[];
+        };
+        Item: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            categoryId?: string;
+            name: string;
+            description: string;
+            sku: string;
+            barcode: string;
+            taxable: boolean;
+            serviceApplies: boolean;
+            position: number;
+            /** @description false shows "Tidak tersedia" on the register. */
+            available: boolean;
+            variants: components["schemas"]["Variant"][];
+            modifierGroupIds: string[];
+        };
+        ItemAvailability: {
+            available: boolean;
+        };
+        ModifierInput: {
+            /** Format: uuid */
+            id?: string;
+            name: string;
+            price: components["schemas"]["Rupiah"];
+            available: boolean;
+        };
+        Modifier: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            price: components["schemas"]["Rupiah"];
+            available: boolean;
+        };
+        ModifierGroupInput: {
+            name: string;
+            minSelect: number;
+            maxSelect: number;
+            position: number;
+            modifiers: components["schemas"]["ModifierInput"][];
+        };
+        ModifierGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            minSelect: number;
+            maxSelect: number;
+            position: number;
+            modifiers: components["schemas"]["Modifier"][];
+        };
+        Catalog: {
+            categories: components["schemas"]["Category"][];
+            items: components["schemas"]["Item"][];
+            modifierGroups: components["schemas"]["ModifierGroup"][];
+        };
+        /** @enum {string} */
+        StaffRole: "owner" | "manager" | "cashier";
+        /** @enum {string} */
+        PinStatus: "none" | "activation_pending" | "set";
+        StaffInput: {
+            name: string;
+            role: components["schemas"]["StaffRole"];
+            outletIds: string[];
+        };
+        StaffUpdate: components["schemas"]["StaffInput"] & {
+            active: boolean;
+        };
+        StaffMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: components["schemas"]["StaffRole"];
+            email?: string;
+            outletIds: string[];
+            active: boolean;
+            pinStatus: components["schemas"]["PinStatus"];
+        };
+        StaffList: {
+            items: components["schemas"]["StaffMember"][];
+        };
+        StaffActivation: {
+            code: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        OutletDevice: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            deviceCode: string;
+            appVersion?: string;
+            /** Format: date-time */
+            lastSeenAt?: string;
+            /** Format: date-time */
+            lastSyncAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OutletDeviceList: {
+            items: components["schemas"]["OutletDevice"][];
+        };
+        DevicePairingInput: {
+            name: string;
+        };
+        DevicePairing: {
+            /** Format: uuid */
+            pairingId: string;
+            code: string;
+            /** @description tapumipos-pair:{code} */
+            qrPayload: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        DevicePairingStatus: {
+            /** @enum {string} */
+            status: "pending" | "paired" | "expired";
+            device?: components["schemas"]["OutletDevice"];
+        };
+        DevicePairingClaim: {
+            /** @description The 6-character code or the whole QR payload. */
+            code: string;
+        };
+        DevicePairingResult: {
+            /** @description Store in the Android Keystore; never shown again. */
+            deviceToken: string;
+            device: components["schemas"]["Device"];
+            outlet: components["schemas"]["OutletSettings"];
+        };
+        StaffPinActivation: {
+            activationCode: string;
+            /** @description Six digits, not all the same. */
+            newPin: string;
+        };
+        PullStaff: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: components["schemas"]["StaffRole"];
+            /** @description argon2id PHC string, verified on the device (docs/AUTH.md). */
+            pinHash?: string;
+            activationPending: boolean;
+            /** @description Deactivated or no longer at this outlet. */
+            deleted: boolean;
+        };
+        PullCategory: components["schemas"]["Category"] & {
+            deleted: boolean;
+        };
+        PullItem: components["schemas"]["Item"] & {
+            deleted: boolean;
+        };
+        PullModifierGroup: components["schemas"]["ModifierGroup"] & {
+            deleted: boolean;
+        };
+        SyncPull: {
+            /** Format: int64 */
+            nextCursor: number;
+            hasMore: boolean;
+            outlet?: components["schemas"]["OutletSettings"];
+            categories: components["schemas"]["PullCategory"][];
+            items: components["schemas"]["PullItem"][];
+            modifierGroups: components["schemas"]["PullModifierGroup"][];
+            staff: components["schemas"]["PullStaff"][];
         };
     };
     responses: {
@@ -402,6 +958,677 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    getCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    setItemAvailability: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemAvailability"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createModifierGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModifierGroupInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModifierGroup"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateModifierGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModifierGroupInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModifierGroup"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteModifierGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    createStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMember"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMember"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createStaffActivation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffActivation"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listOutletDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutletDeviceList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    revokeDevice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createDevicePairing: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevicePairingInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePairing"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getDevicePairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                pairingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePairingStatus"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    cancelDevicePairing: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                pairingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    claimDevicePairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevicePairingClaim"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePairingResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    pullChanges: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page; 0 or absent for a full download. */
+                cursor?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPull"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    activateStaffPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPinActivation"];
+            };
+        };
+        responses: {
+            /** @description PIN set; the hash arrives on the next pull */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
         };
     };
 }

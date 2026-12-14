@@ -7,8 +7,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/oapi-codegen/runtime"
@@ -17,19 +19,19 @@ import (
 
 // Defines values for CashRoundingMode.
 const (
-	Down    CashRoundingMode = "down"
-	Nearest CashRoundingMode = "nearest"
-	None    CashRoundingMode = "none"
+	CashRoundingModeDown    CashRoundingMode = "down"
+	CashRoundingModeNearest CashRoundingMode = "nearest"
+	CashRoundingModeNone    CashRoundingMode = "none"
 )
 
 // Valid indicates whether the value is a known member of the CashRoundingMode enum.
 func (e CashRoundingMode) Valid() bool {
 	switch e {
-	case Down:
+	case CashRoundingModeDown:
 		return true
-	case Nearest:
+	case CashRoundingModeNearest:
 		return true
-	case None:
+	case CashRoundingModeNone:
 		return true
 	default:
 		return false
@@ -54,6 +56,27 @@ func (e CashRoundingUnit) Valid() bool {
 	case N1000:
 		return true
 	case N500:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DevicePairingStatusStatus.
+const (
+	Expired DevicePairingStatusStatus = "expired"
+	Paired  DevicePairingStatusStatus = "paired"
+	Pending DevicePairingStatusStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the DevicePairingStatusStatus enum.
+func (e DevicePairingStatusStatus) Valid() bool {
+	switch e {
+	case Expired:
+		return true
+	case Paired:
+		return true
+	case Pending:
 		return true
 	default:
 		return false
@@ -117,6 +140,48 @@ func (e OutletTimezone) Valid() bool {
 	}
 }
 
+// Defines values for PinStatus.
+const (
+	PinStatusActivationPending PinStatus = "activation_pending"
+	PinStatusNone              PinStatus = "none"
+	PinStatusSet               PinStatus = "set"
+)
+
+// Valid indicates whether the value is a known member of the PinStatus enum.
+func (e PinStatus) Valid() bool {
+	switch e {
+	case PinStatusActivationPending:
+		return true
+	case PinStatusNone:
+		return true
+	case PinStatusSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StaffRole.
+const (
+	Cashier StaffRole = "cashier"
+	Manager StaffRole = "manager"
+	Owner   StaffRole = "owner"
+)
+
+// Valid indicates whether the value is a known member of the StaffRole enum.
+func (e StaffRole) Valid() bool {
+	switch e {
+	case Cashier:
+		return true
+	case Manager:
+		return true
+	case Owner:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ClientHeader.
 const (
 	ClientHeaderWeb ClientHeader = "web"
@@ -162,11 +227,271 @@ func (e UpdateOutletSettingsParamsXPosClient) Valid() bool {
 	}
 }
 
+// Defines values for CreateCategoryParamsXPosClient.
+const (
+	CreateCategoryParamsXPosClientWeb CreateCategoryParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateCategoryParamsXPosClient enum.
+func (e CreateCategoryParamsXPosClient) Valid() bool {
+	switch e {
+	case CreateCategoryParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteCategoryParamsXPosClient.
+const (
+	DeleteCategoryParamsXPosClientWeb DeleteCategoryParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteCategoryParamsXPosClient enum.
+func (e DeleteCategoryParamsXPosClient) Valid() bool {
+	switch e {
+	case DeleteCategoryParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateCategoryParamsXPosClient.
+const (
+	UpdateCategoryParamsXPosClientWeb UpdateCategoryParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateCategoryParamsXPosClient enum.
+func (e UpdateCategoryParamsXPosClient) Valid() bool {
+	switch e {
+	case UpdateCategoryParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateDevicePairingParamsXPosClient.
+const (
+	CreateDevicePairingParamsXPosClientWeb CreateDevicePairingParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateDevicePairingParamsXPosClient enum.
+func (e CreateDevicePairingParamsXPosClient) Valid() bool {
+	switch e {
+	case CreateDevicePairingParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CancelDevicePairingParamsXPosClient.
+const (
+	CancelDevicePairingParamsXPosClientWeb CancelDevicePairingParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CancelDevicePairingParamsXPosClient enum.
+func (e CancelDevicePairingParamsXPosClient) Valid() bool {
+	switch e {
+	case CancelDevicePairingParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RevokeDeviceParamsXPosClient.
+const (
+	RevokeDeviceParamsXPosClientWeb RevokeDeviceParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RevokeDeviceParamsXPosClient enum.
+func (e RevokeDeviceParamsXPosClient) Valid() bool {
+	switch e {
+	case RevokeDeviceParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateItemParamsXPosClient.
+const (
+	CreateItemParamsXPosClientWeb CreateItemParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateItemParamsXPosClient enum.
+func (e CreateItemParamsXPosClient) Valid() bool {
+	switch e {
+	case CreateItemParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteItemParamsXPosClient.
+const (
+	DeleteItemParamsXPosClientWeb DeleteItemParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteItemParamsXPosClient enum.
+func (e DeleteItemParamsXPosClient) Valid() bool {
+	switch e {
+	case DeleteItemParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateItemParamsXPosClient.
+const (
+	UpdateItemParamsXPosClientWeb UpdateItemParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateItemParamsXPosClient enum.
+func (e UpdateItemParamsXPosClient) Valid() bool {
+	switch e {
+	case UpdateItemParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetItemAvailabilityParamsXPosClient.
+const (
+	SetItemAvailabilityParamsXPosClientWeb SetItemAvailabilityParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SetItemAvailabilityParamsXPosClient enum.
+func (e SetItemAvailabilityParamsXPosClient) Valid() bool {
+	switch e {
+	case SetItemAvailabilityParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateModifierGroupParamsXPosClient.
+const (
+	CreateModifierGroupParamsXPosClientWeb CreateModifierGroupParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateModifierGroupParamsXPosClient enum.
+func (e CreateModifierGroupParamsXPosClient) Valid() bool {
+	switch e {
+	case CreateModifierGroupParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteModifierGroupParamsXPosClient.
+const (
+	DeleteModifierGroupParamsXPosClientWeb DeleteModifierGroupParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteModifierGroupParamsXPosClient enum.
+func (e DeleteModifierGroupParamsXPosClient) Valid() bool {
+	switch e {
+	case DeleteModifierGroupParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateModifierGroupParamsXPosClient.
+const (
+	UpdateModifierGroupParamsXPosClientWeb UpdateModifierGroupParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateModifierGroupParamsXPosClient enum.
+func (e UpdateModifierGroupParamsXPosClient) Valid() bool {
+	switch e {
+	case UpdateModifierGroupParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateStaffParamsXPosClient.
+const (
+	CreateStaffParamsXPosClientWeb CreateStaffParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateStaffParamsXPosClient enum.
+func (e CreateStaffParamsXPosClient) Valid() bool {
+	switch e {
+	case CreateStaffParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateStaffParamsXPosClient.
+const (
+	UpdateStaffParamsXPosClientWeb UpdateStaffParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateStaffParamsXPosClient enum.
+func (e UpdateStaffParamsXPosClient) Valid() bool {
+	switch e {
+	case UpdateStaffParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateStaffActivationParamsXPosClient.
+const (
+	CreateStaffActivationParamsXPosClientWeb CreateStaffActivationParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateStaffActivationParamsXPosClient enum.
+func (e CreateStaffActivationParamsXPosClient) Valid() bool {
+	switch e {
+	case CreateStaffActivationParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // CashRoundingMode defines model for CashRoundingMode.
 type CashRoundingMode string
 
 // CashRoundingUnit Rupiah step for cash rounding; 0 when the mode is none (docs/ORDERS.md step 7).
 type CashRoundingUnit int
+
+// Catalog defines model for Catalog.
+type Catalog struct {
+	Categories     []Category      `json:"categories"`
+	Items          []Item          `json:"items"`
+	ModifierGroups []ModifierGroup `json:"modifierGroups"`
+}
+
+// Category defines model for Category.
+type Category struct {
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+	Position int                `json:"position"`
+}
+
+// CategoryInput defines model for CategoryInput.
+type CategoryInput struct {
+	Name     string `json:"name"`
+	Position int    `json:"position"`
+}
 
 // Device defines model for Device.
 type Device struct {
@@ -177,9 +502,48 @@ type Device struct {
 
 // DeviceMe defines model for DeviceMe.
 type DeviceMe struct {
-	Device Device `json:"device"`
-	Outlet Outlet `json:"outlet"`
+	Device Device         `json:"device"`
+	Outlet OutletSettings `json:"outlet"`
 }
+
+// DevicePairing defines model for DevicePairing.
+type DevicePairing struct {
+	Code      string             `json:"code"`
+	ExpiresAt time.Time          `json:"expiresAt"`
+	PairingId openapi_types.UUID `json:"pairingId"`
+
+	// QrPayload tapumipos-pair:{code}
+	QrPayload string `json:"qrPayload"`
+}
+
+// DevicePairingClaim defines model for DevicePairingClaim.
+type DevicePairingClaim struct {
+	// Code The 6-character code or the whole QR payload.
+	Code string `json:"code"`
+}
+
+// DevicePairingInput defines model for DevicePairingInput.
+type DevicePairingInput struct {
+	Name string `json:"name"`
+}
+
+// DevicePairingResult defines model for DevicePairingResult.
+type DevicePairingResult struct {
+	Device Device `json:"device"`
+
+	// DeviceToken Store in the Android Keystore; never shown again.
+	DeviceToken string         `json:"deviceToken"`
+	Outlet      OutletSettings `json:"outlet"`
+}
+
+// DevicePairingStatus defines model for DevicePairingStatus.
+type DevicePairingStatus struct {
+	Device *OutletDevice             `json:"device,omitempty"`
+	Status DevicePairingStatusStatus `json:"status"`
+}
+
+// DevicePairingStatusStatus defines model for DevicePairingStatus.Status.
+type DevicePairingStatusStatus string
 
 // Edition Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
 type Edition string
@@ -193,25 +557,96 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
-// Outlet defines model for Outlet.
-type Outlet struct {
-	// BusinessDayStartsAt Local clock time the business date rolls over (docs/ORDERS.md).
-	BusinessDayStartsAt string `json:"businessDayStartsAt"`
+// Item defines model for Item.
+type Item struct {
+	// Available false shows "Tidak tersedia" on the register.
+	Available        bool                 `json:"available"`
+	Barcode          string               `json:"barcode"`
+	CategoryId       *openapi_types.UUID  `json:"categoryId,omitempty"`
+	Description      string               `json:"description"`
+	Id               openapi_types.UUID   `json:"id"`
+	ModifierGroupIds []openapi_types.UUID `json:"modifierGroupIds"`
+	Name             string               `json:"name"`
+	Position         int                  `json:"position"`
+	ServiceApplies   bool                 `json:"serviceApplies"`
+	Sku              string               `json:"sku"`
+	Taxable          bool                 `json:"taxable"`
+	Variants         []Variant            `json:"variants"`
+}
 
-	// Edition Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
-	Edition        Edition            `json:"edition"`
-	Id             openapi_types.UUID `json:"id"`
-	Name           string             `json:"name"`
-	ServiceRateBp  int                `json:"serviceRateBp"`
-	ServiceTaxable bool               `json:"serviceTaxable"`
-	TaxInclusive   bool               `json:"taxInclusive"`
-	TaxLabel       string             `json:"taxLabel"`
+// ItemAvailability defines model for ItemAvailability.
+type ItemAvailability struct {
+	Available bool `json:"available"`
+}
 
-	// TaxRateBp Basis points; 1000 = 10%.
-	TaxRateBp int `json:"taxRateBp"`
+// ItemInput defines model for ItemInput.
+type ItemInput struct {
+	Barcode          string               `json:"barcode"`
+	CategoryId       *openapi_types.UUID  `json:"categoryId,omitempty"`
+	Description      string               `json:"description"`
+	ModifierGroupIds []openapi_types.UUID `json:"modifierGroupIds"`
+	Name             string               `json:"name"`
+	Position         int                  `json:"position"`
+	ServiceApplies   bool                 `json:"serviceApplies"`
+	Sku              string               `json:"sku"`
+	Taxable          bool                 `json:"taxable"`
+	Variants         []VariantInput       `json:"variants"`
+}
 
-	// Timezone IANA zone, e.g. Asia/Jakarta.
-	Timezone string `json:"timezone"`
+// Modifier defines model for Modifier.
+type Modifier struct {
+	Available bool               `json:"available"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+
+	// Price Whole rupiah, never a float.
+	Price Rupiah `json:"price"`
+}
+
+// ModifierGroup defines model for ModifierGroup.
+type ModifierGroup struct {
+	Id        openapi_types.UUID `json:"id"`
+	MaxSelect int                `json:"maxSelect"`
+	MinSelect int                `json:"minSelect"`
+	Modifiers []Modifier         `json:"modifiers"`
+	Name      string             `json:"name"`
+	Position  int                `json:"position"`
+}
+
+// ModifierGroupInput defines model for ModifierGroupInput.
+type ModifierGroupInput struct {
+	MaxSelect int             `json:"maxSelect"`
+	MinSelect int             `json:"minSelect"`
+	Modifiers []ModifierInput `json:"modifiers"`
+	Name      string          `json:"name"`
+	Position  int             `json:"position"`
+}
+
+// ModifierInput defines model for ModifierInput.
+type ModifierInput struct {
+	Available bool                `json:"available"`
+	Id        *openapi_types.UUID `json:"id,omitempty"`
+	Name      string              `json:"name"`
+
+	// Price Whole rupiah, never a float.
+	Price Rupiah `json:"price"`
+}
+
+// OutletDevice defines model for OutletDevice.
+type OutletDevice struct {
+	AppVersion *string            `json:"appVersion,omitempty"`
+	CreatedAt  time.Time          `json:"createdAt"`
+	DeviceCode string             `json:"deviceCode"`
+	Id         openapi_types.UUID `json:"id"`
+	LastSeenAt *time.Time         `json:"lastSeenAt,omitempty"`
+	LastSyncAt *time.Time         `json:"lastSyncAt,omitempty"`
+	Name       string             `json:"name"`
+	RevokedAt  *time.Time         `json:"revokedAt,omitempty"`
+}
+
+// OutletDeviceList defines model for OutletDeviceList.
+type OutletDeviceList struct {
+	Items []OutletDevice `json:"items"`
 }
 
 // OutletList defines model for OutletList.
@@ -293,6 +728,9 @@ type OwnerSession struct {
 	} `json:"owner"`
 }
 
+// PinStatus defines model for PinStatus.
+type PinStatus string
+
 // Problem defines model for Problem.
 type Problem struct {
 	// Code Stable machine-readable code, e.g. device_revoked, rate_limited.
@@ -302,6 +740,140 @@ type Problem struct {
 	Status   int     `json:"status"`
 	Title    string  `json:"title"`
 	Type     string  `json:"type"`
+}
+
+// PullCategory defines model for PullCategory.
+type PullCategory struct {
+	Deleted  bool               `json:"deleted"`
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+	Position int                `json:"position"`
+}
+
+// PullItem defines model for PullItem.
+type PullItem struct {
+	// Available false shows "Tidak tersedia" on the register.
+	Available        bool                 `json:"available"`
+	Barcode          string               `json:"barcode"`
+	CategoryId       *openapi_types.UUID  `json:"categoryId,omitempty"`
+	Deleted          bool                 `json:"deleted"`
+	Description      string               `json:"description"`
+	Id               openapi_types.UUID   `json:"id"`
+	ModifierGroupIds []openapi_types.UUID `json:"modifierGroupIds"`
+	Name             string               `json:"name"`
+	Position         int                  `json:"position"`
+	ServiceApplies   bool                 `json:"serviceApplies"`
+	Sku              string               `json:"sku"`
+	Taxable          bool                 `json:"taxable"`
+	Variants         []Variant            `json:"variants"`
+}
+
+// PullModifierGroup defines model for PullModifierGroup.
+type PullModifierGroup struct {
+	Deleted   bool               `json:"deleted"`
+	Id        openapi_types.UUID `json:"id"`
+	MaxSelect int                `json:"maxSelect"`
+	MinSelect int                `json:"minSelect"`
+	Modifiers []Modifier         `json:"modifiers"`
+	Name      string             `json:"name"`
+	Position  int                `json:"position"`
+}
+
+// PullStaff defines model for PullStaff.
+type PullStaff struct {
+	ActivationPending bool `json:"activationPending"`
+
+	// Deleted Deactivated or no longer at this outlet.
+	Deleted bool               `json:"deleted"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+
+	// PinHash argon2id PHC string, verified on the device (docs/AUTH.md).
+	PinHash *string   `json:"pinHash,omitempty"`
+	Role    StaffRole `json:"role"`
+}
+
+// Rupiah Whole rupiah, never a float.
+type Rupiah = int64
+
+// StaffActivation defines model for StaffActivation.
+type StaffActivation struct {
+	Code      string    `json:"code"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+// StaffInput defines model for StaffInput.
+type StaffInput struct {
+	Name      string               `json:"name"`
+	OutletIds []openapi_types.UUID `json:"outletIds"`
+	Role      StaffRole            `json:"role"`
+}
+
+// StaffList defines model for StaffList.
+type StaffList struct {
+	Items []StaffMember `json:"items"`
+}
+
+// StaffMember defines model for StaffMember.
+type StaffMember struct {
+	Active    bool                 `json:"active"`
+	Email     *string              `json:"email,omitempty"`
+	Id        openapi_types.UUID   `json:"id"`
+	Name      string               `json:"name"`
+	OutletIds []openapi_types.UUID `json:"outletIds"`
+	PinStatus PinStatus            `json:"pinStatus"`
+	Role      StaffRole            `json:"role"`
+}
+
+// StaffPinActivation defines model for StaffPinActivation.
+type StaffPinActivation struct {
+	ActivationCode string `json:"activationCode"`
+
+	// NewPin Six digits, not all the same.
+	NewPin string `json:"newPin"`
+}
+
+// StaffRole defines model for StaffRole.
+type StaffRole string
+
+// StaffUpdate defines model for StaffUpdate.
+type StaffUpdate struct {
+	Active    bool                 `json:"active"`
+	Name      string               `json:"name"`
+	OutletIds []openapi_types.UUID `json:"outletIds"`
+	Role      StaffRole            `json:"role"`
+}
+
+// SyncPull defines model for SyncPull.
+type SyncPull struct {
+	Categories     []PullCategory      `json:"categories"`
+	HasMore        bool                `json:"hasMore"`
+	Items          []PullItem          `json:"items"`
+	ModifierGroups []PullModifierGroup `json:"modifierGroups"`
+	NextCursor     int64               `json:"nextCursor"`
+	Outlet         *OutletSettings     `json:"outlet,omitempty"`
+	Staff          []PullStaff         `json:"staff"`
+}
+
+// Variant defines model for Variant.
+type Variant struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+
+	// Price Whole rupiah, never a float.
+	Price Rupiah `json:"price"`
+}
+
+// VariantInput defines model for VariantInput.
+type VariantInput struct {
+	// Id Keep an existing Varian; omit for a new one.
+	Id *openapi_types.UUID `json:"id,omitempty"`
+
+	// Name Empty for an item without Varian.
+	Name string `json:"name"`
+
+	// Price Whole rupiah, never a float.
+	Price Rupiah `json:"price"`
 }
 
 // ClientHeader defines model for ClientHeader.
@@ -325,8 +897,194 @@ type UpdateOutletSettingsParams struct {
 // UpdateOutletSettingsParamsXPosClient defines parameters for UpdateOutletSettings.
 type UpdateOutletSettingsParamsXPosClient string
 
+// CreateCategoryParams defines parameters for CreateCategory.
+type CreateCategoryParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient CreateCategoryParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// CreateCategoryParamsXPosClient defines parameters for CreateCategory.
+type CreateCategoryParamsXPosClient string
+
+// DeleteCategoryParams defines parameters for DeleteCategory.
+type DeleteCategoryParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient DeleteCategoryParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// DeleteCategoryParamsXPosClient defines parameters for DeleteCategory.
+type DeleteCategoryParamsXPosClient string
+
+// UpdateCategoryParams defines parameters for UpdateCategory.
+type UpdateCategoryParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient UpdateCategoryParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// UpdateCategoryParamsXPosClient defines parameters for UpdateCategory.
+type UpdateCategoryParamsXPosClient string
+
+// CreateDevicePairingParams defines parameters for CreateDevicePairing.
+type CreateDevicePairingParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient CreateDevicePairingParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// CreateDevicePairingParamsXPosClient defines parameters for CreateDevicePairing.
+type CreateDevicePairingParamsXPosClient string
+
+// CancelDevicePairingParams defines parameters for CancelDevicePairing.
+type CancelDevicePairingParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient CancelDevicePairingParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// CancelDevicePairingParamsXPosClient defines parameters for CancelDevicePairing.
+type CancelDevicePairingParamsXPosClient string
+
+// RevokeDeviceParams defines parameters for RevokeDevice.
+type RevokeDeviceParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient RevokeDeviceParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// RevokeDeviceParamsXPosClient defines parameters for RevokeDevice.
+type RevokeDeviceParamsXPosClient string
+
+// CreateItemParams defines parameters for CreateItem.
+type CreateItemParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient CreateItemParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// CreateItemParamsXPosClient defines parameters for CreateItem.
+type CreateItemParamsXPosClient string
+
+// DeleteItemParams defines parameters for DeleteItem.
+type DeleteItemParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient DeleteItemParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// DeleteItemParamsXPosClient defines parameters for DeleteItem.
+type DeleteItemParamsXPosClient string
+
+// UpdateItemParams defines parameters for UpdateItem.
+type UpdateItemParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient UpdateItemParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// UpdateItemParamsXPosClient defines parameters for UpdateItem.
+type UpdateItemParamsXPosClient string
+
+// SetItemAvailabilityParams defines parameters for SetItemAvailability.
+type SetItemAvailabilityParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient SetItemAvailabilityParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// SetItemAvailabilityParamsXPosClient defines parameters for SetItemAvailability.
+type SetItemAvailabilityParamsXPosClient string
+
+// CreateModifierGroupParams defines parameters for CreateModifierGroup.
+type CreateModifierGroupParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient CreateModifierGroupParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// CreateModifierGroupParamsXPosClient defines parameters for CreateModifierGroup.
+type CreateModifierGroupParamsXPosClient string
+
+// DeleteModifierGroupParams defines parameters for DeleteModifierGroup.
+type DeleteModifierGroupParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient DeleteModifierGroupParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// DeleteModifierGroupParamsXPosClient defines parameters for DeleteModifierGroup.
+type DeleteModifierGroupParamsXPosClient string
+
+// UpdateModifierGroupParams defines parameters for UpdateModifierGroup.
+type UpdateModifierGroupParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient UpdateModifierGroupParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// UpdateModifierGroupParamsXPosClient defines parameters for UpdateModifierGroup.
+type UpdateModifierGroupParamsXPosClient string
+
+// CreateStaffParams defines parameters for CreateStaff.
+type CreateStaffParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient CreateStaffParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// CreateStaffParamsXPosClient defines parameters for CreateStaff.
+type CreateStaffParamsXPosClient string
+
+// UpdateStaffParams defines parameters for UpdateStaff.
+type UpdateStaffParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient UpdateStaffParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// UpdateStaffParamsXPosClient defines parameters for UpdateStaff.
+type UpdateStaffParamsXPosClient string
+
+// CreateStaffActivationParams defines parameters for CreateStaffActivation.
+type CreateStaffActivationParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient CreateStaffActivationParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// CreateStaffActivationParamsXPosClient defines parameters for CreateStaffActivation.
+type CreateStaffActivationParamsXPosClient string
+
+// PullChangesParams defines parameters for PullChanges.
+type PullChangesParams struct {
+	// Cursor nextCursor of the previous page; 0 or absent for a full download.
+	Cursor *int64 `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // UpdateOutletSettingsJSONRequestBody defines body for UpdateOutletSettings for application/json ContentType.
 type UpdateOutletSettingsJSONRequestBody = OutletSettingsInput
+
+// CreateCategoryJSONRequestBody defines body for CreateCategory for application/json ContentType.
+type CreateCategoryJSONRequestBody = CategoryInput
+
+// UpdateCategoryJSONRequestBody defines body for UpdateCategory for application/json ContentType.
+type UpdateCategoryJSONRequestBody = CategoryInput
+
+// CreateDevicePairingJSONRequestBody defines body for CreateDevicePairing for application/json ContentType.
+type CreateDevicePairingJSONRequestBody = DevicePairingInput
+
+// CreateItemJSONRequestBody defines body for CreateItem for application/json ContentType.
+type CreateItemJSONRequestBody = ItemInput
+
+// UpdateItemJSONRequestBody defines body for UpdateItem for application/json ContentType.
+type UpdateItemJSONRequestBody = ItemInput
+
+// SetItemAvailabilityJSONRequestBody defines body for SetItemAvailability for application/json ContentType.
+type SetItemAvailabilityJSONRequestBody = ItemAvailability
+
+// CreateModifierGroupJSONRequestBody defines body for CreateModifierGroup for application/json ContentType.
+type CreateModifierGroupJSONRequestBody = ModifierGroupInput
+
+// UpdateModifierGroupJSONRequestBody defines body for UpdateModifierGroup for application/json ContentType.
+type UpdateModifierGroupJSONRequestBody = ModifierGroupInput
+
+// CreateStaffJSONRequestBody defines body for CreateStaff for application/json ContentType.
+type CreateStaffJSONRequestBody = StaffInput
+
+// UpdateStaffJSONRequestBody defines body for UpdateStaff for application/json ContentType.
+type UpdateStaffJSONRequestBody = StaffUpdate
+
+// ClaimDevicePairingJSONRequestBody defines body for ClaimDevicePairing for application/json ContentType.
+type ClaimDevicePairingJSONRequestBody = DevicePairingClaim
+
+// ActivateStaffPinJSONRequestBody defines body for ActivateStaffPin for application/json ContentType.
+type ActivateStaffPinJSONRequestBody = StaffPinActivation
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -345,9 +1103,78 @@ type ServerInterface interface {
 	// UpdateOutletSettings Replace the editable settings of an outlet
 	// (PUT /v1/backoffice/outlets/{outletId})
 	UpdateOutletSettings(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params UpdateOutletSettingsParams)
+	// GetCatalog Categories, items and Tambahan groups of an outlet
+	// (GET /v1/backoffice/outlets/{outletId}/catalog)
+	GetCatalog(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID)
+	// CreateCategory Add a category
+	// (POST /v1/backoffice/outlets/{outletId}/categories)
+	CreateCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateCategoryParams)
+	// DeleteCategory Delete a category; its items stay, without a category
+	// (DELETE /v1/backoffice/outlets/{outletId}/categories/{categoryId})
+	DeleteCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, categoryId openapi_types.UUID, params DeleteCategoryParams)
+	// UpdateCategory Rename or move a category
+	// (PUT /v1/backoffice/outlets/{outletId}/categories/{categoryId})
+	UpdateCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, categoryId openapi_types.UUID, params UpdateCategoryParams)
+	// CreateDevicePairing Start pairing a new cashier device
+	// (POST /v1/backoffice/outlets/{outletId}/device-pairings)
+	CreateDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateDevicePairingParams)
+	// CancelDevicePairing Cancel a pending pairing
+	// (DELETE /v1/backoffice/outlets/{outletId}/device-pairings/{pairingId})
+	CancelDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, pairingId openapi_types.UUID, params CancelDevicePairingParams)
+	// GetDevicePairing Poll a pairing until the device claims it
+	// (GET /v1/backoffice/outlets/{outletId}/device-pairings/{pairingId})
+	GetDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, pairingId openapi_types.UUID)
+	// ListOutletDevices Paired and revoked cashier devices
+	// (GET /v1/backoffice/outlets/{outletId}/devices)
+	ListOutletDevices(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID)
+	// RevokeDevice Revoke a device; its token stops working
+	// (DELETE /v1/backoffice/outlets/{outletId}/devices/{deviceId})
+	RevokeDevice(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, deviceId openapi_types.UUID, params RevokeDeviceParams)
+	// CreateItem Add an item with its Varian and Tambahan groups
+	// (POST /v1/backoffice/outlets/{outletId}/items)
+	CreateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateItemParams)
+	// DeleteItem Delete an item
+	// (DELETE /v1/backoffice/outlets/{outletId}/items/{itemId})
+	DeleteItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params DeleteItemParams)
+	// UpdateItem Replace an item, its Varian and its Tambahan groups
+	// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId})
+	UpdateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params UpdateItemParams)
+	// SetItemAvailability Mark an item available or Tidak tersedia
+	// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId}/availability)
+	SetItemAvailability(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params SetItemAvailabilityParams)
+	// CreateModifierGroup Add a Tambahan group
+	// (POST /v1/backoffice/outlets/{outletId}/modifier-groups)
+	CreateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateModifierGroupParams)
+	// DeleteModifierGroup Delete a Tambahan group and unlink it from items
+	// (DELETE /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
+	DeleteModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, groupId openapi_types.UUID, params DeleteModifierGroupParams)
+	// UpdateModifierGroup Replace a Tambahan group and its options
+	// (PUT /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
+	UpdateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, groupId openapi_types.UUID, params UpdateModifierGroupParams)
+	// ListStaff Owner, managers and cashiers of the merchant
+	// (GET /v1/backoffice/staff)
+	ListStaff(w http.ResponseWriter, r *http.Request)
+	// CreateStaff Add a manager or cashier
+	// (POST /v1/backoffice/staff)
+	CreateStaff(w http.ResponseWriter, r *http.Request, params CreateStaffParams)
+	// UpdateStaff Change name, role, outlets or deactivate
+	// (PUT /v1/backoffice/staff/{staffId})
+	UpdateStaff(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID, params UpdateStaffParams)
+	// CreateStaffActivation Issue a one-time code to set or reset the cashier PIN
+	// (POST /v1/backoffice/staff/{staffId}/activation)
+	CreateStaffActivation(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID, params CreateStaffActivationParams)
 	// GetDeviceMe The paired device and its outlet
 	// (GET /v1/device/me)
 	GetDeviceMe(w http.ResponseWriter, r *http.Request)
+	// ClaimDevicePairing Pair this device with a code from the backoffice
+	// (POST /v1/device/pairing)
+	ClaimDevicePairing(w http.ResponseWriter, r *http.Request)
+	// ActivateStaffPin Set a staff PIN with the activation code from the backoffice
+	// (POST /v1/device/staff/{staffId}/activate)
+	ActivateStaffPin(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID)
+	// PullChanges Master data changed after a cursor
+	// (GET /v1/device/sync/pull)
+	PullChanges(w http.ResponseWriter, r *http.Request, params PullChangesParams)
 	// GetHealth Liveness and dependency check
 	// (GET /v1/health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -387,9 +1214,147 @@ func (_ Unimplemented) UpdateOutletSettings(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetCatalog Categories, items and Tambahan groups of an outlet
+// (GET /v1/backoffice/outlets/{outletId}/catalog)
+func (_ Unimplemented) GetCatalog(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateCategory Add a category
+// (POST /v1/backoffice/outlets/{outletId}/categories)
+func (_ Unimplemented) CreateCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateCategoryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteCategory Delete a category; its items stay, without a category
+// (DELETE /v1/backoffice/outlets/{outletId}/categories/{categoryId})
+func (_ Unimplemented) DeleteCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, categoryId openapi_types.UUID, params DeleteCategoryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateCategory Rename or move a category
+// (PUT /v1/backoffice/outlets/{outletId}/categories/{categoryId})
+func (_ Unimplemented) UpdateCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, categoryId openapi_types.UUID, params UpdateCategoryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDevicePairing Start pairing a new cashier device
+// (POST /v1/backoffice/outlets/{outletId}/device-pairings)
+func (_ Unimplemented) CreateDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateDevicePairingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelDevicePairing Cancel a pending pairing
+// (DELETE /v1/backoffice/outlets/{outletId}/device-pairings/{pairingId})
+func (_ Unimplemented) CancelDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, pairingId openapi_types.UUID, params CancelDevicePairingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDevicePairing Poll a pairing until the device claims it
+// (GET /v1/backoffice/outlets/{outletId}/device-pairings/{pairingId})
+func (_ Unimplemented) GetDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, pairingId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListOutletDevices Paired and revoked cashier devices
+// (GET /v1/backoffice/outlets/{outletId}/devices)
+func (_ Unimplemented) ListOutletDevices(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevokeDevice Revoke a device; its token stops working
+// (DELETE /v1/backoffice/outlets/{outletId}/devices/{deviceId})
+func (_ Unimplemented) RevokeDevice(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, deviceId openapi_types.UUID, params RevokeDeviceParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateItem Add an item with its Varian and Tambahan groups
+// (POST /v1/backoffice/outlets/{outletId}/items)
+func (_ Unimplemented) CreateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateItemParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteItem Delete an item
+// (DELETE /v1/backoffice/outlets/{outletId}/items/{itemId})
+func (_ Unimplemented) DeleteItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params DeleteItemParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateItem Replace an item, its Varian and its Tambahan groups
+// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId})
+func (_ Unimplemented) UpdateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params UpdateItemParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetItemAvailability Mark an item available or Tidak tersedia
+// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId}/availability)
+func (_ Unimplemented) SetItemAvailability(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params SetItemAvailabilityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateModifierGroup Add a Tambahan group
+// (POST /v1/backoffice/outlets/{outletId}/modifier-groups)
+func (_ Unimplemented) CreateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateModifierGroupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteModifierGroup Delete a Tambahan group and unlink it from items
+// (DELETE /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
+func (_ Unimplemented) DeleteModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, groupId openapi_types.UUID, params DeleteModifierGroupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateModifierGroup Replace a Tambahan group and its options
+// (PUT /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
+func (_ Unimplemented) UpdateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, groupId openapi_types.UUID, params UpdateModifierGroupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStaff Owner, managers and cashiers of the merchant
+// (GET /v1/backoffice/staff)
+func (_ Unimplemented) ListStaff(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateStaff Add a manager or cashier
+// (POST /v1/backoffice/staff)
+func (_ Unimplemented) CreateStaff(w http.ResponseWriter, r *http.Request, params CreateStaffParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateStaff Change name, role, outlets or deactivate
+// (PUT /v1/backoffice/staff/{staffId})
+func (_ Unimplemented) UpdateStaff(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID, params UpdateStaffParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateStaffActivation Issue a one-time code to set or reset the cashier PIN
+// (POST /v1/backoffice/staff/{staffId}/activation)
+func (_ Unimplemented) CreateStaffActivation(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID, params CreateStaffActivationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetDeviceMe The paired device and its outlet
 // (GET /v1/device/me)
 func (_ Unimplemented) GetDeviceMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ClaimDevicePairing Pair this device with a code from the backoffice
+// (POST /v1/device/pairing)
+func (_ Unimplemented) ClaimDevicePairing(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ActivateStaffPin Set a staff PIN with the activation code from the backoffice
+// (POST /v1/device/staff/{staffId}/activate)
+func (_ Unimplemented) ActivateStaffPin(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PullChanges Master data changed after a cursor
+// (GET /v1/device/sync/pull)
+func (_ Unimplemented) PullChanges(w http.ResponseWriter, r *http.Request, params PullChangesParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -561,11 +1526,1121 @@ func (siw *ServerInterfaceWrapper) UpdateOutletSettings(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetCatalog operation middleware
+func (siw *ServerInterfaceWrapper) GetCatalog(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCatalog(w, r, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateCategory operation middleware
+func (siw *ServerInterfaceWrapper) CreateCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateCategoryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient CreateCategoryParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateCategory(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCategory operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", chi.URLParam(r, "categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteCategoryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient DeleteCategoryParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCategory(w, r, outletId, categoryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCategory operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", chi.URLParam(r, "categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateCategoryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient UpdateCategoryParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCategory(w, r, outletId, categoryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDevicePairing operation middleware
+func (siw *ServerInterfaceWrapper) CreateDevicePairing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDevicePairingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient CreateDevicePairingParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDevicePairing(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelDevicePairing operation middleware
+func (siw *ServerInterfaceWrapper) CancelDevicePairing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "pairingId" -------------
+	var pairingId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "pairingId", chi.URLParam(r, "pairingId"), &pairingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pairingId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CancelDevicePairingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient CancelDevicePairingParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelDevicePairing(w, r, outletId, pairingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDevicePairing operation middleware
+func (siw *ServerInterfaceWrapper) GetDevicePairing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "pairingId" -------------
+	var pairingId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "pairingId", chi.URLParam(r, "pairingId"), &pairingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pairingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDevicePairing(w, r, outletId, pairingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOutletDevices operation middleware
+func (siw *ServerInterfaceWrapper) ListOutletDevices(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOutletDevices(w, r, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeDevice operation middleware
+func (siw *ServerInterfaceWrapper) RevokeDevice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deviceId" -------------
+	var deviceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deviceId", chi.URLParam(r, "deviceId"), &deviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deviceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RevokeDeviceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient RevokeDeviceParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeDevice(w, r, outletId, deviceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateItem operation middleware
+func (siw *ServerInterfaceWrapper) CreateItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateItemParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient CreateItemParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateItem(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteItem operation middleware
+func (siw *ServerInterfaceWrapper) DeleteItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "itemId" -------------
+	var itemId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "itemId", chi.URLParam(r, "itemId"), &itemId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "itemId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteItemParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient DeleteItemParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteItem(w, r, outletId, itemId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateItem operation middleware
+func (siw *ServerInterfaceWrapper) UpdateItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "itemId" -------------
+	var itemId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "itemId", chi.URLParam(r, "itemId"), &itemId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "itemId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateItemParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient UpdateItemParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateItem(w, r, outletId, itemId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetItemAvailability operation middleware
+func (siw *ServerInterfaceWrapper) SetItemAvailability(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "itemId" -------------
+	var itemId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "itemId", chi.URLParam(r, "itemId"), &itemId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "itemId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetItemAvailabilityParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient SetItemAvailabilityParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetItemAvailability(w, r, outletId, itemId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateModifierGroup operation middleware
+func (siw *ServerInterfaceWrapper) CreateModifierGroup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateModifierGroupParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient CreateModifierGroupParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateModifierGroup(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteModifierGroup operation middleware
+func (siw *ServerInterfaceWrapper) DeleteModifierGroup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "groupId" -------------
+	var groupId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "groupId", chi.URLParam(r, "groupId"), &groupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "groupId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteModifierGroupParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient DeleteModifierGroupParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteModifierGroup(w, r, outletId, groupId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateModifierGroup operation middleware
+func (siw *ServerInterfaceWrapper) UpdateModifierGroup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "groupId" -------------
+	var groupId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "groupId", chi.URLParam(r, "groupId"), &groupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "groupId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateModifierGroupParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient UpdateModifierGroupParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateModifierGroup(w, r, outletId, groupId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStaff operation middleware
+func (siw *ServerInterfaceWrapper) ListStaff(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStaff(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateStaff operation middleware
+func (siw *ServerInterfaceWrapper) CreateStaff(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateStaffParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient CreateStaffParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateStaff(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateStaff operation middleware
+func (siw *ServerInterfaceWrapper) UpdateStaff(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "staffId" -------------
+	var staffId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staffId", chi.URLParam(r, "staffId"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staffId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateStaffParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient UpdateStaffParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateStaff(w, r, staffId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateStaffActivation operation middleware
+func (siw *ServerInterfaceWrapper) CreateStaffActivation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "staffId" -------------
+	var staffId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staffId", chi.URLParam(r, "staffId"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staffId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateStaffActivationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient CreateStaffActivationParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateStaffActivation(w, r, staffId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDeviceMe operation middleware
 func (siw *ServerInterfaceWrapper) GetDeviceMe(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDeviceMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClaimDevicePairing operation middleware
+func (siw *ServerInterfaceWrapper) ClaimDevicePairing(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClaimDevicePairing(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ActivateStaffPin operation middleware
+func (siw *ServerInterfaceWrapper) ActivateStaffPin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "staffId" -------------
+	var staffId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staffId", chi.URLParam(r, "staffId"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staffId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActivateStaffPin(w, r, staffId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PullChanges operation middleware
+func (siw *ServerInterfaceWrapper) PullChanges(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PullChangesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PullChanges(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -722,6 +2797,75 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}", wrapper.UpdateOutletSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/outlets/{outletId}/catalog", wrapper.GetCatalog)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/categories", wrapper.CreateCategory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/backoffice/outlets/{outletId}/categories/{categoryId}", wrapper.DeleteCategory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}/categories/{categoryId}", wrapper.UpdateCategory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/items", wrapper.CreateItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/backoffice/outlets/{outletId}/items/{itemId}", wrapper.DeleteItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}/items/{itemId}", wrapper.UpdateItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}/items/{itemId}/availability", wrapper.SetItemAvailability)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/modifier-groups", wrapper.CreateModifierGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/backoffice/outlets/{outletId}/modifier-groups/{groupId}", wrapper.DeleteModifierGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}/modifier-groups/{groupId}", wrapper.UpdateModifierGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/staff", wrapper.ListStaff)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/staff", wrapper.CreateStaff)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/backoffice/staff/{staffId}", wrapper.UpdateStaff)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/staff/{staffId}/activation", wrapper.CreateStaffActivation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/outlets/{outletId}/devices", wrapper.ListOutletDevices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/backoffice/outlets/{outletId}/devices/{deviceId}", wrapper.RevokeDevice)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/device-pairings", wrapper.CreateDevicePairing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/backoffice/outlets/{outletId}/device-pairings/{pairingId}", wrapper.CancelDevicePairing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/outlets/{outletId}/device-pairings/{pairingId}", wrapper.GetDevicePairing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/device/pairing", wrapper.ClaimDevicePairing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/device/sync/pull", wrapper.PullChanges)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/device/staff/{staffId}/activate", wrapper.ActivateStaffPin)
 	})
 
 	return r
@@ -991,6 +3135,1400 @@ func (response UpdateOutletSettings404ApplicationProblemPlusJSONResponse) VisitU
 	return err
 }
 
+type GetCatalogRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+}
+
+type GetCatalogResponseObject interface {
+	VisitGetCatalogResponse(w http.ResponseWriter) error
+}
+
+type GetCatalog200JSONResponse Catalog
+
+func (response GetCatalog200JSONResponse) VisitGetCatalogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCatalog401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetCatalog401ApplicationProblemPlusJSONResponse) VisitGetCatalogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCatalog404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetCatalog404ApplicationProblemPlusJSONResponse) VisitGetCatalogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCategoryRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   CreateCategoryParams
+	Body     *CreateCategoryJSONRequestBody
+}
+
+type CreateCategoryResponseObject interface {
+	VisitCreateCategoryResponse(w http.ResponseWriter) error
+}
+
+type CreateCategory201JSONResponse Category
+
+func (response CreateCategory201JSONResponse) VisitCreateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCategory400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateCategory400ApplicationProblemPlusJSONResponse) VisitCreateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCategory401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateCategory401ApplicationProblemPlusJSONResponse) VisitCreateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCategory403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateCategory403ApplicationProblemPlusJSONResponse) VisitCreateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCategory404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateCategory404ApplicationProblemPlusJSONResponse) VisitCreateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCategoryRequestObject struct {
+	OutletId   openapi_types.UUID `json:"outletId"`
+	CategoryId openapi_types.UUID `json:"categoryId"`
+	Params     DeleteCategoryParams
+}
+
+type DeleteCategoryResponseObject interface {
+	VisitDeleteCategoryResponse(w http.ResponseWriter) error
+}
+
+type DeleteCategory204Response struct {
+}
+
+func (response DeleteCategory204Response) VisitDeleteCategoryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteCategory401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteCategory401ApplicationProblemPlusJSONResponse) VisitDeleteCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCategory403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteCategory403ApplicationProblemPlusJSONResponse) VisitDeleteCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCategory404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteCategory404ApplicationProblemPlusJSONResponse) VisitDeleteCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCategoryRequestObject struct {
+	OutletId   openapi_types.UUID `json:"outletId"`
+	CategoryId openapi_types.UUID `json:"categoryId"`
+	Params     UpdateCategoryParams
+	Body       *UpdateCategoryJSONRequestBody
+}
+
+type UpdateCategoryResponseObject interface {
+	VisitUpdateCategoryResponse(w http.ResponseWriter) error
+}
+
+type UpdateCategory200JSONResponse Category
+
+func (response UpdateCategory200JSONResponse) VisitUpdateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCategory400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateCategory400ApplicationProblemPlusJSONResponse) VisitUpdateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCategory401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateCategory401ApplicationProblemPlusJSONResponse) VisitUpdateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCategory403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateCategory403ApplicationProblemPlusJSONResponse) VisitUpdateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCategory404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateCategory404ApplicationProblemPlusJSONResponse) VisitUpdateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDevicePairingRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   CreateDevicePairingParams
+	Body     *CreateDevicePairingJSONRequestBody
+}
+
+type CreateDevicePairingResponseObject interface {
+	VisitCreateDevicePairingResponse(w http.ResponseWriter) error
+}
+
+type CreateDevicePairing201JSONResponse DevicePairing
+
+func (response CreateDevicePairing201JSONResponse) VisitCreateDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDevicePairing400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDevicePairing400ApplicationProblemPlusJSONResponse) VisitCreateDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDevicePairing401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDevicePairing401ApplicationProblemPlusJSONResponse) VisitCreateDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDevicePairing403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDevicePairing403ApplicationProblemPlusJSONResponse) VisitCreateDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDevicePairing404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDevicePairing404ApplicationProblemPlusJSONResponse) VisitCreateDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelDevicePairingRequestObject struct {
+	OutletId  openapi_types.UUID `json:"outletId"`
+	PairingId openapi_types.UUID `json:"pairingId"`
+	Params    CancelDevicePairingParams
+}
+
+type CancelDevicePairingResponseObject interface {
+	VisitCancelDevicePairingResponse(w http.ResponseWriter) error
+}
+
+type CancelDevicePairing204Response struct {
+}
+
+func (response CancelDevicePairing204Response) VisitCancelDevicePairingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CancelDevicePairing401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CancelDevicePairing401ApplicationProblemPlusJSONResponse) VisitCancelDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelDevicePairing403ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelDevicePairing403ApplicationProblemPlusJSONResponse) VisitCancelDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelDevicePairing404ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelDevicePairing404ApplicationProblemPlusJSONResponse) VisitCancelDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDevicePairingRequestObject struct {
+	OutletId  openapi_types.UUID `json:"outletId"`
+	PairingId openapi_types.UUID `json:"pairingId"`
+}
+
+type GetDevicePairingResponseObject interface {
+	VisitGetDevicePairingResponse(w http.ResponseWriter) error
+}
+
+type GetDevicePairing200JSONResponse DevicePairingStatus
+
+func (response GetDevicePairing200JSONResponse) VisitGetDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDevicePairing401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDevicePairing401ApplicationProblemPlusJSONResponse) VisitGetDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDevicePairing404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDevicePairing404ApplicationProblemPlusJSONResponse) VisitGetDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOutletDevicesRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+}
+
+type ListOutletDevicesResponseObject interface {
+	VisitListOutletDevicesResponse(w http.ResponseWriter) error
+}
+
+type ListOutletDevices200JSONResponse OutletDeviceList
+
+func (response ListOutletDevices200JSONResponse) VisitListOutletDevicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOutletDevices401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListOutletDevices401ApplicationProblemPlusJSONResponse) VisitListOutletDevicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOutletDevices404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListOutletDevices404ApplicationProblemPlusJSONResponse) VisitListOutletDevicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeDeviceRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	DeviceId openapi_types.UUID `json:"deviceId"`
+	Params   RevokeDeviceParams
+}
+
+type RevokeDeviceResponseObject interface {
+	VisitRevokeDeviceResponse(w http.ResponseWriter) error
+}
+
+type RevokeDevice204Response struct {
+}
+
+func (response RevokeDevice204Response) VisitRevokeDeviceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeDevice401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeDevice401ApplicationProblemPlusJSONResponse) VisitRevokeDeviceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeDevice403ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokeDevice403ApplicationProblemPlusJSONResponse) VisitRevokeDeviceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeDevice404ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokeDevice404ApplicationProblemPlusJSONResponse) VisitRevokeDeviceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItemRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   CreateItemParams
+	Body     *CreateItemJSONRequestBody
+}
+
+type CreateItemResponseObject interface {
+	VisitCreateItemResponse(w http.ResponseWriter) error
+}
+
+type CreateItem201JSONResponse Item
+
+func (response CreateItem201JSONResponse) VisitCreateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItem400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateItem400ApplicationProblemPlusJSONResponse) VisitCreateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItem401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateItem401ApplicationProblemPlusJSONResponse) VisitCreateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItem403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateItem403ApplicationProblemPlusJSONResponse) VisitCreateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItem404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateItem404ApplicationProblemPlusJSONResponse) VisitCreateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteItemRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	ItemId   openapi_types.UUID `json:"itemId"`
+	Params   DeleteItemParams
+}
+
+type DeleteItemResponseObject interface {
+	VisitDeleteItemResponse(w http.ResponseWriter) error
+}
+
+type DeleteItem204Response struct {
+}
+
+func (response DeleteItem204Response) VisitDeleteItemResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteItem401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteItem401ApplicationProblemPlusJSONResponse) VisitDeleteItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteItem403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteItem403ApplicationProblemPlusJSONResponse) VisitDeleteItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteItem404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteItem404ApplicationProblemPlusJSONResponse) VisitDeleteItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItemRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	ItemId   openapi_types.UUID `json:"itemId"`
+	Params   UpdateItemParams
+	Body     *UpdateItemJSONRequestBody
+}
+
+type UpdateItemResponseObject interface {
+	VisitUpdateItemResponse(w http.ResponseWriter) error
+}
+
+type UpdateItem200JSONResponse Item
+
+func (response UpdateItem200JSONResponse) VisitUpdateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItem400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateItem400ApplicationProblemPlusJSONResponse) VisitUpdateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItem401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateItem401ApplicationProblemPlusJSONResponse) VisitUpdateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItem403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateItem403ApplicationProblemPlusJSONResponse) VisitUpdateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItem404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateItem404ApplicationProblemPlusJSONResponse) VisitUpdateItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemAvailabilityRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	ItemId   openapi_types.UUID `json:"itemId"`
+	Params   SetItemAvailabilityParams
+	Body     *SetItemAvailabilityJSONRequestBody
+}
+
+type SetItemAvailabilityResponseObject interface {
+	VisitSetItemAvailabilityResponse(w http.ResponseWriter) error
+}
+
+type SetItemAvailability200JSONResponse Item
+
+func (response SetItemAvailability200JSONResponse) VisitSetItemAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemAvailability400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetItemAvailability400ApplicationProblemPlusJSONResponse) VisitSetItemAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemAvailability401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetItemAvailability401ApplicationProblemPlusJSONResponse) VisitSetItemAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemAvailability403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetItemAvailability403ApplicationProblemPlusJSONResponse) VisitSetItemAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemAvailability404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetItemAvailability404ApplicationProblemPlusJSONResponse) VisitSetItemAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateModifierGroupRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   CreateModifierGroupParams
+	Body     *CreateModifierGroupJSONRequestBody
+}
+
+type CreateModifierGroupResponseObject interface {
+	VisitCreateModifierGroupResponse(w http.ResponseWriter) error
+}
+
+type CreateModifierGroup201JSONResponse ModifierGroup
+
+func (response CreateModifierGroup201JSONResponse) VisitCreateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateModifierGroup400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateModifierGroup400ApplicationProblemPlusJSONResponse) VisitCreateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateModifierGroup401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateModifierGroup401ApplicationProblemPlusJSONResponse) VisitCreateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateModifierGroup403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateModifierGroup403ApplicationProblemPlusJSONResponse) VisitCreateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateModifierGroup404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateModifierGroup404ApplicationProblemPlusJSONResponse) VisitCreateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteModifierGroupRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	GroupId  openapi_types.UUID `json:"groupId"`
+	Params   DeleteModifierGroupParams
+}
+
+type DeleteModifierGroupResponseObject interface {
+	VisitDeleteModifierGroupResponse(w http.ResponseWriter) error
+}
+
+type DeleteModifierGroup204Response struct {
+}
+
+func (response DeleteModifierGroup204Response) VisitDeleteModifierGroupResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteModifierGroup401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteModifierGroup401ApplicationProblemPlusJSONResponse) VisitDeleteModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteModifierGroup403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteModifierGroup403ApplicationProblemPlusJSONResponse) VisitDeleteModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteModifierGroup404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteModifierGroup404ApplicationProblemPlusJSONResponse) VisitDeleteModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateModifierGroupRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	GroupId  openapi_types.UUID `json:"groupId"`
+	Params   UpdateModifierGroupParams
+	Body     *UpdateModifierGroupJSONRequestBody
+}
+
+type UpdateModifierGroupResponseObject interface {
+	VisitUpdateModifierGroupResponse(w http.ResponseWriter) error
+}
+
+type UpdateModifierGroup200JSONResponse ModifierGroup
+
+func (response UpdateModifierGroup200JSONResponse) VisitUpdateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateModifierGroup400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateModifierGroup400ApplicationProblemPlusJSONResponse) VisitUpdateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateModifierGroup401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateModifierGroup401ApplicationProblemPlusJSONResponse) VisitUpdateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateModifierGroup403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateModifierGroup403ApplicationProblemPlusJSONResponse) VisitUpdateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateModifierGroup404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateModifierGroup404ApplicationProblemPlusJSONResponse) VisitUpdateModifierGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStaffRequestObject struct {
+}
+
+type ListStaffResponseObject interface {
+	VisitListStaffResponse(w http.ResponseWriter) error
+}
+
+type ListStaff200JSONResponse StaffList
+
+func (response ListStaff200JSONResponse) VisitListStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStaff401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListStaff401ApplicationProblemPlusJSONResponse) VisitListStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaffRequestObject struct {
+	Params CreateStaffParams
+	Body   *CreateStaffJSONRequestBody
+}
+
+type CreateStaffResponseObject interface {
+	VisitCreateStaffResponse(w http.ResponseWriter) error
+}
+
+type CreateStaff201JSONResponse StaffMember
+
+func (response CreateStaff201JSONResponse) VisitCreateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaff400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateStaff400ApplicationProblemPlusJSONResponse) VisitCreateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaff401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateStaff401ApplicationProblemPlusJSONResponse) VisitCreateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaff403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateStaff403ApplicationProblemPlusJSONResponse) VisitCreateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStaffRequestObject struct {
+	StaffId openapi_types.UUID `json:"staffId"`
+	Params  UpdateStaffParams
+	Body    *UpdateStaffJSONRequestBody
+}
+
+type UpdateStaffResponseObject interface {
+	VisitUpdateStaffResponse(w http.ResponseWriter) error
+}
+
+type UpdateStaff200JSONResponse StaffMember
+
+func (response UpdateStaff200JSONResponse) VisitUpdateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStaff400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateStaff400ApplicationProblemPlusJSONResponse) VisitUpdateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStaff401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateStaff401ApplicationProblemPlusJSONResponse) VisitUpdateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStaff403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateStaff403ApplicationProblemPlusJSONResponse) VisitUpdateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStaff404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateStaff404ApplicationProblemPlusJSONResponse) VisitUpdateStaffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaffActivationRequestObject struct {
+	StaffId openapi_types.UUID `json:"staffId"`
+	Params  CreateStaffActivationParams
+}
+
+type CreateStaffActivationResponseObject interface {
+	VisitCreateStaffActivationResponse(w http.ResponseWriter) error
+}
+
+type CreateStaffActivation201JSONResponse StaffActivation
+
+func (response CreateStaffActivation201JSONResponse) VisitCreateStaffActivationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaffActivation401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateStaffActivation401ApplicationProblemPlusJSONResponse) VisitCreateStaffActivationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaffActivation403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateStaffActivation403ApplicationProblemPlusJSONResponse) VisitCreateStaffActivationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaffActivation404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateStaffActivation404ApplicationProblemPlusJSONResponse) VisitCreateStaffActivationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStaffActivation409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateStaffActivation409ApplicationProblemPlusJSONResponse) VisitCreateStaffActivationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetDeviceMeRequestObject struct {
 }
 
@@ -1031,6 +4569,227 @@ func (response GetDeviceMe401ApplicationProblemPlusJSONResponse) VisitGetDeviceM
 type GetDeviceMe403ApplicationProblemPlusJSONResponse Problem
 
 func (response GetDeviceMe403ApplicationProblemPlusJSONResponse) VisitGetDeviceMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimDevicePairingRequestObject struct {
+	Body *ClaimDevicePairingJSONRequestBody
+}
+
+type ClaimDevicePairingResponseObject interface {
+	VisitClaimDevicePairingResponse(w http.ResponseWriter) error
+}
+
+type ClaimDevicePairing201JSONResponse DevicePairingResult
+
+func (response ClaimDevicePairing201JSONResponse) VisitClaimDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimDevicePairing400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ClaimDevicePairing400ApplicationProblemPlusJSONResponse) VisitClaimDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimDevicePairing404ApplicationProblemPlusJSONResponse Problem
+
+func (response ClaimDevicePairing404ApplicationProblemPlusJSONResponse) VisitClaimDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimDevicePairing429ApplicationProblemPlusJSONResponse Problem
+
+func (response ClaimDevicePairing429ApplicationProblemPlusJSONResponse) VisitClaimDevicePairingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateStaffPinRequestObject struct {
+	StaffId openapi_types.UUID `json:"staffId"`
+	Body    *ActivateStaffPinJSONRequestBody
+}
+
+type ActivateStaffPinResponseObject interface {
+	VisitActivateStaffPinResponse(w http.ResponseWriter) error
+}
+
+type ActivateStaffPin204Response struct {
+}
+
+func (response ActivateStaffPin204Response) VisitActivateStaffPinResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ActivateStaffPin400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ActivateStaffPin400ApplicationProblemPlusJSONResponse) VisitActivateStaffPinResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateStaffPin401ApplicationProblemPlusJSONResponse Problem
+
+func (response ActivateStaffPin401ApplicationProblemPlusJSONResponse) VisitActivateStaffPinResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateStaffPin403ApplicationProblemPlusJSONResponse Problem
+
+func (response ActivateStaffPin403ApplicationProblemPlusJSONResponse) VisitActivateStaffPinResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateStaffPin404ApplicationProblemPlusJSONResponse Problem
+
+func (response ActivateStaffPin404ApplicationProblemPlusJSONResponse) VisitActivateStaffPinResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateStaffPin429ApplicationProblemPlusJSONResponse Problem
+
+func (response ActivateStaffPin429ApplicationProblemPlusJSONResponse) VisitActivateStaffPinResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullChangesRequestObject struct {
+	Params PullChangesParams
+}
+
+type PullChangesResponseObject interface {
+	VisitPullChangesResponse(w http.ResponseWriter) error
+}
+
+type PullChanges200JSONResponse SyncPull
+
+func (response PullChanges200JSONResponse) VisitPullChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullChanges400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PullChanges400ApplicationProblemPlusJSONResponse) VisitPullChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullChanges401ApplicationProblemPlusJSONResponse Problem
+
+func (response PullChanges401ApplicationProblemPlusJSONResponse) VisitPullChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullChanges403ApplicationProblemPlusJSONResponse Problem
+
+func (response PullChanges403ApplicationProblemPlusJSONResponse) VisitPullChangesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -1096,9 +4855,78 @@ type StrictServerInterface interface {
 	// UpdateOutletSettings Replace the editable settings of an outlet
 	// (PUT /v1/backoffice/outlets/{outletId})
 	UpdateOutletSettings(ctx context.Context, request UpdateOutletSettingsRequestObject) (UpdateOutletSettingsResponseObject, error)
+	// GetCatalog Categories, items and Tambahan groups of an outlet
+	// (GET /v1/backoffice/outlets/{outletId}/catalog)
+	GetCatalog(ctx context.Context, request GetCatalogRequestObject) (GetCatalogResponseObject, error)
+	// CreateCategory Add a category
+	// (POST /v1/backoffice/outlets/{outletId}/categories)
+	CreateCategory(ctx context.Context, request CreateCategoryRequestObject) (CreateCategoryResponseObject, error)
+	// DeleteCategory Delete a category; its items stay, without a category
+	// (DELETE /v1/backoffice/outlets/{outletId}/categories/{categoryId})
+	DeleteCategory(ctx context.Context, request DeleteCategoryRequestObject) (DeleteCategoryResponseObject, error)
+	// UpdateCategory Rename or move a category
+	// (PUT /v1/backoffice/outlets/{outletId}/categories/{categoryId})
+	UpdateCategory(ctx context.Context, request UpdateCategoryRequestObject) (UpdateCategoryResponseObject, error)
+	// CreateDevicePairing Start pairing a new cashier device
+	// (POST /v1/backoffice/outlets/{outletId}/device-pairings)
+	CreateDevicePairing(ctx context.Context, request CreateDevicePairingRequestObject) (CreateDevicePairingResponseObject, error)
+	// CancelDevicePairing Cancel a pending pairing
+	// (DELETE /v1/backoffice/outlets/{outletId}/device-pairings/{pairingId})
+	CancelDevicePairing(ctx context.Context, request CancelDevicePairingRequestObject) (CancelDevicePairingResponseObject, error)
+	// GetDevicePairing Poll a pairing until the device claims it
+	// (GET /v1/backoffice/outlets/{outletId}/device-pairings/{pairingId})
+	GetDevicePairing(ctx context.Context, request GetDevicePairingRequestObject) (GetDevicePairingResponseObject, error)
+	// ListOutletDevices Paired and revoked cashier devices
+	// (GET /v1/backoffice/outlets/{outletId}/devices)
+	ListOutletDevices(ctx context.Context, request ListOutletDevicesRequestObject) (ListOutletDevicesResponseObject, error)
+	// RevokeDevice Revoke a device; its token stops working
+	// (DELETE /v1/backoffice/outlets/{outletId}/devices/{deviceId})
+	RevokeDevice(ctx context.Context, request RevokeDeviceRequestObject) (RevokeDeviceResponseObject, error)
+	// CreateItem Add an item with its Varian and Tambahan groups
+	// (POST /v1/backoffice/outlets/{outletId}/items)
+	CreateItem(ctx context.Context, request CreateItemRequestObject) (CreateItemResponseObject, error)
+	// DeleteItem Delete an item
+	// (DELETE /v1/backoffice/outlets/{outletId}/items/{itemId})
+	DeleteItem(ctx context.Context, request DeleteItemRequestObject) (DeleteItemResponseObject, error)
+	// UpdateItem Replace an item, its Varian and its Tambahan groups
+	// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId})
+	UpdateItem(ctx context.Context, request UpdateItemRequestObject) (UpdateItemResponseObject, error)
+	// SetItemAvailability Mark an item available or Tidak tersedia
+	// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId}/availability)
+	SetItemAvailability(ctx context.Context, request SetItemAvailabilityRequestObject) (SetItemAvailabilityResponseObject, error)
+	// CreateModifierGroup Add a Tambahan group
+	// (POST /v1/backoffice/outlets/{outletId}/modifier-groups)
+	CreateModifierGroup(ctx context.Context, request CreateModifierGroupRequestObject) (CreateModifierGroupResponseObject, error)
+	// DeleteModifierGroup Delete a Tambahan group and unlink it from items
+	// (DELETE /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
+	DeleteModifierGroup(ctx context.Context, request DeleteModifierGroupRequestObject) (DeleteModifierGroupResponseObject, error)
+	// UpdateModifierGroup Replace a Tambahan group and its options
+	// (PUT /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
+	UpdateModifierGroup(ctx context.Context, request UpdateModifierGroupRequestObject) (UpdateModifierGroupResponseObject, error)
+	// ListStaff Owner, managers and cashiers of the merchant
+	// (GET /v1/backoffice/staff)
+	ListStaff(ctx context.Context, request ListStaffRequestObject) (ListStaffResponseObject, error)
+	// CreateStaff Add a manager or cashier
+	// (POST /v1/backoffice/staff)
+	CreateStaff(ctx context.Context, request CreateStaffRequestObject) (CreateStaffResponseObject, error)
+	// UpdateStaff Change name, role, outlets or deactivate
+	// (PUT /v1/backoffice/staff/{staffId})
+	UpdateStaff(ctx context.Context, request UpdateStaffRequestObject) (UpdateStaffResponseObject, error)
+	// CreateStaffActivation Issue a one-time code to set or reset the cashier PIN
+	// (POST /v1/backoffice/staff/{staffId}/activation)
+	CreateStaffActivation(ctx context.Context, request CreateStaffActivationRequestObject) (CreateStaffActivationResponseObject, error)
 	// GetDeviceMe The paired device and its outlet
 	// (GET /v1/device/me)
 	GetDeviceMe(ctx context.Context, request GetDeviceMeRequestObject) (GetDeviceMeResponseObject, error)
+	// ClaimDevicePairing Pair this device with a code from the backoffice
+	// (POST /v1/device/pairing)
+	ClaimDevicePairing(ctx context.Context, request ClaimDevicePairingRequestObject) (ClaimDevicePairingResponseObject, error)
+	// ActivateStaffPin Set a staff PIN with the activation code from the backoffice
+	// (POST /v1/device/staff/{staffId}/activate)
+	ActivateStaffPin(ctx context.Context, request ActivateStaffPinRequestObject) (ActivateStaffPinResponseObject, error)
+	// PullChanges Master data changed after a cursor
+	// (GET /v1/device/sync/pull)
+	PullChanges(ctx context.Context, request PullChangesRequestObject) (PullChangesResponseObject, error)
 	// GetHealth Liveness and dependency check
 	// (GET /v1/health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
@@ -1277,6 +5105,619 @@ func (sh *strictHandler) UpdateOutletSettings(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// GetCatalog operation middleware
+func (sh *strictHandler) GetCatalog(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID) {
+	var request GetCatalogRequestObject
+
+	request.OutletId = outletId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetCatalog(ctx, request.(GetCatalogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCatalog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCatalogResponseObject); ok {
+		if err := validResponse.VisitGetCatalogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateCategory operation middleware
+func (sh *strictHandler) CreateCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateCategoryParams) {
+	var request CreateCategoryRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	var body CreateCategoryJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateCategory(ctx, request.(CreateCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateCategory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateCategoryResponseObject); ok {
+		if err := validResponse.VisitCreateCategoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCategory operation middleware
+func (sh *strictHandler) DeleteCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, categoryId openapi_types.UUID, params DeleteCategoryParams) {
+	var request DeleteCategoryRequestObject
+
+	request.OutletId = outletId
+	request.CategoryId = categoryId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteCategory(ctx, request.(DeleteCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCategory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteCategoryResponseObject); ok {
+		if err := validResponse.VisitDeleteCategoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateCategory operation middleware
+func (sh *strictHandler) UpdateCategory(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, categoryId openapi_types.UUID, params UpdateCategoryParams) {
+	var request UpdateCategoryRequestObject
+
+	request.OutletId = outletId
+	request.CategoryId = categoryId
+	request.Params = params
+
+	var body UpdateCategoryJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateCategory(ctx, request.(UpdateCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateCategory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateCategoryResponseObject); ok {
+		if err := validResponse.VisitUpdateCategoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDevicePairing operation middleware
+func (sh *strictHandler) CreateDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateDevicePairingParams) {
+	var request CreateDevicePairingRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	var body CreateDevicePairingJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDevicePairing(ctx, request.(CreateDevicePairingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDevicePairing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDevicePairingResponseObject); ok {
+		if err := validResponse.VisitCreateDevicePairingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelDevicePairing operation middleware
+func (sh *strictHandler) CancelDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, pairingId openapi_types.UUID, params CancelDevicePairingParams) {
+	var request CancelDevicePairingRequestObject
+
+	request.OutletId = outletId
+	request.PairingId = pairingId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelDevicePairing(ctx, request.(CancelDevicePairingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelDevicePairing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelDevicePairingResponseObject); ok {
+		if err := validResponse.VisitCancelDevicePairingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDevicePairing operation middleware
+func (sh *strictHandler) GetDevicePairing(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, pairingId openapi_types.UUID) {
+	var request GetDevicePairingRequestObject
+
+	request.OutletId = outletId
+	request.PairingId = pairingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDevicePairing(ctx, request.(GetDevicePairingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDevicePairing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDevicePairingResponseObject); ok {
+		if err := validResponse.VisitGetDevicePairingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOutletDevices operation middleware
+func (sh *strictHandler) ListOutletDevices(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID) {
+	var request ListOutletDevicesRequestObject
+
+	request.OutletId = outletId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOutletDevices(ctx, request.(ListOutletDevicesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOutletDevices")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOutletDevicesResponseObject); ok {
+		if err := validResponse.VisitListOutletDevicesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeDevice operation middleware
+func (sh *strictHandler) RevokeDevice(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, deviceId openapi_types.UUID, params RevokeDeviceParams) {
+	var request RevokeDeviceRequestObject
+
+	request.OutletId = outletId
+	request.DeviceId = deviceId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeDevice(ctx, request.(RevokeDeviceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeDevice")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeDeviceResponseObject); ok {
+		if err := validResponse.VisitRevokeDeviceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateItem operation middleware
+func (sh *strictHandler) CreateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateItemParams) {
+	var request CreateItemRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	var body CreateItemJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateItem(ctx, request.(CreateItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateItem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateItemResponseObject); ok {
+		if err := validResponse.VisitCreateItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteItem operation middleware
+func (sh *strictHandler) DeleteItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params DeleteItemParams) {
+	var request DeleteItemRequestObject
+
+	request.OutletId = outletId
+	request.ItemId = itemId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteItem(ctx, request.(DeleteItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteItem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteItemResponseObject); ok {
+		if err := validResponse.VisitDeleteItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateItem operation middleware
+func (sh *strictHandler) UpdateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params UpdateItemParams) {
+	var request UpdateItemRequestObject
+
+	request.OutletId = outletId
+	request.ItemId = itemId
+	request.Params = params
+
+	var body UpdateItemJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateItem(ctx, request.(UpdateItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateItem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateItemResponseObject); ok {
+		if err := validResponse.VisitUpdateItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetItemAvailability operation middleware
+func (sh *strictHandler) SetItemAvailability(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params SetItemAvailabilityParams) {
+	var request SetItemAvailabilityRequestObject
+
+	request.OutletId = outletId
+	request.ItemId = itemId
+	request.Params = params
+
+	var body SetItemAvailabilityJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetItemAvailability(ctx, request.(SetItemAvailabilityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetItemAvailability")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetItemAvailabilityResponseObject); ok {
+		if err := validResponse.VisitSetItemAvailabilityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateModifierGroup operation middleware
+func (sh *strictHandler) CreateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateModifierGroupParams) {
+	var request CreateModifierGroupRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	var body CreateModifierGroupJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateModifierGroup(ctx, request.(CreateModifierGroupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateModifierGroup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateModifierGroupResponseObject); ok {
+		if err := validResponse.VisitCreateModifierGroupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteModifierGroup operation middleware
+func (sh *strictHandler) DeleteModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, groupId openapi_types.UUID, params DeleteModifierGroupParams) {
+	var request DeleteModifierGroupRequestObject
+
+	request.OutletId = outletId
+	request.GroupId = groupId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteModifierGroup(ctx, request.(DeleteModifierGroupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteModifierGroup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteModifierGroupResponseObject); ok {
+		if err := validResponse.VisitDeleteModifierGroupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateModifierGroup operation middleware
+func (sh *strictHandler) UpdateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, groupId openapi_types.UUID, params UpdateModifierGroupParams) {
+	var request UpdateModifierGroupRequestObject
+
+	request.OutletId = outletId
+	request.GroupId = groupId
+	request.Params = params
+
+	var body UpdateModifierGroupJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateModifierGroup(ctx, request.(UpdateModifierGroupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateModifierGroup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateModifierGroupResponseObject); ok {
+		if err := validResponse.VisitUpdateModifierGroupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStaff operation middleware
+func (sh *strictHandler) ListStaff(w http.ResponseWriter, r *http.Request) {
+	var request ListStaffRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListStaff(ctx, request.(ListStaffRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStaff")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStaffResponseObject); ok {
+		if err := validResponse.VisitListStaffResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateStaff operation middleware
+func (sh *strictHandler) CreateStaff(w http.ResponseWriter, r *http.Request, params CreateStaffParams) {
+	var request CreateStaffRequestObject
+
+	request.Params = params
+
+	var body CreateStaffJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateStaff(ctx, request.(CreateStaffRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateStaff")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateStaffResponseObject); ok {
+		if err := validResponse.VisitCreateStaffResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateStaff operation middleware
+func (sh *strictHandler) UpdateStaff(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID, params UpdateStaffParams) {
+	var request UpdateStaffRequestObject
+
+	request.StaffId = staffId
+	request.Params = params
+
+	var body UpdateStaffJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateStaff(ctx, request.(UpdateStaffRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateStaff")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateStaffResponseObject); ok {
+		if err := validResponse.VisitUpdateStaffResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateStaffActivation operation middleware
+func (sh *strictHandler) CreateStaffActivation(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID, params CreateStaffActivationParams) {
+	var request CreateStaffActivationRequestObject
+
+	request.StaffId = staffId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateStaffActivation(ctx, request.(CreateStaffActivationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateStaffActivation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateStaffActivationResponseObject); ok {
+		if err := validResponse.VisitCreateStaffActivationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetDeviceMe operation middleware
 func (sh *strictHandler) GetDeviceMe(w http.ResponseWriter, r *http.Request) {
 	var request GetDeviceMeRequestObject
@@ -1294,6 +5735,96 @@ func (sh *strictHandler) GetDeviceMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDeviceMeResponseObject); ok {
 		if err := validResponse.VisitGetDeviceMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClaimDevicePairing operation middleware
+func (sh *strictHandler) ClaimDevicePairing(w http.ResponseWriter, r *http.Request) {
+	var request ClaimDevicePairingRequestObject
+
+	var body ClaimDevicePairingJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ClaimDevicePairing(ctx, request.(ClaimDevicePairingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClaimDevicePairing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClaimDevicePairingResponseObject); ok {
+		if err := validResponse.VisitClaimDevicePairingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ActivateStaffPin operation middleware
+func (sh *strictHandler) ActivateStaffPin(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID) {
+	var request ActivateStaffPinRequestObject
+
+	request.StaffId = staffId
+
+	var body ActivateStaffPinJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ActivateStaffPin(ctx, request.(ActivateStaffPinRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ActivateStaffPin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ActivateStaffPinResponseObject); ok {
+		if err := validResponse.VisitActivateStaffPinResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PullChanges operation middleware
+func (sh *strictHandler) PullChanges(w http.ResponseWriter, r *http.Request, params PullChangesParams) {
+	var request PullChangesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PullChanges(ctx, request.(PullChangesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PullChanges")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PullChangesResponseObject); ok {
+		if err := validResponse.VisitPullChangesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -8,7 +8,7 @@
 
 ## Stack
 
-Kotlin, Jetpack Compose, Material 3 dengan token Tapumi (warna, font, radius dari `../cafely/docs/DESIGN_SYSTEM.md`), coroutines + Flow, ViewModel, Room, WorkManager, OkHttp + kotlinx.serialization (client generate dari OpenAPI di `core/api`, generator Kotlin dengan library OkHttp, tanpa Ktor), DataStore + Keystore untuk token, CameraX + **ZXing** (scan QR pairing & member Tapumi; bukan ML Kit, karena banyak terminal POS Android tanpa Google Play Services dan ML Kit bundled menambah ±2–3 MB per ABI), **DI manual** (tanpa Hilt/kapt). Gradle Kotlin DSL + version catalog.
+Kotlin, Jetpack Compose, Material 3 dengan token Tapumi (warna, font, radius dari `../cafely/docs/DESIGN_SYSTEM.md`), coroutines + Flow, ViewModel, Room, WorkManager, OkHttp + kotlinx.serialization (client generate dari OpenAPI di `core/api`, generator Kotlin dengan library OkHttp, tanpa Ktor), token perangkat dienkripsi dengan kunci Android Keystore (AES-GCM), argon2id native (Argon2Kt) untuk verifikasi PIN offline, CameraX + **ZXing** (scan QR pairing & member Tapumi; bukan ML Kit, karena banyak terminal POS Android tanpa Google Play Services dan ML Kit bundled menambah ±2–3 MB per ABI), **DI manual** (tanpa Hilt/kapt). Gradle Kotlin DSL + version catalog.
 
 Aplikasi tidak boleh bergantung pada Google Play Services untuk alur kasir (terminal POS sering tanpa GMS). Library baru yang menambah > 500 KB ke APK rilis perlu alasan di PR.
 
@@ -25,7 +25,8 @@ Berbeda dengan Tapumi Bisnis Android (yang meniru iOS 1:1), aplikasi kasir **tid
 /core/printer             renderer struk, ESC/POS, transport
 /core/auth                token perangkat, sesi PIN, override
 /core/designsystem        token & komponen
-/feature/onboarding       pairing perangkat
+/feature/onboarding       pairing perangkat (scan QR / ketik kode)
+/feature/staff            pilih staf, PIN pad, aktivasi PIN
 /feature/register         komponen kasir bersama semua edisi: grid katalog, keranjang, layar bayar
 /feature/register-counter alur edisi Counter (dibangun pertama)
 /feature/register-table   alur edisi Table (dibuat saat fasenya tiba)

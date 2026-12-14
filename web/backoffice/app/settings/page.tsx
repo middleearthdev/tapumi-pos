@@ -6,6 +6,7 @@ import type { components } from "@tapumi-pos/api-client";
 import { AppShell } from "@/components/AppShell";
 import { api } from "@/lib/api";
 import { webClient } from "@/lib/session";
+import { parseFieldErrors } from "@/lib/format";
 
 type Outlet = components["schemas"]["OutletSettings"];
 type Input = components["schemas"]["OutletSettingsInput"];
@@ -30,15 +31,6 @@ function toInput(o: Outlet): Input {
   delete rest.id;
   delete rest.edition;
   return rest as Input;
-}
-
-function parseFieldErrors(detail?: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const line of (detail ?? "").split("\n")) {
-    const i = line.indexOf(": ");
-    if (i > 0) out[line.slice(0, i)] = line.slice(i + 2);
-  }
-  return out;
 }
 
 function Field({ label, error, help, children }: { label: string; error?: string; help?: string; children: React.ReactNode }) {

@@ -1,0 +1,22 @@
+[
+  {
+    "hash": "$argon2id$v=19$m=65536,t=3,p=1$4qyN4CEg+Zk7AnjpjsPYKg$LYN2brYzBbIcRmmtZ6MHID4R5r3sKaXrQRFUWqAiGSM",
+    "match": true,
+    "pin": "482915"
+  },
+  {
+    "hash": "$argon2id$v=19$m=65536,t=3,p=1$4qyN4CEg+Zk7AnjpjsPYKg$LYN2brYzBbIcRmmtZ6MHID4R5r3sKaXrQRFUWqAiGSM",
+    "match": false,
+    "pin": "482916"
+  },
+  {
+    "hash": "$argon2id$v=19$m=65536,t=3,p=1$f9g5ishX7Jr7o3yM0FqTSw$sQbq12dh6fPT73fwHlf86YlBDf8GPeTg2/JArr63mM0",
+    "match": true,
+    "pin": "102938"
+  },
+  {
+    "hash": "$argon2id$v=19$m=65536,t=3,p=1$f9g5ishX7Jr7o3yM0FqTSw$sQbq12dh6fPT73fwHlf86YlBDf8GPeTg2/JArr63mM0",
+    "match": false,
+    "pin": "482915"
+  }
+]
