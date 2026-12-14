@@ -6,6 +6,9 @@
     <string name="sync_syncing">Menyinkronkan…</string>
     <string name="sync_offline">Offline, tetap bisa berjualan</string>
     <string name="sync_failed">Sinkron gagal, dicoba lagi otomatis</string>
+    <string name="sync_rejected">Ada transaksi yang ditolak server, hubungi owner</string>
+    <string name="sync_clock_wrong">Jam tablet tidak sesuai, cek pengaturan waktu</string>
+    <string name="sync_unsent">%1$d transaksi belum terkirim</string>
     <string name="catalog_all">All</string>
     <string name="catalog_other">Lainnya</string>
     <string name="catalog_unavailable">Tidak tersedia</string>

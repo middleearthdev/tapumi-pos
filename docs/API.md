@@ -7,7 +7,7 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 | Prefix | Pemakai | Auth |
 |---|---|---|
 | `/v1/device/pairing` | Perangkat baru | publik + kode pairing |
-| `/v1/device/sync/push`, `/v1/device/sync/pull` | Aplikasi kasir | token perangkat (Bearer). Pull dibangun di P1 (`?cursor=`, halaman `{nextCursor, hasMore, outlet?, categories, items, modifierGroups, staff}`), push di P2 |
+| `/v1/device/sync/push`, `/v1/device/sync/pull` | Aplikasi kasir | token perangkat (Bearer). Pull dibangun di P1 (`?cursor=`, halaman `{nextCursor, hasMore, outlet?, categories, items, modifierGroups, staff}`), push di P3 (`{items: [{id, entity, order|shift|cashMovement|override}]}` ≤ 100 → `{results, serverTime}`) |
 | `/v1/device/me` | Aplikasi kasir | token perangkat |
 | `/v1/device/staff/{id}/activate` | Aplikasi kasir | token perangkat + kode aktivasi 8 angka; menyetel PIN staf (online) |
 | `/v1/backoffice/*` | Web backoffice (owner) | cookie sesi |
@@ -20,8 +20,9 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 
 - Aplikasi kasir hampir hanya memakai **push/pull**; tidak ada endpoint CRUD per transaksi untuk perangkat. Ini menjaga satu jalur penulisan yang idempoten.
 - Push membalas status per item (`accepted`, `duplicate`, `rejected` + `code`), HTTP 200 walau sebagian ditolak; 401/403 hanya untuk token/perangkat.
+- Pengecualian konvensi waktu: payload push memakai epoch millis perangkat (`…AtMillis`), karena dikirim persis seperti tersimpan di outbox. Server menyimpannya sebagai `timestamptz`.
 - Header `Idempotency-Key` tidak dipakai di push (idempotensi dari ID entitas); tetap wajib untuk endpoint backoffice yang membuat efek uang (mis. refund dari backoffice bila nanti ada).
 
 ## Kode error penting
 
-`device_revoked`, `pairing_not_found`, `activation_invalid` (kode PIN salah, kedaluwarsa, atau sudah dipakai), `validation_failed`, `rate_limited`, `shift_not_open`, `order_closed`, `override_required`, `refund_exceeds_paid`, `price_mismatch` (flag, bukan penolakan), `login_failed`, `pin_locked`.
+`device_revoked`, `pairing_not_found`, `activation_invalid` (kode PIN salah, kedaluwarsa, atau sudah dipakai), `validation_failed`, `rate_limited`, `shift_not_open`, `order_closed`, `override_required`, `refund_exceeds_paid`, `receipt_conflict` (push: nomor struk sudah dipakai order lain), `price_mismatch`, `clock_skew`, `business_date_mismatch` (flag, bukan penolakan), `login_failed`, `pin_locked`.

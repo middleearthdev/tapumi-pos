@@ -33,12 +33,14 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 - `refunds(id, order_id, shift_id, device_id, amount, method_code, reason, staff_id, override_id, occurred_at, business_date)`, `refund_lines(refund_id, order_line_id, quantity, amount)`
 - `overrides(id, merchant_id, device_id, action, approver_staff_id, requested_by, reason, occurred_at)`
 - Trigger/constraint: `orders` dengan `status in ('paid','voided')` tidak bisa di-UPDATE; `order_lines`, `payments`, `refunds` append-only.
+- **Dibangun (P3), migrasi `00007_sales`:** `shifts`, `orders`, `order_lines`, `payments`, `cash_movements`, `overrides` dengan nama kolom di atas kecuali: `shifts.opened_by`/`closed_by`/`close_note`/`business_date`, `orders.opened_at` (= `createdAtMillis` perangkat), `orders.staff_id`, `voided_by`, `void_approved_by`, `order_discount_*`, `tax_label`, `queue_no`, `customer_name` (bukan `label`), `order_lines.quantity`, `line_net`, `discount_*`. ID staf dan shift disimpan tanpa foreign key supaya penjualan tidak pernah ditolak karena referensi hilang; `merchant_id` + RLS di semua tabel. Trigger: `orders_final` (hanya order `open` bisa diubah), `order_lines_final` dan `payments_final` (baris/pembayaran hanya ditulis selama order `open`), `shifts_closed`. Role merchant tidak punya DELETE kecuali `order_lines` (snapshot open bill diganti utuh) dan tidak punya UPDATE di `payments`, `cash_movements`, `overrides`.
 
 ## Laporan (diisi job)
 
 - `daily_sales(outlet_id, business_date, orders, gross, discounts, service, tax, net, refunds, voids)`
 - `daily_item_sales(outlet_id, business_date, item_id, variant_id, name, qty, net)`
 - `daily_payment_totals(outlet_id, business_date, method_code, amount)`
+- **Dibangun (P3):** ketiganya plus `merchant_id`; `daily_sales` berisi `orders`, `voids`, `gross`, `discounts`, `subtotal`, `service`, `tax`, `total`, `rounding` (hanya order `paid`, void dihitung jumlahnya); `daily_item_sales` per `(item_id, variant_id)` dengan `quantity`, `gross`, `net`; `daily_payment_totals` dengan `payments` (jumlah). Dibangun ulang utuh per outlet dan hari bisnis oleh job `report.rollup_day` (`internal/report`), aman diulang. Kolom refund menyusul di P4.
 
 ## Room (perangkat)
 

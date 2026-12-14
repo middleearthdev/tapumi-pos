@@ -18,6 +18,7 @@ dependencies {
     api(project(":core:auth"))
     implementation(libs.serialization.json)
     testImplementation(libs.junit)
+    testImplementation(project(":core:api"))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.junit)

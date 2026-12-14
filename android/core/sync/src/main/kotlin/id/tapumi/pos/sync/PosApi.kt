@@ -8,6 +8,8 @@ import id.tapumi.pos.api.generated.models.DevicePairingClaim
 import id.tapumi.pos.api.generated.models.DevicePairingResult
 import id.tapumi.pos.api.generated.models.StaffPinActivation
 import id.tapumi.pos.api.generated.models.SyncPull
+import id.tapumi.pos.api.generated.models.SyncPushRequest
+import id.tapumi.pos.api.generated.models.SyncPushResult
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +59,8 @@ class PosApi(
     }
 
     suspend fun pull(cursor: Long): ApiResult<SyncPull> = call { device.pullChangesWithHttpInfo(cursor) }
+
+    suspend fun push(request: SyncPushRequest): ApiResult<SyncPushResult> = call { device.pushChangesWithHttpInfo(request) }
 
     suspend fun activatePin(
         staffId: String,
