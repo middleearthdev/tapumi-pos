@@ -1,0 +1,726 @@
+package id.tapumi.pos.sales
+
+import androidx.room.withTransaction
+import id.tapumi.pos.auth.Clock
+import id.tapumi.pos.db.CashMovementEntity
+import id.tapumi.pos.db.MethodTotal
+import id.tapumi.pos.db.OrderEntity
+import id.tapumi.pos.db.OrderLineEntity
+import id.tapumi.pos.db.OrderLineModifierEntity
+import id.tapumi.pos.db.OutboxEntity
+import id.tapumi.pos.db.OutletSettingsEntity
+import id.tapumi.pos.db.OverrideEntity
+import id.tapumi.pos.db.PaymentEntity
+import id.tapumi.pos.db.PosDatabase
+import id.tapumi.pos.db.ReceiptCounterEntity
+import id.tapumi.pos.db.ShiftEntity
+import id.tapumi.pos.money.BusinessDay
+import id.tapumi.pos.money.Discount
+import id.tapumi.pos.money.DiscountKind
+import id.tapumi.pos.money.PriceLine
+import id.tapumi.pos.money.PriceSettings
+import id.tapumi.pos.money.Pricing
+import id.tapumi.pos.order.CashDrawer
+import id.tapumi.pos.order.ModifierGroup
+import id.tapumi.pos.order.Modifiers
+import id.tapumi.pos.order.PaymentMethod
+import id.tapumi.pos.order.RegisterPolicy
+import id.tapumi.pos.order.Tender
+import id.tapumi.pos.order.Uuid7
+import kotlinx.coroutines.flow.Flow
+
+/** A chosen Tambahan with its group, copied into the order line. */
+data class ChosenModifier(
+    val groupId: String,
+    val groupName: String,
+    val modifierId: String,
+    val name: String,
+    val price: Long
+)
+
+/** What the register adds to the cart; names and prices are snapshots (CLAUDE.md → Snapshot harga). */
+data class CartItem(
+    val itemId: String,
+    val variantId: String,
+    val itemName: String,
+    val variantName: String,
+    val categoryName: String,
+    val variantPrice: Long,
+    val taxable: Boolean,
+    val serviceApplies: Boolean,
+    val modifiers: List<ChosenModifier> = emptyList(),
+    val qty: Long = 1,
+    val note: String = ""
+)
+
+/** Everything the register needs to show one item's Varian and Tambahan. */
+data class ItemDetail(
+    val itemId: String,
+    val name: String,
+    val categoryName: String,
+    val taxable: Boolean,
+    val serviceApplies: Boolean,
+    val available: Boolean,
+    val variants: List<VariantOption>,
+    val groups: List<ModifierGroup>
+)
+
+data class VariantOption(
+    val id: String,
+    val name: String,
+    val price: Long
+)
+
+data class ShiftSummary(
+    val shift: ShiftEntity,
+    val cashSales: Long,
+    val cashIn: Long,
+    val cashOut: Long,
+    val expectedCash: Long,
+    val methods: List<MethodTotal>,
+    val paidOrders: Int,
+    val voidedOrders: Int,
+    val openBills: Int
+)
+
+/** Register transactions on the device: every write and its outbox row share one Room transaction. */
+class Sales(
+    private val db: PosDatabase,
+    private val clock: Clock,
+    private val ids: Uuid7 = Uuid7(clock::nowMillis)
+) {
+    private val dao = db.sales()
+
+    sealed interface Result<out T> {
+        data class Ok<T>(
+            val value: T
+        ) : Result<T>
+
+        data class Refused(
+            val reason: Reason
+        ) : Result<Nothing>
+    }
+
+    enum class Reason {
+        NotPaired,
+        NoOpenShift,
+        ShiftAlreadyOpen,
+        OrderFinal,
+        OrderNotFound,
+        EmptyOrder,
+        NameRequired,
+        ReasonRequired,
+        NoteRequired,
+        NotManager,
+        InvalidAmount,
+        MoreThanDue,
+        NothingDue,
+        MethodDisabled,
+        ModifiersInvalid,
+        PartlyPaid
+    }
+
+    private fun <T> ok(v: T) = Result.Ok(v)
+
+    private fun refused(r: Reason) = Result.Refused(r)
+
+    fun observeOpenShift(): Flow<ShiftEntity?> = dao.observeOpenShift()
+
+    fun observeOpenBills(): Flow<List<OrderEntity>> = dao.observeOpenBills()
+
+    fun observeKitchenQueue(): Flow<List<OrderEntity>> = dao.observeKitchenQueue()
+
+    fun observeClosedOrders(shiftId: String): Flow<List<OrderEntity>> = dao.observeClosedOrders(shiftId)
+
+    fun observeOrder(id: String): Flow<OrderEntity?> = dao.observeOrder(id)
+
+    fun observeLines(orderId: String): Flow<List<OrderLineEntity>> = dao.observeLines(orderId)
+
+    fun observeModifiers(orderId: String): Flow<List<OrderLineModifierEntity>> = dao.observeModifiers(orderId)
+
+    fun observePayments(orderId: String): Flow<List<PaymentEntity>> = dao.observePayments(orderId)
+
+    fun observeUnsynced(): Flow<Int> = dao.observeOutboxCount()
+
+    suspend fun settings(): OutletSettingsEntity? = db.outletSettings().get()
+
+    suspend fun itemDetail(itemId: String): ItemDetail? {
+        val c = db.catalog()
+        val item = c.item(itemId) ?: return null
+        val groups = c.groupsOf(itemId)
+        val mods = if (groups.isEmpty()) emptyList() else c.modifiersIn(groups.map { it.id })
+        return ItemDetail(
+            itemId = item.id,
+            name = item.name,
+            categoryName = item.categoryId?.let { c.category(it)?.name }.orEmpty(),
+            taxable = item.taxable,
+            serviceApplies = item.serviceApplies,
+            available = item.available,
+            variants = c.variantsOf(itemId).map { VariantOption(it.id, it.name, it.price) },
+            groups =
+            groups.map { g ->
+                ModifierGroup(
+                    g.id,
+                    g.name,
+                    g.minSelect,
+                    g.maxSelect,
+                    mods.filter {
+                        it.groupId == g.id
+                    }.map { id.tapumi.pos.order.ModifierOption(it.id, it.name, it.price, it.available) }
+                )
+            }
+        )
+    }
+
+    private fun outbox(
+        entity: String,
+        entityId: String,
+        payload: String
+    ) = OutboxEntity(ids.next(), entity, entityId, payload, clock.nowMillis())
+
+    private suspend fun businessDate(
+        s: OutletSettingsEntity,
+        now: Long
+    ) = BusinessDay.date(now, s.timezone, s.businessDayStartsAt)
+
+    // ---- Shift ----
+
+    /** Opens the device's shift; open bills and the cart from the last shift move into it (docs/PAYMENTS.md). */
+    suspend fun openShift(
+        staffId: String,
+        openingCash: Long
+    ): Result<ShiftEntity> {
+        if (openingCash < 0) return refused(Reason.InvalidAmount)
+        val device = db.device().get() ?: return refused(Reason.NotPaired)
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        return db.withTransaction {
+            if (dao.openShift() != null) return@withTransaction refused(Reason.ShiftAlreadyOpen)
+            val now = clock.nowMillis()
+            val shift =
+                ShiftEntity(
+                    id = ids.next(),
+                    outletId = settings.outletId,
+                    deviceId = device.deviceId,
+                    openedByStaffId = staffId,
+                    openedAtMillis = now,
+                    openingCash = openingCash,
+                    businessDate = businessDate(settings, now).toString()
+                )
+            dao.insertShift(shift)
+            db.openHelper.writableDatabase.execSQL(
+                "UPDATE orders SET shiftId = ?, updatedAtMillis = ? WHERE status IN ('draft', 'open')",
+                arrayOf<Any>(shift.id, now)
+            )
+            dao.insertOutbox(outbox(Outbox.SHIFT, shift.id, Outbox.shift(shift)))
+            ok(shift)
+        }
+    }
+
+    /** Cash in or out with a reason; cash out above the outlet limit needs a manager (docs/PAYMENTS.md). */
+    suspend fun cashMovement(
+        kind: String,
+        amount: Long,
+        reason: String,
+        staffId: String,
+        approvedBy: String? = null
+    ): Result<CashMovementEntity> {
+        if (kind != "in" && kind != "out") return refused(Reason.InvalidAmount)
+        if (amount <= 0) return refused(Reason.InvalidAmount)
+        if (reason.isBlank()) return refused(Reason.ReasonRequired)
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        if (kind == "out" && policy(settings).cashOutNeedsManager(amount) && approvedBy == null) return refused(Reason.NotManager)
+        return db.withTransaction {
+            val shift = dao.openShift() ?: return@withTransaction refused(Reason.NoOpenShift)
+            val now = clock.nowMillis()
+            val row = CashMovementEntity(ids.next(), shift.id, kind, amount, reason.trim(), staffId, approvedBy, now)
+            dao.insertCashMovement(row)
+            dao.insertOutbox(outbox(Outbox.CASH_MOVEMENT, row.id, Outbox.cash(row)))
+            if (approvedBy != null) recordOverride("cash_out", row.id, staffId, approvedBy, reason)
+            ok(row)
+        }
+    }
+
+    suspend fun shiftSummary(shiftId: String): ShiftSummary? {
+        val shift = dao.shift(shiftId) ?: return null
+        val t = dao.shiftTotals(shiftId)
+        val expected = CashDrawer.expected(CashDrawer.Movements(shift.openingCash, t.cashSales, 0, t.cashIn, t.cashOut))
+        return ShiftSummary(
+            shift,
+            t.cashSales,
+            t.cashIn,
+            t.cashOut,
+            expected,
+            dao.methodTotals(shiftId),
+            t.paidOrders,
+            t.voidedOrders,
+            dao.openBills().size
+        )
+    }
+
+    /** Closes with the counted cash; any difference needs a note; a closed shift never changes. */
+    suspend fun closeShift(
+        staffId: String,
+        countedCash: Long,
+        note: String
+    ): Result<ShiftSummary> {
+        if (countedCash < 0) return refused(Reason.InvalidAmount)
+        return db.withTransaction {
+            val shift = dao.openShift() ?: return@withTransaction refused(Reason.NoOpenShift)
+            val before = shiftSummary(shift.id)!!
+            val diff = CashDrawer.difference(countedCash, before.expectedCash)
+            if (diff != 0L && note.isBlank()) return@withTransaction refused(Reason.NoteRequired)
+            val closed =
+                shift.copy(
+                    closedByStaffId = staffId,
+                    closedAtMillis = clock.nowMillis(),
+                    countedCash = countedCash,
+                    expectedCash = before.expectedCash,
+                    difference = diff,
+                    closeNote = note.trim()
+                )
+            dao.updateShift(closed)
+            dao.insertOutbox(outbox(Outbox.SHIFT, closed.id, Outbox.shift(closed)))
+            ok(before.copy(shift = closed))
+        }
+    }
+
+    // ---- Cart and Open bill ----
+
+    fun policy(s: OutletSettingsEntity) =
+        RegisterPolicy(
+            counterPreset = s.counterPreset,
+            orderTypes = s.orderTypes.split(',').filter { it.isNotBlank() },
+            orderName = s.orderName,
+            paymentMethods = s.paymentMethods.split(',').mapNotNull { PaymentMethod.of(it) },
+            manualDiscountLimitBp = s.manualDiscountLimitBp.toLong(),
+            cashOutLimit = s.cashOutLimit,
+            blindClose = s.blindClose
+        )
+
+    /** The cart of the open shift, made when the first item is added. */
+    suspend fun currentDraft(): OrderEntity? = dao.openShift()?.let { dao.draft(it.id) }
+
+    suspend fun addItem(
+        orderId: String?,
+        staffId: String,
+        item: CartItem,
+        groups: List<ModifierGroup>
+    ): Result<OrderEntity> {
+        if (item.qty < 1) return refused(Reason.InvalidAmount)
+        val chosen = item.modifiers.groupBy { it.groupId }.mapValues { (_, v) -> v.map { it.modifierId }.toSet() }
+        if (Modifiers.validate(groups, chosen).isNotEmpty()) return refused(Reason.ModifiersInvalid)
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        val device = db.device().get() ?: return refused(Reason.NotPaired)
+        return db.withTransaction {
+            val shift = dao.openShift() ?: return@withTransaction refused(Reason.NoOpenShift)
+            val now = clock.nowMillis()
+            val order =
+                orderId?.let { dao.order(it) }
+                    ?: OrderEntity(
+                        id = ids.next(),
+                        shiftId = shift.id,
+                        outletId = settings.outletId,
+                        deviceId = device.deviceId,
+                        staffId = staffId,
+                        status = OrderEntity.DRAFT,
+                        orderType = policy(settings).defaultOrderType,
+                        createdAtMillis = now,
+                        updatedAtMillis = now
+                    ).also { dao.insertOrder(it) }
+            if (order.status != OrderEntity.DRAFT && order.status != OrderEntity.OPEN) return@withTransaction refused(Reason.OrderFinal)
+            val lines = dao.lines(order.id)
+            val unit = item.variantPrice + item.modifiers.sumOf { it.price }
+            val mods = dao.modifiers(order.id)
+            val same =
+                lines.firstOrNull { l ->
+                    l.variantId == item.variantId &&
+                        l.note == item.note.trim() &&
+                        l.unitPrice == unit &&
+                        l.discountKind == null &&
+                        mods.filter { it.lineId == l.id }.map { it.modifierId }.toSet() == item.modifiers.map { it.modifierId }.toSet()
+                }
+            if (same != null) {
+                dao.upsertLines(listOf(same.copy(qty = same.qty + item.qty)))
+            } else {
+                val line =
+                    OrderLineEntity(
+                        id = ids.next(),
+                        orderId = order.id,
+                        position = (lines.maxOfOrNull { it.position } ?: -1) + 1,
+                        itemId = item.itemId,
+                        variantId = item.variantId,
+                        itemName = item.itemName,
+                        variantName = item.variantName,
+                        categoryName = item.categoryName,
+                        unitPrice = unit,
+                        qty = item.qty,
+                        note = item.note.trim(),
+                        taxable = item.taxable,
+                        serviceApplies = item.serviceApplies
+                    )
+                dao.upsertLines(listOf(line))
+                if (item.modifiers.isNotEmpty()) {
+                    dao.insertModifiers(
+                        item.modifiers.mapIndexed { i, m ->
+                            OrderLineModifierEntity(line.id, i, order.id, m.groupId, m.modifierId, m.groupName, m.name, m.price)
+                        }
+                    )
+                }
+            }
+            ok(reprice(order.id, settings))
+        }
+    }
+
+    /** Sets a line's quantity; 0 removes the line, and an emptied cart is deleted. */
+    suspend fun setQty(
+        lineId: String,
+        orderId: String,
+        qty: Long
+    ): Result<OrderEntity?> {
+        if (qty < 0) return refused(Reason.InvalidAmount)
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        return db.withTransaction {
+            val order = dao.order(orderId) ?: return@withTransaction refused(Reason.OrderNotFound)
+            if (order.status != OrderEntity.DRAFT && order.status != OrderEntity.OPEN) return@withTransaction refused(Reason.OrderFinal)
+            val line = dao.lines(orderId).firstOrNull { it.id == lineId } ?: return@withTransaction refused(Reason.OrderNotFound)
+            if (qty == 0L) {
+                dao.deleteModifiersOf(lineId)
+                dao.deleteLine(lineId)
+            } else {
+                dao.upsertLines(listOf(line.copy(qty = qty)))
+            }
+            if (order.status == OrderEntity.DRAFT && dao.lines(orderId).isEmpty()) {
+                dao.deleteDraft(orderId)
+                return@withTransaction ok(null)
+            }
+            ok(reprice(orderId, settings))
+        }
+    }
+
+    suspend fun setLineNote(
+        lineId: String,
+        orderId: String,
+        note: String
+    ): Result<OrderEntity> =
+        editOrder(orderId) { _, lines ->
+            lines.firstOrNull { it.id == lineId }?.let { dao.upsertLines(listOf(it.copy(note = note.trim()))) }
+        }
+
+    /** Line discount; above the outlet limit it needs a manager approval (docs/ORDERS.md → Diskon). */
+    suspend fun setLineDiscount(
+        lineId: String,
+        orderId: String,
+        discount: Discount?,
+        staffId: String,
+        approvedBy: String?
+    ): Result<OrderEntity> {
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        val line = dao.lines(orderId).firstOrNull { it.id == lineId } ?: return refused(Reason.OrderNotFound)
+        if (discount != null && !validDiscount(discount)) return refused(Reason.InvalidAmount)
+        if (discount != null &&
+            needsManager(settings, discount, line.unitPrice * line.qty) &&
+            approvedBy == null
+        ) {
+            return refused(Reason.NotManager)
+        }
+        return editOrder(orderId) { _, _ ->
+            dao.upsertLines(
+                listOf(
+                    line.copy(
+                        discountKind = discount?.kind?.code(),
+                        discountValue = discount?.value ?: 0,
+                        discountApprovedBy = approvedBy
+                    )
+                )
+            )
+            if (discount != null && approvedBy != null) recordOverride("discount", lineId, staffId, approvedBy, "")
+        }
+    }
+
+    suspend fun setOrderDiscount(
+        orderId: String,
+        discount: Discount?,
+        staffId: String,
+        approvedBy: String?
+    ): Result<OrderEntity> {
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        val base = dao.lines(orderId).sumOf { it.unitPrice * it.qty }
+        if (discount != null && !validDiscount(discount)) return refused(Reason.InvalidAmount)
+        if (discount != null && needsManager(settings, discount, base) && approvedBy == null) return refused(Reason.NotManager)
+        return editOrder(orderId) { o, _ ->
+            dao.updateOrder(
+                o.copy(
+                    orderDiscountKind = discount?.kind?.code(),
+                    orderDiscountValue = discount?.value ?: 0,
+                    orderDiscountApprovedBy = approvedBy
+                )
+            )
+            if (discount != null && approvedBy != null) recordOverride("discount", orderId, staffId, approvedBy, "")
+        }
+    }
+
+    suspend fun setOrderInfo(
+        orderId: String,
+        orderType: String,
+        customerName: String
+    ): Result<OrderEntity> =
+        editOrder(orderId) { o, _ ->
+            dao.updateOrder(o.copy(orderType = orderType, customerName = customerName.trim().take(40)))
+        }
+
+    /** Saves the cart as an Open bill: it gets its number now and stays editable until paid. */
+    suspend fun saveOpenBill(orderId: String): Result<OrderEntity> {
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        return db.withTransaction {
+            val order = dao.order(orderId) ?: return@withTransaction refused(Reason.OrderNotFound)
+            if (order.status != OrderEntity.DRAFT && order.status != OrderEntity.OPEN) return@withTransaction refused(Reason.OrderFinal)
+            if (dao.lines(orderId).isEmpty()) return@withTransaction refused(Reason.EmptyOrder)
+            if (policy(settings).requiresName && order.customerName.isBlank()) return@withTransaction refused(Reason.NameRequired)
+            val numbered = numbered(order, settings)
+            dao.updateOrder(numbered.copy(status = OrderEntity.OPEN, updatedAtMillis = clock.nowMillis()))
+            val saved = reprice(orderId, settings)
+            writeOrderOutbox(saved)
+            ok(saved)
+        }
+    }
+
+    // ---- Payment ----
+
+    data class PayOutcome(
+        val order: OrderEntity,
+        val payment: PaymentEntity,
+        val settled: Boolean,
+        val remaining: Long
+    )
+
+    /** Remaining amount due before cash rounding. */
+    suspend fun remaining(orderId: String): Long {
+        val o = dao.order(orderId) ?: return 0
+        return (o.total - dao.payments(orderId).sumOf { it.amount }).coerceAtLeast(0)
+    }
+
+    /** Records one tender; the order becomes paid and immutable when fully paid (docs/PAYMENTS.md). */
+    suspend fun pay(
+        orderId: String,
+        method: PaymentMethod,
+        tendered: Long,
+        reference: String,
+        staffId: String
+    ): Result<PayOutcome> {
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        if (method !in policy(settings).paymentMethods) return refused(Reason.MethodDisabled)
+        return db.withTransaction {
+            val shift = dao.openShift() ?: return@withTransaction refused(Reason.NoOpenShift)
+            var order = dao.order(orderId) ?: return@withTransaction refused(Reason.OrderNotFound)
+            if (order.status != OrderEntity.DRAFT && order.status != OrderEntity.OPEN) return@withTransaction refused(Reason.OrderFinal)
+            if (dao.lines(orderId).isEmpty()) return@withTransaction refused(Reason.EmptyOrder)
+            if (policy(settings).requiresName && order.customerName.isBlank()) return@withTransaction refused(Reason.NameRequired)
+            order = reprice(orderId, settings)
+            val paid = dao.payments(orderId).sumOf { it.amount }
+            val remaining = order.total - paid
+            val applied =
+                when (val r = Tender.apply(remaining, method, tendered, settings.cashRoundingUnit.toLong(), settings.cashRoundingMode)) {
+                    is Tender.Result.Ok -> r
+                    Tender.Result.MoreThanDue -> return@withTransaction refused(Reason.MoreThanDue)
+                    Tender.Result.NothingDue -> return@withTransaction refused(Reason.NothingDue)
+                    Tender.Result.InvalidAmount -> return@withTransaction refused(Reason.InvalidAmount)
+                }
+            val now = clock.nowMillis()
+            if (order.receiptNo == null) order = numbered(order, settings).also { dao.updateOrder(it) }
+            val payment =
+                PaymentEntity(
+                    id = ids.next(),
+                    orderId = orderId,
+                    shiftId = shift.id,
+                    method = method.code,
+                    amount = applied.payment.amount,
+                    tendered = applied.payment.tendered,
+                    changeAmount = applied.payment.change,
+                    reference = reference.trim().take(40),
+                    staffId = staffId,
+                    occurredAtMillis = now
+                )
+            dao.insertPayment(payment)
+            if (applied.settled) {
+                order =
+                    order.copy(
+                        status = OrderEntity.PAID,
+                        shiftId = shift.id,
+                        closedAtMillis = now,
+                        updatedAtMillis = now,
+                        roundingAmount = applied.payment.rounding,
+                        prepStatus = if (policy(settings).usesQueue) "preparing" else "none"
+                    )
+                dao.updateOrder(order)
+                writeOrderOutbox(order)
+            } else {
+                order = order.copy(status = OrderEntity.OPEN, updatedAtMillis = now)
+                dao.updateOrder(order)
+            }
+            ok(PayOutcome(order, payment, applied.settled, (remaining - applied.payment.amount).coerceAtLeast(0)))
+        }
+    }
+
+    // ---- Void ----
+
+    /**
+     * Voids an unpaid order with a reason (docs/ORDERS.md). A cart without a number is simply discarded;
+     * a numbered order (Open bill or partly paid) is kept as voided for the void report.
+     */
+    suspend fun void(
+        orderId: String,
+        reason: String,
+        staffId: String,
+        approvedBy: String?
+    ): Result<OrderEntity?> =
+        db.withTransaction {
+            val order = dao.order(orderId) ?: return@withTransaction refused(Reason.OrderNotFound)
+            if (order.status == OrderEntity.PAID || order.status == OrderEntity.VOIDED) return@withTransaction refused(Reason.OrderFinal)
+            // money already taken stays in the drawer report, so a partly paid order is finished by paying the rest
+            if (dao.payments(orderId).isNotEmpty()) return@withTransaction refused(Reason.PartlyPaid)
+            if (order.receiptNo == null && order.status == OrderEntity.DRAFT) {
+                dao.deleteModifiersOfOrder(orderId)
+                dao.deleteLinesOf(orderId)
+                dao.deleteDraft(orderId)
+                return@withTransaction ok(null)
+            }
+            if (reason.isBlank()) return@withTransaction refused(Reason.ReasonRequired)
+            val now = clock.nowMillis()
+            val voided =
+                order.copy(
+                    status = OrderEntity.VOIDED,
+                    closedAtMillis = now,
+                    updatedAtMillis = now,
+                    voidReason = reason.trim(),
+                    voidedByStaffId = staffId,
+                    voidApprovedBy = approvedBy,
+                    prepStatus = "none"
+                )
+            dao.updateOrder(voided)
+            if (approvedBy != null) recordOverride("void_order", orderId, staffId, approvedBy, reason)
+            writeOrderOutbox(voided)
+            ok(voided)
+        }
+
+    /** Kitchen preset order list: Diproses → Siap → Diambil. */
+    suspend fun advancePrep(orderId: String) {
+        val o = dao.order(orderId) ?: return
+        val next =
+            when (o.prepStatus) {
+                "preparing" -> "ready"
+                "ready" -> "picked_up"
+                else -> return
+            }
+        dao.setPrepStatus(orderId, next, clock.nowMillis())
+    }
+
+    // ---- internals ----
+
+    private suspend fun editOrder(
+        orderId: String,
+        change: suspend (OrderEntity, List<OrderLineEntity>) -> Unit
+    ): Result<OrderEntity> {
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        return db.withTransaction {
+            val order = dao.order(orderId) ?: return@withTransaction refused(Reason.OrderNotFound)
+            if (order.status != OrderEntity.DRAFT && order.status != OrderEntity.OPEN) return@withTransaction refused(Reason.OrderFinal)
+            change(order, dao.lines(orderId))
+            ok(reprice(orderId, settings))
+        }
+    }
+
+    private fun validDiscount(d: Discount) = d.value > 0 && (d.kind != DiscountKind.Percent || d.value <= 10_000)
+
+    private fun needsManager(
+        s: OutletSettingsEntity,
+        d: Discount,
+        base: Long
+    ) = policy(s).discountNeedsManager(
+        if (d.kind == DiscountKind.Percent) d.value else null,
+        if (d.kind == DiscountKind.Amount) d.value else null,
+        base
+    )
+
+    private suspend fun recordOverride(
+        action: String,
+        entityId: String,
+        staffId: String,
+        approvedBy: String,
+        reason: String
+    ) {
+        val row = OverrideEntity(ids.next(), action, entityId, staffId, approvedBy, reason.trim(), clock.nowMillis())
+        dao.insertOverride(row)
+        dao.insertOutbox(outbox(Outbox.OVERRIDE, row.id, Outbox.override(row)))
+    }
+
+    /** Gives an order its receipt number and queue number from this device's daily sequence. */
+    private suspend fun numbered(
+        order: OrderEntity,
+        settings: OutletSettingsEntity
+    ): OrderEntity {
+        if (order.receiptNo != null) return order
+        val device = db.device().get()!!
+        val date = businessDate(settings, clock.nowMillis())
+        val seq = (dao.lastSeq(date.toString()) ?: 0) + 1
+        dao.upsertCounter(ReceiptCounterEntity(date.toString(), seq))
+        return order.copy(
+            receiptNo = BusinessDay.receiptNumber(device.deviceCode, date, seq),
+            queueNo = seq,
+            businessDate = date.toString()
+        )
+    }
+
+    /** Recomputes amounts with the outlet's current tax and service and stores them as the order's snapshot. */
+    private suspend fun reprice(
+        orderId: String,
+        s: OutletSettingsEntity
+    ): OrderEntity {
+        val order = dao.order(orderId)!!
+        val lines = dao.lines(orderId)
+        val result =
+            Pricing.price(
+                PriceSettings(s.taxRateBp.toLong(), s.taxInclusive, s.serviceRateBp.toLong(), s.serviceTaxable),
+                lines.map { PriceLine(it.unitPrice, it.qty, it.taxable, it.serviceApplies, discountOf(it.discountKind, it.discountValue)) },
+                discountOf(order.orderDiscountKind, order.orderDiscountValue)
+            )
+        dao.upsertLines(
+            lines.mapIndexed { i, l ->
+                val a = result.lines[i]
+                l.copy(gross = a.gross, lineDiscount = a.discount, orderDiscount = a.orderDiscount, net = a.net)
+            }
+        )
+        val updated =
+            order.copy(
+                taxRateBp = s.taxRateBp,
+                taxLabel = s.taxLabel,
+                taxInclusive = s.taxInclusive,
+                serviceRateBp = s.serviceRateBp,
+                serviceTaxable = s.serviceTaxable,
+                gross = result.gross,
+                discountTotal = result.discountTotal,
+                subtotal = result.subtotal,
+                service = result.service,
+                tax = result.tax,
+                total = result.total,
+                updatedAtMillis = clock.nowMillis()
+            )
+        dao.updateOrder(updated)
+        return updated
+    }
+
+    private suspend fun writeOrderOutbox(o: OrderEntity) {
+        dao.insertOutbox(outbox(Outbox.ORDER, o.id, Outbox.order(o, dao.lines(o.id), dao.modifiers(o.id), dao.payments(o.id))))
+    }
+
+    private fun discountOf(
+        kind: String?,
+        value: Long
+    ): Discount? =
+        when (kind) {
+            "percent" -> Discount(DiscountKind.Percent, value)
+            "amount" -> Discount(DiscountKind.Amount, value)
+            else -> null
+        }
+
+    private fun DiscountKind.code() = if (this == DiscountKind.Percent) "percent" else "amount"
+}

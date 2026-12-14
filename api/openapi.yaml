@@ -917,9 +917,23 @@ components:
     CashRoundingMode:
       type: string
       enum: [none, down, nearest]
+    CounterPreset:
+      type: string
+      enum: [quick, kitchen]
+      description: Counter edition preset (docs/PRODUCT.md); quick = no queue number or kitchen, kitchen = queue number, kitchen ticket and order status list.
+    OrderType:
+      type: string
+      enum: [dine_in, take_away]
+    OrderNameMode:
+      type: string
+      enum: ["off", optional, required]
+      description: Whether the register asks for a customer name or table number.
+    PaymentMethodCode:
+      type: string
+      enum: [cash, qris_static, card_debit, card_credit, transfer]
     OutletSettingsInput:
       type: object
-      required: [name, address, timezone, businessDayStartsAt, taxRateBp, taxLabel, taxInclusive, serviceRateBp, serviceTaxable, cashRoundingUnit, cashRoundingMode, manualDiscountLimitBp, receiptHeader, receiptFooter, taxNumber]
+      required: [name, address, timezone, businessDayStartsAt, taxRateBp, taxLabel, taxInclusive, serviceRateBp, serviceTaxable, cashRoundingUnit, cashRoundingMode, manualDiscountLimitBp, receiptHeader, receiptFooter, taxNumber, counterPreset, orderTypes, orderName, paymentMethods, cashOutLimit, blindClose, idleLockMinutes]
       properties:
         name: {type: string, minLength: 1, maxLength: 100}
         address: {type: string, maxLength: 300}
@@ -949,6 +963,34 @@ components:
         receiptHeader: {type: string, maxLength: 500}
         receiptFooter: {type: string, maxLength: 500}
         taxNumber: {type: string, maxLength: 40}
+        counterPreset:
+          $ref: "#/components/schemas/CounterPreset"
+        orderTypes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/OrderType"
+          description: The register asks for the order type only when more than one is enabled.
+        orderName:
+          $ref: "#/components/schemas/OrderNameMode"
+        paymentMethods:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/PaymentMethodCode"
+        cashOutLimit:
+          allOf:
+            - $ref: "#/components/schemas/Rupiah"
+          description: Largest cash out a cashier may record without a manager PIN; 0 = always needs a PIN.
+        blindClose:
+          type: boolean
+          description: Hide expected cash until the cashier enters the counted cash (docs/PAYMENTS.md).
+        idleLockMinutes:
+          type: integer
+          minimum: 1
+          maximum: 60
     OutletSettings:
       allOf:
         - $ref: "#/components/schemas/OutletSettingsInput"

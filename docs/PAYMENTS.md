@@ -17,14 +17,17 @@
 | `transfer` | Transfer | Referensi opsional |
 | `other` | nama dari owner | Metode tambahan buatan owner (mis. voucher kertas) |
 
-- Owner mengaktifkan metode per outlet. QRIS statis: owner bisa upload gambar QRIS outlet untuk ditampilkan di layar pelanggan/tablet (opsional, **bukan** QR dinamis).
+- Owner mengaktifkan metode per outlet (`payment_methods`, minimal satu). Metode `other` belum dibuat di P2.
+- **Split tender:** satu order boleh dibayar beberapa metode berurutan. Hanya tunai yang menerima uang lebih dari sisa tagihan (kembalian); non-tunai di atas sisa ditolak. Pembulatan tunai dihitung dari sisa tagihan saat tunai melunasi, dicatat sebagai `rounding_amount` di order.
+- Nominal cepat tunai: uang pas, lalu pembulatan ke atas ke Rp1.000, Rp5.000, Rp10.000, Rp50.000, Rp100.000 yang lebih besar dari sisa (maksimal 4 tombol, tanpa duplikat).
+- Nomor referensi non-tunai opsional, huruf dan angka saja, maksimal 12 karakter (cukup untuk 4 digit terakhir atau nomor approval EDC, bukan nomor kartu). QRIS statis: owner bisa upload gambar QRIS outlet untuk ditampilkan di layar pelanggan/tablet (opsional, **bukan** QR dinamis).
 - Metode non-tunai tidak memengaruhi kas laci.
 
 ## Shift
 
 - Shift milik **satu perangkat** (bukan satu staf): staf boleh berganti di tengah shift dengan PIN, setiap transaksi mencatat staf yang membuatnya.
 - **Open shift:** modal awal (`opening_cash`), staf pembuka, `opened_at`. Satu perangkat hanya punya satu shift terbuka.
-- **Kas masuk/keluar:** nominal + alasan (mis. beli es batu). Kas keluar di atas batas outlet butuh PIN manajer.
+- **Kas masuk/keluar:** nominal + alasan (mis. beli es batu). Kas keluar di atas batas outlet (`cash_out_limit`, default Rp100.000) butuh PIN manajer.
 - **Buka laci tanpa transaksi** ("No sale"): butuh PIN manajer, tercatat.
 - **Close shift:**
   1. Kasir menghitung kas fisik (input per pecahan atau total).
@@ -34,7 +37,9 @@
   - **Blind close** (opsi outlet, default aktif): kasir tidak melihat `expected_cash` sebelum menginput hitungan.
 - Shift tertutup immutable. Koreksi = event `shift_adjustment` oleh manajer/owner dengan alasan.
 - Shift yang lupa ditutup melewati `business_date` tetap terbuka; aplikasi mengingatkan, laporan memakai `business_date` tiap transaksi.
-- Open bill yang belum dibayar saat tutup shift: dipindah ke shift berikutnya di perangkat yang sama (peringatan di layar tutup shift).
+- Open bill yang belum dibayar saat tutup shift: dipindah ke shift berikutnya di perangkat yang sama saat shift baru dibuka (peringatan di layar tutup shift: backlog).
+- Di P2 tunai masuk dihitung bersih (`payments.amount` tunai = bagian tagihan yang dibayar tunai, kembalian sudah dikurangkan), jadi `expected_cash = opening_cash + tunai bersih - refund tunai + kas masuk - kas keluar`. Vektor bersama: `testdata/cash_vectors.json`.
+- Persetujuan manajer: pilih nama manajer/owner yang punya PIN di perangkat, masukkan PIN, diverifikasi **offline** dengan hash yang sama seperti login staf (kunci 15 menit setelah 5 salah). Setiap persetujuan tercatat di `overrides` (aksi, entitas, peminta, penyetuju).
 
 ## Setoran (backlog)
 
@@ -46,3 +51,4 @@ Pencatatan setoran kas ke bank/owner per hari: backlog setelah MVP.
 - Tidak bisa membuat order tanpa shift terbuka; tidak bisa membuka dua shift di satu perangkat.
 - Shift tertutup tidak bisa diubah; adjustment tercatat terpisah.
 - Pembulatan tunai tidak mengubah dasar pajak.
+- Di P2 tercakup oleh `core/order` (`OrderRulesTest`), `core/sales` (`SalesDayTest`, satu hari jualan di emulator) dan pagar SQLite (`SalesGuardsTest`).

@@ -1,0 +1,72 @@
+[
+ {
+  "note": "late evening is the same day",
+  "utc": "2026-10-16T16:30:00Z",
+  "zone": "Asia/Jakarta",
+  "startsAt": "04:00",
+  "want": "2026-10-16"
+ },
+ {
+  "note": "after midnight still the previous day",
+  "utc": "2026-10-16T18:15:00Z",
+  "zone": "Asia/Jakarta",
+  "startsAt": "04:00",
+  "want": "2026-10-16"
+ },
+ {
+  "note": "one minute before rollover",
+  "utc": "2026-10-16T20:59:00Z",
+  "zone": "Asia/Jakarta",
+  "startsAt": "04:00",
+  "want": "2026-10-16"
+ },
+ {
+  "note": "exactly at rollover",
+  "utc": "2026-10-16T21:00:00Z",
+  "zone": "Asia/Jakarta",
+  "startsAt": "04:00",
+  "want": "2026-10-17"
+ },
+ {
+  "note": "year end in WIT",
+  "utc": "2026-12-31T14:00:00Z",
+  "zone": "Asia/Jayapura",
+  "startsAt": "04:00",
+  "want": "2026-12-31"
+ },
+ {
+  "note": "new year night belongs to Dec 31",
+  "utc": "2026-12-31T18:30:00Z",
+  "zone": "Asia/Jayapura",
+  "startsAt": "04:00",
+  "want": "2026-12-31"
+ },
+ {
+  "note": "later rollover 06:00",
+  "utc": "2026-10-16T21:59:00Z",
+  "zone": "Asia/Makassar",
+  "startsAt": "06:00",
+  "want": "2026-10-16"
+ },
+ {
+  "note": "midnight rollover",
+  "utc": "2026-10-16T17:00:00Z",
+  "zone": "Asia/Jakarta",
+  "startsAt": "00:00",
+  "want": "2026-10-17"
+ },
+ {
+  "note": "half-hour rollover at start",
+  "utc": "2026-10-16T17:30:00Z",
+  "zone": "Asia/Jakarta",
+  "startsAt": "00:30",
+  "want": "2026-10-17"
+ },
+ {
+  "note": "half-hour rollover before start",
+  "utc": "2026-10-16T17:29:00Z",
+  "zone": "Asia/Jakarta",
+  "startsAt": "00:30",
+  "want": "2026-10-16"
+ }
+]

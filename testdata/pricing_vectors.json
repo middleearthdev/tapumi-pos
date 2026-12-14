@@ -1,0 +1,779 @@
+{
+ "pricing": [
+  {
+   "name": "no tax, no service",
+   "settings": {
+    "taxRateBp": 0,
+    "taxInclusive": false,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 18000,
+     "qty": 2,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 25000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 36000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 36000
+     },
+     {
+      "gross": 25000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 25000
+     }
+    ],
+    "gross": 61000,
+    "discountTotal": 0,
+    "subtotal": 61000,
+    "service": 0,
+    "tax": 0,
+    "total": 61000
+   }
+  },
+  {
+   "name": "tax 10% exclusive",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 18000,
+     "qty": 2,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 25000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 36000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 36000
+     },
+     {
+      "gross": 25000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 25000
+     }
+    ],
+    "gross": 61000,
+    "discountTotal": 0,
+    "subtotal": 61000,
+    "service": 0,
+    "tax": 6100,
+    "total": 67100
+   }
+  },
+  {
+   "name": "tax 10% + service 5% taxable",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 500,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 18000,
+     "qty": 2,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 25000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 36000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 36000
+     },
+     {
+      "gross": 25000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 25000
+     }
+    ],
+    "gross": 61000,
+    "discountTotal": 0,
+    "subtotal": 61000,
+    "service": 3050,
+    "tax": 6405,
+    "total": 70455
+   }
+  },
+  {
+   "name": "tax 10% + service 5% not taxable",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 500,
+    "serviceTaxable": false
+   },
+   "lines": [
+    {
+     "unitPrice": 18000,
+     "qty": 2,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 25000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 36000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 36000
+     },
+     {
+      "gross": 25000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 25000
+     }
+    ],
+    "gross": 61000,
+    "discountTotal": 0,
+    "subtotal": 61000,
+    "service": 3050,
+    "tax": 6100,
+    "total": 70150
+   }
+  },
+  {
+   "name": "tax 11% rounding half up",
+   "settings": {
+    "taxRateBp": 1100,
+    "taxInclusive": false,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 12345,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 12345,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 12345
+     }
+    ],
+    "gross": 12345,
+    "discountTotal": 0,
+    "subtotal": 12345,
+    "service": 0,
+    "tax": 1358,
+    "total": 13703
+   }
+  },
+  {
+   "name": "tax inclusive 10%",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": true,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 22000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 11000,
+     "qty": 3,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 22000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 22000
+     },
+     {
+      "gross": 33000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 33000
+     }
+    ],
+    "gross": 55000,
+    "discountTotal": 0,
+    "subtotal": 55000,
+    "service": 0,
+    "tax": 5000,
+    "total": 55000
+   }
+  },
+  {
+   "name": "tax inclusive with service taxable",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": true,
+    "serviceRateBp": 500,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 20000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 15000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 20000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 20000
+     },
+     {
+      "gross": 15000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 15000
+     }
+    ],
+    "gross": 35000,
+    "discountTotal": 0,
+    "subtotal": 35000,
+    "service": 1750,
+    "tax": 3341,
+    "total": 36750
+   }
+  },
+  {
+   "name": "line discount percent and amount",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 20000,
+     "qty": 2,
+     "taxable": true,
+     "serviceApplies": true,
+     "discount": {
+      "kind": "percent",
+      "value": 1000
+     }
+    },
+    {
+     "unitPrice": 15000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true,
+     "discount": {
+      "kind": "amount",
+      "value": 5000
+     }
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 40000,
+      "discount": 4000,
+      "orderDiscount": 0,
+      "net": 36000
+     },
+     {
+      "gross": 15000,
+      "discount": 5000,
+      "orderDiscount": 0,
+      "net": 10000
+     }
+    ],
+    "gross": 55000,
+    "discountTotal": 9000,
+    "subtotal": 46000,
+    "service": 0,
+    "tax": 4600,
+    "total": 50600
+   }
+  },
+  {
+   "name": "line discount capped at gross",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 10000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true,
+     "discount": {
+      "kind": "amount",
+      "value": 15000
+     }
+    },
+    {
+     "unitPrice": 8000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 10000,
+      "discount": 10000,
+      "orderDiscount": 0,
+      "net": 0
+     },
+     {
+      "gross": 8000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 8000
+     }
+    ],
+    "gross": 18000,
+    "discountTotal": 10000,
+    "subtotal": 8000,
+    "service": 0,
+    "tax": 800,
+    "total": 8800
+   }
+  },
+  {
+   "name": "order discount split with untaxed line",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 500,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 30000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 10000,
+     "qty": 1,
+     "taxable": false,
+     "serviceApplies": false
+    },
+    {
+     "unitPrice": 5000,
+     "qty": 3,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "orderDiscount": {
+    "kind": "amount",
+    "value": 10000
+   },
+   "expect": {
+    "lines": [
+     {
+      "gross": 30000,
+      "discount": 0,
+      "orderDiscount": 5455,
+      "net": 24545
+     },
+     {
+      "gross": 10000,
+      "discount": 0,
+      "orderDiscount": 1818,
+      "net": 8182
+     },
+     {
+      "gross": 15000,
+      "discount": 0,
+      "orderDiscount": 2727,
+      "net": 12273
+     }
+    ],
+    "gross": 55000,
+    "discountTotal": 10000,
+    "subtotal": 45000,
+    "service": 1841,
+    "tax": 3866,
+    "total": 50707
+   }
+  },
+  {
+   "name": "order discount percent remainder to largest",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 3333,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 3333,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 3334,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "orderDiscount": {
+    "kind": "percent",
+    "value": 1500
+   },
+   "expect": {
+    "lines": [
+     {
+      "gross": 3333,
+      "discount": 0,
+      "orderDiscount": 499,
+      "net": 2834
+     },
+     {
+      "gross": 3333,
+      "discount": 0,
+      "orderDiscount": 499,
+      "net": 2834
+     },
+     {
+      "gross": 3334,
+      "discount": 0,
+      "orderDiscount": 502,
+      "net": 2832
+     }
+    ],
+    "gross": 10000,
+    "discountTotal": 1500,
+    "subtotal": 8500,
+    "service": 0,
+    "tax": 850,
+    "total": 9350
+   }
+  },
+  {
+   "name": "order discount larger than subtotal",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 5000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 2000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "orderDiscount": {
+    "kind": "amount",
+    "value": 99999
+   },
+   "expect": {
+    "lines": [
+     {
+      "gross": 5000,
+      "discount": 0,
+      "orderDiscount": 5000,
+      "net": 0
+     },
+     {
+      "gross": 2000,
+      "discount": 0,
+      "orderDiscount": 2000,
+      "net": 0
+     }
+    ],
+    "gross": 7000,
+    "discountTotal": 7000,
+    "subtotal": 0,
+    "service": 0,
+    "tax": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "modifier-priced line qty 3",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 1000,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 21000,
+     "qty": 3,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 7000,
+     "qty": 1,
+     "taxable": false,
+     "serviceApplies": true
+    }
+   ],
+   "orderDiscount": {
+    "kind": "percent",
+    "value": 500
+   },
+   "expect": {
+    "lines": [
+     {
+      "gross": 63000,
+      "discount": 0,
+      "orderDiscount": 3150,
+      "net": 59850
+     },
+     {
+      "gross": 7000,
+      "discount": 0,
+      "orderDiscount": 350,
+      "net": 6650
+     }
+    ],
+    "gross": 70000,
+    "discountTotal": 3500,
+    "subtotal": 66500,
+    "service": 6650,
+    "tax": 6650,
+    "total": 79800
+   }
+  },
+  {
+   "name": "zero price item",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 0,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 0,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 15000,
+     "qty": 1,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "expect": {
+    "lines": [
+     {
+      "gross": 0,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 0
+     },
+     {
+      "gross": 15000,
+      "discount": 0,
+      "orderDiscount": 0,
+      "net": 15000
+     }
+    ],
+    "gross": 15000,
+    "discountTotal": 0,
+    "subtotal": 15000,
+    "service": 0,
+    "tax": 1500,
+    "total": 16500
+   }
+  },
+  {
+   "name": "large amounts do not overflow",
+   "settings": {
+    "taxRateBp": 1000,
+    "taxInclusive": false,
+    "serviceRateBp": 1000,
+    "serviceTaxable": true
+   },
+   "lines": [
+    {
+     "unitPrice": 90000000,
+     "qty": 1000,
+     "taxable": true,
+     "serviceApplies": true
+    },
+    {
+     "unitPrice": 99999999,
+     "qty": 999,
+     "taxable": true,
+     "serviceApplies": true
+    }
+   ],
+   "orderDiscount": {
+    "kind": "percent",
+    "value": 333
+   },
+   "expect": {
+    "lines": [
+     {
+      "gross": 90000000000,
+      "discount": 0,
+      "orderDiscount": 2997000000,
+      "net": 87003000000
+     },
+     {
+      "gross": 99899999001,
+      "discount": 0,
+      "orderDiscount": 3326669967,
+      "net": 96573329034
+     }
+    ],
+    "gross": 189899999001,
+    "discountTotal": 6323669967,
+    "subtotal": 183576329034,
+    "service": 18357632903,
+    "tax": 20193396194,
+    "total": 222127358131
+   }
+  }
+ ],
+ "cashRounding": [
+  {
+   "due": 45550,
+   "unit": 100,
+   "mode": "down",
+   "expect": 45500
+  },
+  {
+   "due": 45550,
+   "unit": 100,
+   "mode": "nearest",
+   "expect": 45600
+  },
+  {
+   "due": 45549,
+   "unit": 100,
+   "mode": "nearest",
+   "expect": 45500
+  },
+  {
+   "due": 45250,
+   "unit": 500,
+   "mode": "nearest",
+   "expect": 45500
+  },
+  {
+   "due": 45249,
+   "unit": 500,
+   "mode": "nearest",
+   "expect": 45000
+  },
+  {
+   "due": 45999,
+   "unit": 1000,
+   "mode": "down",
+   "expect": 45000
+  },
+  {
+   "due": 45500,
+   "unit": 1000,
+   "mode": "nearest",
+   "expect": 46000
+  },
+  {
+   "due": 45500,
+   "unit": 0,
+   "mode": "none",
+   "expect": 45500
+  },
+  {
+   "due": 100,
+   "unit": 1000,
+   "mode": "down",
+   "expect": 100
+  }
+ ]
+}

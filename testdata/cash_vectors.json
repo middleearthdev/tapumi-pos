@@ -1,0 +1,8 @@
+[
+ {"name": "opening only", "openingCash": 200000, "cashSales": 0, "cashRefunds": 0, "cashIn": 0, "cashOut": 0, "counted": 200000, "expected": 200000, "difference": 0},
+ {"name": "cash sales net of change", "openingCash": 200000, "cashSales": 431000, "cashRefunds": 0, "cashIn": 0, "cashOut": 0, "counted": 630000, "expected": 631000, "difference": -1000},
+ {"name": "split tender counts only the cash part", "openingCash": 100000, "cashSales": 25000, "cashRefunds": 0, "cashIn": 0, "cashOut": 0, "counted": 125000, "expected": 125000, "difference": 0},
+ {"name": "refund from another shift reduces this drawer", "openingCash": 100000, "cashSales": 80000, "cashRefunds": 18000, "cashIn": 0, "cashOut": 0, "counted": 162000, "expected": 162000, "difference": 0},
+ {"name": "cash in and out", "openingCash": 150000, "cashSales": 300000, "cashRefunds": 0, "cashIn": 50000, "cashOut": 35000, "counted": 470000, "expected": 465000, "difference": 5000},
+ {"name": "large day", "openingCash": 500000, "cashSales": 98765432100, "cashRefunds": 1234500, "cashIn": 1000000, "cashOut": 750000, "counted": 98765000000, "expected": 98764947600, "difference": 52400}
+]

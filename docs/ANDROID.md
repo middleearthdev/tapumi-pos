@@ -21,7 +21,9 @@ Berbeda dengan Tapumi Bisnis Android (yang meniru iOS 1:1), aplikasi kasir **tid
 /core/api                 client hasil generate (jangan diedit)
 /core/db                  Room: entity, DAO, migrasi
 /core/sync                outbox, SyncWorker, push/pull
-/core/money               perhitungan harga/pajak/pembulatan (vektor test sama dengan Go)
+/core/money               perhitungan harga/pajak/pembulatan, hari bisnis (vektor test sama dengan Go)
+/core/order               aturan kasir murni JVM: UUIDv7, Varian/Tambahan, tender & kembalian, kas laci, kebijakan preset
+/core/sales               repositori jualan di atas Room: shift, keranjang, bayar, void, override, outbox
 /core/printer             renderer struk, ESC/POS, transport
 /core/auth                token perangkat, sesi PIN, override
 /core/designsystem        token & komponen
@@ -42,6 +44,7 @@ Diputuskan 2026-12-13 (latar belakang di `MARKET_RESEARCH.md` §5):
 
 - **Satu APK untuk semua edisi** (Counter, Table, Bakery). Tidak memakai product flavor per edisi dan tidak memakai Play Feature Delivery (distribusi awal APK langsung, dan unduhan modul butuh internet).
 - **Edisi milik outlet**, diatur di backoffice dan ikut tersalin ke perangkat lewat pull master data. Aplikasi hanya membuka navigasi dan layar edisi itu; layar edisi lain tidak pernah tampil.
+- **Kunci otomatis** mengikuti `idle_lock_minutes` outlet (default 5 menit); persetujuan manajer memakai dialog PIN bersama (`feature/register/ManagerApproval`) yang memverifikasi hash PIN offline.
 - **Modul edisi terpisah** (`feature/register-<edisi>`): modul edisi boleh bergantung pada `feature/register` dan `core/*`, tidak boleh bergantung pada modul edisi lain. Aturan bersama (harga, pajak, shift, bayar, sinkron, cetak) tetap di `core/*`, tidak disalin ke modul edisi.
 - **Ganti edisi** hanya saat tidak ada shift terbuka dan outbox kosong (semua transaksi tersinkron), agar tidak ada pesanan setengah jalan yang alurnya berubah.
 - **Batas ukuran:** APK rilis (R8 + shrink resources) maksimal **20 MB**; CI gagal bila terlampaui. Gambar memakai WebP/vektor, font hanya bobot yang dipakai.

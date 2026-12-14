@@ -13,6 +13,9 @@ paid ──► refund (sebagian/penuh, event terpisah, PIN manajer)
 - `open`: Open bill; boleh tambah/kurangi item. Mengurangi item yang sudah tercetak ke dapur = **void item** (alasan + PIN manajer).
 - `paid`: total terbayar ≥ total tagihan. Setelah `paid`, order dan barisnya **immutable**.
 - `voided`: seluruh order batal sebelum bayar. Tidak dihitung penjualan, tetap tampil di laporan void.
+  - Keranjang yang belum bernomor (belum pernah disimpan sebagai Open bill atau dibayar) cukup dibuang, tanpa alasan dan tanpa jejak.
+  - Order bernomor wajib alasan (pilihan cepat: Pelanggan batal, Salah input, Pesanan uji, atau teks bebas). PIN manajer tidak wajib untuk void order yang belum ke dapur; bila diminta outlet nanti, persetujuannya dicatat di `voidApprovedBy`.
+  - Order yang sudah dibayar sebagian (split tender) **tidak bisa** di-void; selesaikan pembayarannya lalu refund (P4).
 - **Refund** tidak mengubah order: membuat `refunds` + `refund_lines` (item & jumlah, atau nominal), metode pengembalian, alasan, staf, manajer yang menyetujui. Refund tunai mengurangi kas laci shift yang sedang berjalan, bukan shift asal.
 
 ## Baris pesanan
@@ -57,6 +60,8 @@ Semua nilai `int64` rupiah. Default per outlet, dapat diubah owner di backoffice
   - `seq`: urut per perangkat per `business_date`, mulai 0001, dibuat **di perangkat** (offline).
 - Unik per outlet tanpa koordinasi server; constraint unique `(outlet_id, receipt_no)` di server sebagai pagar.
 - Nomor antrean/pesanan pendek untuk pelanggan (opsional, mis. "#42") = `seq` harian, dicetak besar di struk dan tiket dapur.
+- Nomor dibagikan saat order **keluar dari draft**: disimpan sebagai Open bill atau menerima pembayaran pertama. Keranjang yang dibuang tidak memakan nomor.
+- Preset **Dengan dapur**: order yang lunas masuk daftar Orders **Diproses → Siap → Diambil** (`prepStatus`), satu ketukan per langkah. Status ini boleh berubah setelah order `paid` karena bukan data uang. Preset **Cepat**: tanpa daftar, setelah bayar langsung kembali ke pesanan baru dengan banner kembalian.
 
 ## Struk
 
@@ -71,3 +76,4 @@ Isi minimum: nama bisnis + outlet, alamat, NPWPD/nomor pajak daerah bila diisi, 
 - Order `paid` tidak bisa diubah (Go + Kotlin + constraint DB).
 - Void item terkirim butuh override; refund > sisa yang bisa direfund ditolak.
 - Nomor struk berganti di `business_date` baru (04:00 lokal), bukan tengah malam.
+- Vektor bersama ada di `testdata/pricing_vectors.json` (dibuat oleh `testdata/pricing_ref.py`) dan `testdata/bizday_vectors.json`; Go (`internal/core/money`, `internal/core/bizday`) dan Kotlin (`core/money`) membaca file yang sama.

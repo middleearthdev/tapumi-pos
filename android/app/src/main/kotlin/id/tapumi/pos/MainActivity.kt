@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +98,7 @@ private fun AppRoot(app: PosApplication) {
         current === LOADING -> Unit
         current == null || outlet == null ->
             PairingScreen(onPair = { code ->
-                app.pairing.pair(code).also { if (it == DevicePairing.Outcome.Paired) app.masterDataSync.pull() }
+                app.pairing.pair(code).also { if (it == DevicePairing.Outcome.Paired) app.appScope.launch { app.masterDataSync.pull() } }
             })
 
         current.revoked -> Revoked {
@@ -119,11 +120,12 @@ private fun Register(
     staff: SignedInStaff
 ) {
     val sync by app.masterDataSync.status.collectAsStateWithLifecycle()
+    val verifier = remember { StaffManagerVerifier(app.database.staff(), app.staffLogin) }
     val online by app.connectivity.online.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
+    LaunchedEffect(outlet.idleLockMinutes) {
         while (true) {
             delay(IDLE_CHECK_MILLIS)
-            app.staffSession.lockIfIdle()
+            app.staffSession.lockIfIdle(outlet.idleLockMinutes * 60_000L)
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -142,7 +144,15 @@ private fun Register(
         )
         // only the outlet's edition renders; other editions never load (docs/ANDROID.md)
         when (outlet.edition) {
-            "counter" -> CounterRegisterScreen(app.database.catalog())
+            "counter" ->
+                CounterRegisterScreen(
+                    sales = app.sales,
+                    catalog = app.database.catalog(),
+                    settings = outlet,
+                    staffId = staff.id,
+                    staffName = staff.name,
+                    verifier = verifier
+                )
             else -> EmptyState(stringResource(R.string.edition_unsupported_title), stringResource(R.string.edition_unsupported_message))
         }
     }

@@ -62,6 +62,24 @@ func (e CashRoundingUnit) Valid() bool {
 	}
 }
 
+// Defines values for CounterPreset.
+const (
+	Kitchen CounterPreset = "kitchen"
+	Quick   CounterPreset = "quick"
+)
+
+// Valid indicates whether the value is a known member of the CounterPreset enum.
+func (e CounterPreset) Valid() bool {
+	switch e {
+	case Kitchen:
+		return true
+	case Quick:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DevicePairingStatusStatus.
 const (
 	Expired DevicePairingStatusStatus = "expired"
@@ -119,6 +137,45 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for OrderNameMode.
+const (
+	Off      OrderNameMode = "off"
+	Optional OrderNameMode = "optional"
+	Required OrderNameMode = "required"
+)
+
+// Valid indicates whether the value is a known member of the OrderNameMode enum.
+func (e OrderNameMode) Valid() bool {
+	switch e {
+	case Off:
+		return true
+	case Optional:
+		return true
+	case Required:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrderType.
+const (
+	DineIn   OrderType = "dine_in"
+	TakeAway OrderType = "take_away"
+)
+
+// Valid indicates whether the value is a known member of the OrderType enum.
+func (e OrderType) Valid() bool {
+	switch e {
+	case DineIn:
+		return true
+	case TakeAway:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OutletTimezone.
 const (
 	AsiaJakarta  OutletTimezone = "Asia/Jakarta"
@@ -134,6 +191,33 @@ func (e OutletTimezone) Valid() bool {
 	case AsiaJayapura:
 		return true
 	case AsiaMakassar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PaymentMethodCode.
+const (
+	CardCredit PaymentMethodCode = "card_credit"
+	CardDebit  PaymentMethodCode = "card_debit"
+	Cash       PaymentMethodCode = "cash"
+	QrisStatic PaymentMethodCode = "qris_static"
+	Transfer   PaymentMethodCode = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the PaymentMethodCode enum.
+func (e PaymentMethodCode) Valid() bool {
+	switch e {
+	case CardCredit:
+		return true
+	case CardDebit:
+		return true
+	case Cash:
+		return true
+	case QrisStatic:
+		return true
+	case Transfer:
 		return true
 	default:
 		return false
@@ -493,6 +577,9 @@ type CategoryInput struct {
 	Position int    `json:"position"`
 }
 
+// CounterPreset Counter edition preset (docs/PRODUCT.md); quick = no queue number or kitchen, kitchen = queue number, kitchen ticket and order status list.
+type CounterPreset string
+
 // Device defines model for Device.
 type Device struct {
 	DeviceCode string             `json:"deviceCode"`
@@ -632,6 +719,12 @@ type ModifierInput struct {
 	Price Rupiah `json:"price"`
 }
 
+// OrderNameMode Whether the register asks for a customer name or table number.
+type OrderNameMode string
+
+// OrderType defines model for OrderType.
+type OrderType string
+
 // OutletDevice defines model for OutletDevice.
 type OutletDevice struct {
 	AppVersion *string            `json:"appVersion,omitempty"`
@@ -656,27 +749,44 @@ type OutletList struct {
 
 // OutletSettings defines model for OutletSettings.
 type OutletSettings struct {
-	Address             string           `json:"address"`
-	BusinessDayStartsAt string           `json:"businessDayStartsAt"`
-	CashRoundingMode    CashRoundingMode `json:"cashRoundingMode"`
+	Address string `json:"address"`
+
+	// BlindClose Hide expected cash until the cashier enters the counted cash (docs/PAYMENTS.md).
+	BlindClose          bool   `json:"blindClose"`
+	BusinessDayStartsAt string `json:"businessDayStartsAt"`
+
+	// CashOutLimit Largest cash out a cashier may record without a manager PIN; 0 = always needs a PIN.
+	CashOutLimit     Rupiah           `json:"cashOutLimit"`
+	CashRoundingMode CashRoundingMode `json:"cashRoundingMode"`
 
 	// CashRoundingUnit Rupiah step for cash rounding; 0 when the mode is none (docs/ORDERS.md step 7).
 	CashRoundingUnit CashRoundingUnit `json:"cashRoundingUnit"`
 
+	// CounterPreset Counter edition preset (docs/PRODUCT.md); quick = no queue number or kitchen, kitchen = queue number, kitchen ticket and order status list.
+	CounterPreset CounterPreset `json:"counterPreset"`
+
 	// Edition Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
-	Edition Edition            `json:"edition"`
-	Id      openapi_types.UUID `json:"id"`
+	Edition         Edition            `json:"edition"`
+	Id              openapi_types.UUID `json:"id"`
+	IdleLockMinutes int                `json:"idleLockMinutes"`
 
 	// ManualDiscountLimitBp Largest manual discount a cashier may give without a manager PIN; 0 = always needs a PIN.
 	ManualDiscountLimitBp int    `json:"manualDiscountLimitBp"`
 	Name                  string `json:"name"`
-	ReceiptFooter         string `json:"receiptFooter"`
-	ReceiptHeader         string `json:"receiptHeader"`
-	ServiceRateBp         int    `json:"serviceRateBp"`
-	ServiceTaxable        bool   `json:"serviceTaxable"`
-	TaxInclusive          bool   `json:"taxInclusive"`
-	TaxLabel              string `json:"taxLabel"`
-	TaxNumber             string `json:"taxNumber"`
+
+	// OrderName Whether the register asks for a customer name or table number.
+	OrderName OrderNameMode `json:"orderName"`
+
+	// OrderTypes The register asks for the order type only when more than one is enabled.
+	OrderTypes     []OrderType         `json:"orderTypes"`
+	PaymentMethods []PaymentMethodCode `json:"paymentMethods"`
+	ReceiptFooter  string              `json:"receiptFooter"`
+	ReceiptHeader  string              `json:"receiptHeader"`
+	ServiceRateBp  int                 `json:"serviceRateBp"`
+	ServiceTaxable bool                `json:"serviceTaxable"`
+	TaxInclusive   bool                `json:"taxInclusive"`
+	TaxLabel       string              `json:"taxLabel"`
+	TaxNumber      string              `json:"taxNumber"`
 
 	// TaxRateBp PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md).
 	TaxRateBp int `json:"taxRateBp"`
@@ -687,23 +797,40 @@ type OutletSettings struct {
 
 // OutletSettingsInput defines model for OutletSettingsInput.
 type OutletSettingsInput struct {
-	Address             string           `json:"address"`
-	BusinessDayStartsAt string           `json:"businessDayStartsAt"`
-	CashRoundingMode    CashRoundingMode `json:"cashRoundingMode"`
+	Address string `json:"address"`
+
+	// BlindClose Hide expected cash until the cashier enters the counted cash (docs/PAYMENTS.md).
+	BlindClose          bool   `json:"blindClose"`
+	BusinessDayStartsAt string `json:"businessDayStartsAt"`
+
+	// CashOutLimit Largest cash out a cashier may record without a manager PIN; 0 = always needs a PIN.
+	CashOutLimit     Rupiah           `json:"cashOutLimit"`
+	CashRoundingMode CashRoundingMode `json:"cashRoundingMode"`
 
 	// CashRoundingUnit Rupiah step for cash rounding; 0 when the mode is none (docs/ORDERS.md step 7).
 	CashRoundingUnit CashRoundingUnit `json:"cashRoundingUnit"`
 
+	// CounterPreset Counter edition preset (docs/PRODUCT.md); quick = no queue number or kitchen, kitchen = queue number, kitchen ticket and order status list.
+	CounterPreset   CounterPreset `json:"counterPreset"`
+	IdleLockMinutes int           `json:"idleLockMinutes"`
+
 	// ManualDiscountLimitBp Largest manual discount a cashier may give without a manager PIN; 0 = always needs a PIN.
 	ManualDiscountLimitBp int    `json:"manualDiscountLimitBp"`
 	Name                  string `json:"name"`
-	ReceiptFooter         string `json:"receiptFooter"`
-	ReceiptHeader         string `json:"receiptHeader"`
-	ServiceRateBp         int    `json:"serviceRateBp"`
-	ServiceTaxable        bool   `json:"serviceTaxable"`
-	TaxInclusive          bool   `json:"taxInclusive"`
-	TaxLabel              string `json:"taxLabel"`
-	TaxNumber             string `json:"taxNumber"`
+
+	// OrderName Whether the register asks for a customer name or table number.
+	OrderName OrderNameMode `json:"orderName"`
+
+	// OrderTypes The register asks for the order type only when more than one is enabled.
+	OrderTypes     []OrderType         `json:"orderTypes"`
+	PaymentMethods []PaymentMethodCode `json:"paymentMethods"`
+	ReceiptFooter  string              `json:"receiptFooter"`
+	ReceiptHeader  string              `json:"receiptHeader"`
+	ServiceRateBp  int                 `json:"serviceRateBp"`
+	ServiceTaxable bool                `json:"serviceTaxable"`
+	TaxInclusive   bool                `json:"taxInclusive"`
+	TaxLabel       string              `json:"taxLabel"`
+	TaxNumber      string              `json:"taxNumber"`
 
 	// TaxRateBp PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md).
 	TaxRateBp int `json:"taxRateBp"`
@@ -727,6 +854,9 @@ type OwnerSession struct {
 		Name  string             `json:"name"`
 	} `json:"owner"`
 }
+
+// PaymentMethodCode defines model for PaymentMethodCode.
+type PaymentMethodCode string
 
 // PinStatus defines model for PinStatus.
 type PinStatus string

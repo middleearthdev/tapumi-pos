@@ -13,7 +13,7 @@ import (
 )
 
 const getOutlet = `-- name: GetOutlet :one
-SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq FROM outlets WHERE id = $1
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes FROM outlets WHERE id = $1
 `
 
 func (q *Queries) GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error) {
@@ -42,12 +42,19 @@ func (q *Queries) GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ChangeSeq,
+		&i.CounterPreset,
+		&i.OrderTypes,
+		&i.OrderName,
+		&i.PaymentMethods,
+		&i.CashOutLimit,
+		&i.BlindClose,
+		&i.IdleLockMinutes,
 	)
 	return i, err
 }
 
 const getOutletIfChanged = `-- name: GetOutletIfChanged :many
-SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq FROM outlets WHERE id = $1 AND change_seq > $2
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes FROM outlets WHERE id = $1 AND change_seq > $2
 `
 
 type GetOutletIfChangedParams struct {
@@ -87,6 +94,13 @@ func (q *Queries) GetOutletIfChanged(ctx context.Context, arg GetOutletIfChanged
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ChangeSeq,
+			&i.CounterPreset,
+			&i.OrderTypes,
+			&i.OrderName,
+			&i.PaymentMethods,
+			&i.CashOutLimit,
+			&i.BlindClose,
+			&i.IdleLockMinutes,
 		); err != nil {
 			return nil, err
 		}
@@ -99,7 +113,7 @@ func (q *Queries) GetOutletIfChanged(ctx context.Context, arg GetOutletIfChanged
 }
 
 const listOutlets = `-- name: ListOutlets :many
-SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq FROM outlets ORDER BY name, id
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes FROM outlets ORDER BY name, id
 `
 
 func (q *Queries) ListOutlets(ctx context.Context) ([]Outlet, error) {
@@ -134,6 +148,13 @@ func (q *Queries) ListOutlets(ctx context.Context) ([]Outlet, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ChangeSeq,
+			&i.CounterPreset,
+			&i.OrderTypes,
+			&i.OrderName,
+			&i.PaymentMethods,
+			&i.CashOutLimit,
+			&i.BlindClose,
+			&i.IdleLockMinutes,
 		); err != nil {
 			return nil, err
 		}
@@ -153,9 +174,12 @@ UPDATE outlets SET
   cash_rounding_unit = $10, cash_rounding_mode = $11,
   manual_discount_limit_bp = $12,
   receipt_header = $13, receipt_footer = $14, tax_number = $15,
+  counter_preset = $16, order_types = $17::text[], order_name = $18,
+  payment_methods = $19::text[], cash_out_limit = $20, blind_close = $21,
+  idle_lock_minutes = $22,
   updated_at = now()
-WHERE id = $16
-RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq
+WHERE id = $23
+RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes
 `
 
 type UpdateOutletSettingsParams struct {
@@ -174,6 +198,13 @@ type UpdateOutletSettingsParams struct {
 	ReceiptHeader         string
 	ReceiptFooter         string
 	TaxNumber             string
+	CounterPreset         string
+	OrderTypes            []string
+	OrderName             string
+	PaymentMethods        []string
+	CashOutLimit          int64
+	BlindClose            bool
+	IdleLockMinutes       int32
 	ID                    uuid.UUID
 }
 
@@ -194,6 +225,13 @@ func (q *Queries) UpdateOutletSettings(ctx context.Context, arg UpdateOutletSett
 		arg.ReceiptHeader,
 		arg.ReceiptFooter,
 		arg.TaxNumber,
+		arg.CounterPreset,
+		arg.OrderTypes,
+		arg.OrderName,
+		arg.PaymentMethods,
+		arg.CashOutLimit,
+		arg.BlindClose,
+		arg.IdleLockMinutes,
 		arg.ID,
 	)
 	var i Outlet
@@ -220,6 +258,13 @@ func (q *Queries) UpdateOutletSettings(ctx context.Context, arg UpdateOutletSett
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ChangeSeq,
+		&i.CounterPreset,
+		&i.OrderTypes,
+		&i.OrderName,
+		&i.PaymentMethods,
+		&i.CashOutLimit,
+		&i.BlindClose,
+		&i.IdleLockMinutes,
 	)
 	return i, err
 }

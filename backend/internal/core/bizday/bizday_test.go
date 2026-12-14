@@ -1,6 +1,8 @@
 package bizday
 
 import (
+	"encoding/json"
+	"os"
 	"testing"
 	"time"
 )
@@ -92,6 +94,26 @@ func TestSwitchAtNeverRepeatsADate(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+func TestSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile("../../../../testdata/bizday_vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct{ Note, UTC, Zone, StartsAt, Want string }
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		loc, _ := time.LoadLocation(c.Zone)
+		at, _ := time.Parse(time.RFC3339, c.UTC)
+		clock, _ := time.Parse("15:04", c.StartsAt)
+		starts := time.Duration(clock.Hour())*time.Hour + time.Duration(clock.Minute())*time.Minute
+		if got := Date(at, loc, starts).Format(time.DateOnly); got != c.Want {
+			t.Errorf("%s: got %s want %s", c.Note, got, c.Want)
 		}
 	}
 }

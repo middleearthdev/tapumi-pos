@@ -226,6 +226,9 @@ func settingsInput(o apigen.OutletSettings) apigen.OutletSettingsInput {
 		CashRoundingUnit: o.CashRoundingUnit, CashRoundingMode: o.CashRoundingMode,
 		ManualDiscountLimitBp: o.ManualDiscountLimitBp,
 		ReceiptHeader:         o.ReceiptHeader, ReceiptFooter: o.ReceiptFooter, TaxNumber: o.TaxNumber,
+		CounterPreset: o.CounterPreset, OrderTypes: o.OrderTypes, OrderName: o.OrderName,
+		PaymentMethods: o.PaymentMethods, CashOutLimit: o.CashOutLimit, BlindClose: o.BlindClose,
+		IdleLockMinutes: o.IdleLockMinutes,
 	}
 }
 

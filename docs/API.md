@@ -11,12 +11,12 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 | `/v1/device/me` | Aplikasi kasir | token perangkat |
 | `/v1/device/staff/{id}/activate` | Aplikasi kasir | token perangkat + kode aktivasi 8 angka; menyetel PIN staf (online) |
 | `/v1/backoffice/*` | Web backoffice (owner) | cookie sesi |
-| `/v1/backoffice/outlets/{id}/catalog`, `…/categories*`, `…/items*` (+ `/availability`), `…/modifier-groups*` | owner | katalog, Varian, Tambahan, Tidak tersedia (P1); diskon & metode bayar menyusul |
+| `/v1/backoffice/outlets/{id}/catalog`, `…/categories*`, `…/items*` (+ `/availability`), `…/modifier-groups*` | owner | katalog, Varian, Tambahan, Tidak tersedia (P1); metode bayar diatur di pengaturan outlet (P2) |
 | `/v1/backoffice/outlets/{id}/devices*`, `…/device-pairings*` | owner | daftar & cabut perangkat, buat/pantau/batalkan kode pairing |
 | `/v1/backoffice/staff*` | owner | staf lintas outlet (penugasan outlet di body), `…/{id}/activation` membuat kode PIN |
 | `/v1/backoffice/reports/*` | owner | ringkasan, per item, per metode, per shift, export CSV |
 | `/v1/auth/*` | owner | Google (`/google/login`, `/google/callback`, di luar kontrak), `session`, `logout`, dev login; passkey menyusul |
-| `/v1/backoffice/outlets`, `/v1/backoffice/outlets/{id}` | owner | daftar outlet; baca & ganti pengaturan (pajak, service, hari bisnis, pembulatan, struk). Edisi tidak bisa diubah di sini. Validasi gagal → 400 `validation_failed`, `detail` berisi baris `field: pesan` |
+| `/v1/backoffice/outlets`, `/v1/backoffice/outlets/{id}` | owner | daftar outlet; baca & ganti pengaturan (pajak, service, hari bisnis, pembulatan, struk; sejak P2 juga preset Counter, tipe pesanan, nama pesanan, metode bayar, batas kas keluar, blind close, kunci otomatis). Edisi tidak bisa diubah di sini. Validasi gagal → 400 `validation_failed`, `detail` berisi baris `field: pesan` |
 
 - Aplikasi kasir hampir hanya memakai **push/pull**; tidak ada endpoint CRUD per transaksi untuk perangkat. Ini menjaga satu jalur penulisan yang idempoten.
 - Push membalas status per item (`accepted`, `duplicate`, `rejected` + `code`), HTTP 200 walau sebagian ditolak; 401/403 hanya untuk token/perangkat.

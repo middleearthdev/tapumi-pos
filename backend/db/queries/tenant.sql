@@ -22,6 +22,9 @@ UPDATE outlets SET
   cash_rounding_unit = @cash_rounding_unit, cash_rounding_mode = @cash_rounding_mode,
   manual_discount_limit_bp = @manual_discount_limit_bp,
   receipt_header = @receipt_header, receipt_footer = @receipt_footer, tax_number = @tax_number,
+  counter_preset = @counter_preset, order_types = @order_types::text[], order_name = @order_name,
+  payment_methods = @payment_methods::text[], cash_out_limit = @cash_out_limit, blind_close = @blind_close,
+  idle_lock_minutes = @idle_lock_minutes,
   updated_at = now()
 WHERE id = @id
 RETURNING *;

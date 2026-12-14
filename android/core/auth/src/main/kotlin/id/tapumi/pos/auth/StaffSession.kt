@@ -32,9 +32,9 @@ class StaffSession(
         lastActivityMillis = clock.nowMillis()
     }
 
-    /** Locks when idle too long; returns true when it locked. */
-    fun lockIfIdle(): Boolean {
-        if (current.value != null && clock.nowMillis() - lastActivityMillis >= idleMillis) {
+    /** Locks when idle too long (outlet setting, default 5 minutes); returns true when it locked. */
+    fun lockIfIdle(limitMillis: Long = idleMillis): Boolean {
+        if (current.value != null && clock.nowMillis() - lastActivityMillis >= limitMillis) {
             lock()
             return true
         }

@@ -12,4 +12,5 @@ android {
 
 dependencies {
     implementation(project(":feature:register"))
+    implementation(libs.lifecycle.runtime.compose)
 }

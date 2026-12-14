@@ -28,7 +28,16 @@ data class OutletSettingsEntity(
     @ColumnInfo(defaultValue = "0") val manualDiscountLimitBp: Int = 0,
     @ColumnInfo(defaultValue = "") val receiptHeader: String = "",
     @ColumnInfo(defaultValue = "") val receiptFooter: String = "",
-    @ColumnInfo(defaultValue = "") val taxNumber: String = ""
+    @ColumnInfo(defaultValue = "") val taxNumber: String = "",
+    @ColumnInfo(defaultValue = "kitchen") val counterPreset: String = "kitchen",
+    /** Comma-separated codes, e.g. "dine_in,take_away". */
+    @ColumnInfo(defaultValue = "dine_in,take_away") val orderTypes: String = "dine_in,take_away",
+    @ColumnInfo(defaultValue = "optional") val orderName: String = "optional",
+    @ColumnInfo(defaultValue = "cash,qris_static,card_debit,card_credit,transfer")
+    val paymentMethods: String = "cash,qris_static,card_debit,card_credit,transfer",
+    @ColumnInfo(defaultValue = "100000") val cashOutLimit: Long = 100_000,
+    @ColumnInfo(defaultValue = "1") val blindClose: Boolean = true,
+    @ColumnInfo(defaultValue = "5") val idleLockMinutes: Int = 5
 )
 
 @Dao

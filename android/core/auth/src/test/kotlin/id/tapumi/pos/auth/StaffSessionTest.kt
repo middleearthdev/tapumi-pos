@@ -20,4 +20,14 @@ class StaffSessionTest {
         assertTrue(session.lockIfIdle())
         assertNull(session.staff.value)
     }
+
+    @Test
+    fun outletLimitOverridesTheDefault() {
+        var now = 0L
+        val session = StaffSession({ now })
+        session.signIn(SignedInStaff("s1", "Budi", "cashier"))
+        now = 60_000
+        assertFalse(session.lockIfIdle(120_000))
+        assertTrue(session.lockIfIdle(60_000))
+    }
 }

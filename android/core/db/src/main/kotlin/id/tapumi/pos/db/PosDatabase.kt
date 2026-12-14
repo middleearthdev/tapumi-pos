@@ -17,7 +17,16 @@ import androidx.room.RoomDatabase
         StaffEntity::class,
         PinLockoutEntity::class,
         DeviceIdentityEntity::class,
-        SyncStateEntity::class
+        SyncStateEntity::class,
+        ShiftEntity::class,
+        OrderEntity::class,
+        OrderLineEntity::class,
+        OrderLineModifierEntity::class,
+        PaymentEntity::class,
+        CashMovementEntity::class,
+        OverrideEntity::class,
+        ReceiptCounterEntity::class,
+        OutboxEntity::class
     ],
     version = PosDatabase.VERSION,
     exportSchema = true
@@ -31,15 +40,18 @@ abstract class PosDatabase : RoomDatabase() {
 
     abstract fun device(): DeviceDao
 
+    abstract fun sales(): SalesDao
+
     companion object {
         const val FILE_NAME = "pos.db"
-        const val VERSION = 2
+        const val VERSION = 3
 
         // no fallbackToDestructiveMigration: unsynced sales must survive every upgrade (CLAUDE.md)
         fun open(context: Context): PosDatabase =
             Room
                 .databaseBuilder(context, PosDatabase::class.java, FILE_NAME)
                 .addMigrations(*Migrations.ALL)
+                .addCallback(SalesGuards.callback)
                 .build()
     }
 }

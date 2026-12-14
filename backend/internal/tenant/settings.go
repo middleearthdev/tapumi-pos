@@ -33,6 +33,34 @@ type Settings struct {
 	ReceiptHeader         string
 	ReceiptFooter         string
 	TaxNumber             string
+	CounterPreset         string
+	OrderTypes            []string
+	OrderName             string
+	PaymentMethods        []string
+	CashOutLimit          int64
+	BlindClose            bool
+	IdleLockMinutes       int
+}
+
+var (
+	orderTypes     = []string{"dine_in", "take_away"}
+	paymentMethods = []string{"cash", "qris_static", "card_debit", "card_credit", "transfer"}
+)
+
+// pick keeps known values in canonical order without duplicates; ok is false when something unknown was sent.
+func pick(in, known []string) ([]string, bool) {
+	seen := map[string]bool{}
+	for _, v := range in {
+		seen[v] = true
+	}
+	var out []string
+	for _, k := range known {
+		if seen[k] {
+			out = append(out, k)
+			delete(seen, k)
+		}
+	}
+	return out, len(seen) == 0
 }
 
 // ValidationError is the shared field error type.
@@ -89,6 +117,25 @@ func (s Settings) Normalize() (Settings, error) {
 	default:
 		c.Add("cashRoundingMode", "Pilih tanpa pembulatan, ke bawah, atau terdekat.")
 	}
+	if s.CounterPreset != "quick" && s.CounterPreset != "kitchen" {
+		c.Add("counterPreset", "Pilih Cepat atau Dengan dapur.")
+	}
+	var ok bool
+	if s.OrderTypes, ok = pick(s.OrderTypes, orderTypes); !ok || len(s.OrderTypes) == 0 {
+		c.Add("orderTypes", "Aktifkan minimal satu tipe pesanan.")
+	}
+	if s.OrderName != "off" && s.OrderName != "optional" && s.OrderName != "required" {
+		c.Add("orderName", "Pilih tidak dipakai, opsional, atau wajib.")
+	}
+	if s.PaymentMethods, ok = pick(s.PaymentMethods, paymentMethods); !ok || len(s.PaymentMethods) == 0 {
+		c.Add("paymentMethods", "Aktifkan minimal satu metode bayar.")
+	}
+	if s.CashOutLimit < 0 || s.CashOutLimit > 100_000_000 {
+		c.Add("cashOutLimit", "Batas kas keluar Rp0–Rp100.000.000.")
+	}
+	if s.IdleLockMinutes < 1 || s.IdleLockMinutes > 60 {
+		c.Add("idleLockMinutes", "Kunci otomatis 1–60 menit.")
+	}
 	return s, c.Err()
 }
 
@@ -123,6 +170,9 @@ func (s *Service) UpdateSettings(ctx context.Context, id uuid.UUID, in Settings)
 			CashRoundingUnit: int32(in.CashRoundingUnit), CashRoundingMode: in.CashRoundingMode, //nolint:gosec // bounded by Normalize
 			ManualDiscountLimitBp: int32(in.ManualDiscountLimitBp), //nolint:gosec // bounded by Normalize
 			ReceiptHeader:         in.ReceiptHeader, ReceiptFooter: in.ReceiptFooter, TaxNumber: in.TaxNumber,
+			CounterPreset: in.CounterPreset, OrderTypes: in.OrderTypes, OrderName: in.OrderName,
+			PaymentMethods: in.PaymentMethods, CashOutLimit: in.CashOutLimit, BlindClose: in.BlindClose,
+			IdleLockMinutes: int32(in.IdleLockMinutes), //nolint:gosec // bounded by Normalize
 		})
 		return err
 	})
