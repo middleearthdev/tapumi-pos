@@ -1,15 +1,18 @@
 package id.tapumi.pos
 
+import id.tapumi.pos.printer.KitchenItem
 import id.tapumi.pos.printer.KitchenTicketRenderer
 import id.tapumi.pos.printer.PrintJob
 import id.tapumi.pos.printer.ReceiptKind
 import id.tapumi.pos.printer.ReceiptRenderer
 import id.tapumi.pos.printer.ShiftSummaryRenderer
+import id.tapumi.pos.printer.TicketKind
 import id.tapumi.pos.printing.PrintDocs
 import id.tapumi.pos.printing.PrintKind
 import id.tapumi.pos.printing.PrinterSettingsStore
 import id.tapumi.pos.printing.Printers
 import id.tapumi.pos.register.RegisterPrinter
+import id.tapumi.pos.sales.Sales
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -25,7 +28,7 @@ class AppRegisterPrinter(
 
     override suspend fun afterPay(
         orderId: String,
-        kitchenTicket: Boolean,
+        kitchen: Sales.KitchenSend?,
         paidCash: Boolean
     ) {
         val s = store.current()
@@ -36,7 +39,7 @@ class AppRegisterPrinter(
         } else if (drawer && receipt != null) {
             printers.print(PrintKind.Drawer, receipt, PrintJob.drawerOnly(receipt.paper))
         }
-        if (kitchenTicket) kitchenTicket(orderId)
+        kitchen?.let { kitchen(it) }
     }
 
     override suspend fun receipt(
@@ -56,9 +59,16 @@ class AppRegisterPrinter(
         printers.print(PrintKind.Receipt, config, ReceiptRenderer.render(doc, config.paper, openDrawer))
     }
 
-    override suspend fun kitchenTicket(orderId: String) {
+    override suspend fun kitchen(send: Sales.KitchenSend) {
         val config = store.current().kitchenTarget ?: return
-        val doc = docs.kitchenTicket(orderId) ?: return
+        val kind =
+            when (send.kind) {
+                Sales.KitchenSend.Kind.New -> TicketKind.New
+                Sales.KitchenSend.Kind.Add -> TicketKind.Add
+                Sales.KitchenSend.Kind.Void -> TicketKind.Void
+            }
+        val items = send.lines.map { KitchenItem(it.qty, it.name, it.variant, it.modifiers, it.note) }
+        val doc = docs.kitchenTicket(send.orderId, kind, items) ?: return
         printers.print(PrintKind.Kitchen, config, KitchenTicketRenderer.render(doc, config.paper))
     }
 

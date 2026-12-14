@@ -59,7 +59,7 @@ data class ReceiptDoc(
     val voidReason: String = ""
 )
 
-enum class TicketKind { New, Void }
+enum class TicketKind { New, Add, Void }
 
 data class KitchenItem(
     val qty: Long,

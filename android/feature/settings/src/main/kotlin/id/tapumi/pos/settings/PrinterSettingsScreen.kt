@@ -60,7 +60,6 @@ private enum class Slot { Receipt, Kitchen }
 fun PrinterSettingsScreen(
     store: PrinterSettingsStore,
     printers: Printers,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val settings by store.settings.collectAsStateWithLifecycle()
@@ -80,10 +79,6 @@ fun PrinterSettingsScreen(
     }
 
     Column(modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.settings_back)) }
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
-        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.receipt_printer), style = MaterialTheme.typography.titleLarge)
@@ -290,8 +285,8 @@ private fun PrinterPicker(
             }
         },
         confirmButton = {
-            Button(enabled = config != null, onClick = { config?.let(onSave) }) { Text(stringResource(R.string.action_save)) }
+            Button(enabled = config != null, onClick = { config?.let(onSave) }) { Text(stringResource(R.string.settings_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } }
     )
 }

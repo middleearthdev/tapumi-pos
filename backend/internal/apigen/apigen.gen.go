@@ -1283,7 +1283,7 @@ type SyncPushItem struct {
 
 // SyncPushItemResult defines model for SyncPushItemResult.
 type SyncPushItemResult struct {
-	// Code Set when rejected, e.g. validation_failed; never retried automatically.
+	// Code Set when rejected (validation_failed, receipt_conflict, device_revoked for events after the device was removed); never retried automatically.
 	Code   *string            `json:"code,omitempty"`
 	Id     openapi_types.UUID `json:"id"`
 	Status PushStatus         `json:"status"`

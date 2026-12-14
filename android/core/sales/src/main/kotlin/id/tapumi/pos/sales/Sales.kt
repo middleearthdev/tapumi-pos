@@ -117,8 +117,26 @@ class Sales(
         NothingDue,
         MethodDisabled,
         ModifiersInvalid,
-        PartlyPaid
+        PartlyPaid,
+        SentToKitchen
     }
+
+    /** One kitchen ticket's content; a snapshot, so a removed line still prints on its BATAL ticket. */
+    data class KitchenSend(
+        val orderId: String,
+        val kind: Kind,
+        val lines: List<KitchenLine>
+    ) {
+        enum class Kind { New, Add, Void }
+    }
+
+    data class KitchenLine(
+        val qty: Long,
+        val name: String,
+        val variant: String,
+        val modifiers: List<String>,
+        val note: String
+    )
 
     private fun <T> ok(v: T) = Result.Ok(v)
 
@@ -401,6 +419,8 @@ class Sales(
             val order = dao.order(orderId) ?: return@withTransaction refused(Reason.OrderNotFound)
             if (order.status != OrderEntity.DRAFT && order.status != OrderEntity.OPEN) return@withTransaction refused(Reason.OrderFinal)
             val line = dao.lines(orderId).firstOrNull { it.id == lineId } ?: return@withTransaction refused(Reason.OrderNotFound)
+            // what the kitchen already has can only go through voidSentItem
+            if (qty < line.kitchenQty) return@withTransaction refused(Reason.SentToKitchen)
             if (qty == 0L) {
                 dao.deleteModifiersOf(lineId)
                 dao.deleteLine(lineId)
@@ -486,8 +506,13 @@ class Sales(
             dao.updateOrder(o.copy(orderType = orderType, customerName = customerName.trim().take(40)))
         }
 
-    /** Saves the cart as an Open bill: it gets its number now and stays editable until paid. */
-    suspend fun saveOpenBill(orderId: String): Result<OrderEntity> {
+    data class SavedBill(
+        val order: OrderEntity,
+        val kitchen: KitchenSend?
+    )
+
+    /** Saves the cart as an Open bill: it gets its number now and stays editable; new items go to the kitchen. */
+    suspend fun saveOpenBill(orderId: String): Result<SavedBill> {
         val settings = settings() ?: return refused(Reason.NotPaired)
         return db.withTransaction {
             val order = dao.order(orderId) ?: return@withTransaction refused(Reason.OrderNotFound)
@@ -497,8 +522,9 @@ class Sales(
             val numbered = numbered(order, settings)
             dao.updateOrder(numbered.copy(status = OrderEntity.OPEN, updatedAtMillis = clock.nowMillis()))
             val saved = reprice(orderId, settings)
+            val kitchen = sendToKitchen(orderId, settings)
             writeOrderOutbox(saved)
-            ok(saved)
+            ok(SavedBill(saved, kitchen))
         }
     }
 
@@ -508,7 +534,9 @@ class Sales(
         val order: OrderEntity,
         val payment: PaymentEntity,
         val settled: Boolean,
-        val remaining: Long
+        val remaining: Long,
+        /** Items the kitchen does not have yet, set when the order is settled. */
+        val kitchen: KitchenSend? = null
     )
 
     /** True when any tender of the order was cash, which is when the drawer opens. */
@@ -562,7 +590,10 @@ class Sales(
                     occurredAtMillis = now
                 )
             dao.insertPayment(payment)
+            var kitchen: KitchenSend? = null
             if (applied.settled) {
+                // lines are frozen once the order is paid, so the kitchen mark goes first
+                kitchen = sendToKitchen(orderId, settings)
                 order =
                     order.copy(
                         status = OrderEntity.PAID,
@@ -578,7 +609,7 @@ class Sales(
                 order = order.copy(status = OrderEntity.OPEN, updatedAtMillis = now)
                 dao.updateOrder(order)
             }
-            ok(PayOutcome(order, payment, applied.settled, (remaining - applied.payment.amount).coerceAtLeast(0)))
+            ok(PayOutcome(order, payment, applied.settled, (remaining - applied.payment.amount).coerceAtLeast(0), kitchen))
         }
     }
 
@@ -606,6 +637,7 @@ class Sales(
                 return@withTransaction ok(null)
             }
             if (reason.isBlank()) return@withTransaction refused(Reason.ReasonRequired)
+            if (approvedBy == null && dao.lines(orderId).any { it.kitchenQty > 0 }) return@withTransaction refused(Reason.NotManager)
             val now = clock.nowMillis()
             val voided =
                 order.copy(
@@ -622,6 +654,49 @@ class Sales(
             writeOrderOutbox(voided)
             ok(voided)
         }
+
+    /**
+     * Takes back items the kitchen already has: reason and manager approval, recorded as a void_item override,
+     * answered with the BATAL ticket (docs/ORDERS.md → Status order).
+     */
+    suspend fun voidSentItem(
+        lineId: String,
+        orderId: String,
+        qty: Long,
+        reason: String,
+        staffId: String,
+        approvedBy: String?
+    ): Result<KitchenSend> {
+        if (qty < 0) return refused(Reason.InvalidAmount)
+        if (reason.isBlank()) return refused(Reason.ReasonRequired)
+        if (approvedBy == null) return refused(Reason.NotManager)
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        return db.withTransaction {
+            val order = dao.order(orderId) ?: return@withTransaction refused(Reason.OrderNotFound)
+            if (order.status != OrderEntity.OPEN) return@withTransaction refused(Reason.OrderFinal)
+            val line = dao.lines(orderId).firstOrNull { it.id == lineId } ?: return@withTransaction refused(Reason.OrderNotFound)
+            if (qty >= line.kitchenQty) return@withTransaction refused(Reason.InvalidAmount)
+            val mods = dao.modifiers(orderId).groupBy { it.lineId }
+            val cancelled = kitchenLine(line, line.kitchenQty - qty, mods)
+            if (qty == 0L) {
+                dao.deleteModifiersOf(lineId)
+                dao.deleteLine(lineId)
+            } else {
+                dao.upsertLines(listOf(line.copy(qty = qty, kitchenQty = qty)))
+            }
+            recordOverride("void_item", lineId, staffId, approvedBy, reason)
+            writeOrderOutbox(reprice(orderId, settings))
+            ok(KitchenSend(orderId, KitchenSend.Kind.Void, listOf(cancelled)))
+        }
+    }
+
+    /** Everything the kitchen has of an order, as a BATAL ticket after the whole order is voided. */
+    suspend fun kitchenCancel(orderId: String): KitchenSend? {
+        val sent = dao.lines(orderId).filter { it.kitchenQty > 0 }
+        if (sent.isEmpty()) return null
+        val mods = dao.modifiers(orderId).groupBy { it.lineId }
+        return KitchenSend(orderId, KitchenSend.Kind.Void, sent.map { kitchenLine(it, it.kitchenQty, mods) })
+    }
 
     /** Kitchen preset order list: Diproses → Siap → Diambil. */
     suspend fun advancePrep(orderId: String) {
@@ -661,6 +736,27 @@ class Sales(
         if (d.kind == DiscountKind.Amount) d.value else null,
         base
     )
+
+    /** Marks unsent quantities as sent and returns them as one ticket; only the kitchen preset has a kitchen. */
+    private suspend fun sendToKitchen(
+        orderId: String,
+        settings: OutletSettingsEntity
+    ): KitchenSend? {
+        if (!policy(settings).usesQueue) return null
+        val lines = dao.lines(orderId)
+        val fresh = lines.filter { it.qty > it.kitchenQty }
+        if (fresh.isEmpty()) return null
+        val kind = if (lines.any { it.kitchenQty > 0 }) KitchenSend.Kind.Add else KitchenSend.Kind.New
+        val mods = dao.modifiers(orderId).groupBy { it.lineId }
+        dao.upsertLines(fresh.map { it.copy(kitchenQty = it.qty) })
+        return KitchenSend(orderId, kind, fresh.map { kitchenLine(it, it.qty - it.kitchenQty, mods) })
+    }
+
+    private fun kitchenLine(
+        line: OrderLineEntity,
+        qty: Long,
+        mods: Map<String, List<OrderLineModifierEntity>>
+    ) = KitchenLine(qty, line.itemName, line.variantName, mods[line.id].orEmpty().map { it.name }, line.note)
 
     private suspend fun recordOverride(
         action: String,

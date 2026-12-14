@@ -142,9 +142,13 @@ class SalesDayTest {
             // order 3: Open bill then voided with a reason
             val o3 = sales.addItem(null, "st1", kopi(), listOf(sugar)).ok()
             val bill = sales.saveOpenBill(o3.id).ok()
-            assertEquals("A1-261213-0003", bill.receiptNo)
+            assertEquals("A1-261213-0003", bill.order.receiptNo)
+            assertEquals(Sales.KitchenSend.Kind.New, bill.kitchen!!.kind)
             assertEquals(Sales.Reason.ReasonRequired, sales.void(o3.id, " ", "st1", null).reason())
-            assertEquals(OrderEntity.VOIDED, sales.void(o3.id, "Pelanggan batal", "st1", null).ok()!!.status)
+            // it is already at the kitchen, so voiding it needs a manager
+            assertEquals(Sales.Reason.NotManager, sales.void(o3.id, "Pelanggan batal", "st1", null).reason())
+            assertEquals(OrderEntity.VOIDED, sales.void(o3.id, "Pelanggan batal", "st1", "mgr1").ok()!!.status)
+            assertEquals(1L, sales.kitchenCancel(o3.id)!!.lines.single().qty)
 
             // a discount above the 10% limit needs a manager
             val o4 = sales.addItem(null, "st1", roti(), emptyList()).ok()

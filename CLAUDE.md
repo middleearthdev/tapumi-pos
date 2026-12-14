@@ -2,7 +2,7 @@
 
 Panduan kerja untuk Claude Code (dan developer) di repo **Tapumi POS**.
 
-> **Status (2026-12-14): P0–P2 selesai dan sudah di-merge ke `development`; P3 sinkron (push + rollup) sudah di-merge; P3 cetak dibangun** (branch `feat/p3-printing`), menunggu uji di printer fisik; berikutnya P4 Laporan & refund. Keputusan awal (2026-12-13): aplikasi kasir **Android tablet**, **offline-first**, backend **repo, service, server, dan database terpisah** dari Tapumi (integrasi menu & loyalti lewat API resmi, nanti; **fokus sekarang membangun POS**), pembayaran rilis pertama **tunai + QRIS statis/EDC dicatat manual** (tanpa payment gateway). Keputusan yang masih terbuka ada di `docs/ROADMAP.md` → Keputusan terbuka. Lihat `docs/ROADMAP.md`.
+> **Status (2026-12-14): P0–P2 selesai dan sudah di-merge ke `development`; P3 sinkron (push + rollup) sudah di-merge; P3 cetak dibangun** (branch `feat/p3-printing`) dan celah P3 ditutup (branch `feat/p3-gaps`: tiket TAMBAHAN/BATAL, push perangkat dicabut, Settings → Sync), menunggu uji di printer fisik; berikutnya P4 Laporan & refund. Keputusan awal (2026-12-13): aplikasi kasir **Android tablet**, **offline-first**, backend **repo, service, server, dan database terpisah** dari Tapumi (integrasi menu & loyalti lewat API resmi, nanti; **fokus sekarang membangun POS**), pembayaran rilis pertama **tunai + QRIS statis/EDC dicatat manual** (tanpa payment gateway). Keputusan yang masih terbuka ada di `docs/ROADMAP.md` → Keputusan terbuka. Lihat `docs/ROADMAP.md`.
 
 Baca dokumen ini dulu, lalu dokumen di `docs/` yang relevan dengan tugas:
 

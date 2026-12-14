@@ -165,6 +165,31 @@ class RendererTest {
     }
 
     @Test
+    fun addOnAndCancelTicketsSayWhatTheyAre() {
+        fun first(kind: TicketKind) =
+            KitchenTicketRenderer
+                .render(
+                    KitchenTicketDoc(
+                        kind,
+                        "A1-261201-007",
+                        7,
+                        "dine_in",
+                        "",
+                        at,
+                        jakarta,
+                        listOf(KitchenItem(2, "Kopi", "", emptyList(), ""))
+                    ),
+                    Paper.Mm58
+                ).preview()
+                .lines()
+                .first()
+                .trim()
+        assertEquals("TAMBAHAN", first(TicketKind.Add))
+        assertEquals("BATAL", first(TicketKind.Void))
+        assertEquals("#7", first(TicketKind.New))
+    }
+
+    @Test
     fun cleansTextToAscii() {
         assertEquals("Cafe creme - Rp12.000", Layout.clean("Café crème – Rp12.000"))
         assertEquals("Kopi", Layout.clean("Kopi ☕"))
