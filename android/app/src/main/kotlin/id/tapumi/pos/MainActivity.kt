@@ -39,6 +39,7 @@ import id.tapumi.pos.register.SyncBadge
 import id.tapumi.pos.register.counter.CounterRegisterScreen
 import id.tapumi.pos.staff.StaffLoginScreen
 import id.tapumi.pos.sync.DevicePairing
+import id.tapumi.pos.sync.OutboxPusher
 import id.tapumi.pos.sync.SyncState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -72,12 +73,13 @@ class MainActivity : ComponentActivity() {
     }
 
     init {
-        // foreground pull: on open, every minute while visible, and as soon as the internet returns
+        // foreground sync: on open, every minute while visible, and as soon as the internet returns
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 val app = application as PosApplication
                 app.connectivity.online.collectLatest { online ->
                     while (online) {
+                        app.outboxPusher.push()
                         app.masterDataSync.pull()
                         delay(FOREGROUND_PULL_MILLIS)
                     }
@@ -120,6 +122,10 @@ private fun Register(
     staff: SignedInStaff
 ) {
     val sync by app.masterDataSync.status.collectAsStateWithLifecycle()
+    val push by app.outboxPusher.status.collectAsStateWithLifecycle()
+    val pending by app.outboxPusher.pending.collectAsStateWithLifecycle(initialValue = 0)
+    val failed by app.outboxPusher.failed.collectAsStateWithLifecycle(initialValue = 0)
+    val skew by app.outboxPusher.clockSkewMillis.collectAsStateWithLifecycle(initialValue = null)
     val verifier = remember { StaffManagerVerifier(app.database.staff(), app.staffLogin) }
     val online by app.connectivity.online.collectAsStateWithLifecycle()
     LaunchedEffect(outlet.idleLockMinutes) {
@@ -135,11 +141,14 @@ private fun Register(
             staffName = staff.name,
             sync =
             when {
-                !online || sync == SyncState.Offline -> SyncBadge.Offline
-                sync == SyncState.Running -> SyncBadge.Syncing
-                sync == SyncState.Failed -> SyncBadge.Failed
+                OutboxPusher.skewed(skew) -> SyncBadge.ClockWrong
+                failed > 0 -> SyncBadge.Rejected
+                !online || sync == SyncState.Offline || push == SyncState.Offline -> SyncBadge.Offline
+                sync == SyncState.Running || push == SyncState.Running -> SyncBadge.Syncing
+                sync == SyncState.Failed || push == SyncState.Failed -> SyncBadge.Failed
                 else -> SyncBadge.Synced
             },
+            unsent = pending,
             onLock = app.staffSession::lock
         )
         // only the outlet's edition renders; other editions never load (docs/ANDROID.md)

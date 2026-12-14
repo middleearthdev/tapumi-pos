@@ -17,26 +17,38 @@ type Querier interface {
 	CountOutlets(ctx context.Context, ids []uuid.UUID) (int64, error)
 	CreateOwnerSession(ctx context.Context, arg CreateOwnerSessionParams) error
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
+	DeleteDailyItemSales(ctx context.Context, arg DeleteDailyItemSalesParams) error
+	DeleteDailyPaymentTotals(ctx context.Context, arg DeleteDailyPaymentTotalsParams) error
 	DeleteItem(ctx context.Context, arg DeleteItemParams) (int64, error)
 	DeleteItemGroups(ctx context.Context, itemID uuid.UUID) error
 	DeleteModifierGroup(ctx context.Context, arg DeleteModifierGroupParams) (int64, error)
 	DeleteModifiersExcept(ctx context.Context, arg DeleteModifiersExceptParams) error
+	DeleteOrderLines(ctx context.Context, orderID uuid.UUID) error
 	DeleteStaffOutlets(ctx context.Context, staffID uuid.UUID) error
 	DeleteVariantsExcept(ctx context.Context, arg DeleteVariantsExceptParams) error
+	GetDailySales(ctx context.Context, arg GetDailySalesParams) (DailySale, error)
 	GetDeviceByTokenHash(ctx context.Context, tokenHash []byte) (Device, error)
 	GetItem(ctx context.Context, arg GetItemParams) (Item, error)
 	GetModifierGroup(ctx context.Context, arg GetModifierGroupParams) (ModifierGroup, error)
+	GetOrderForPush(ctx context.Context, id uuid.UUID) (GetOrderForPushRow, error)
 	GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error)
 	GetOutletDevice(ctx context.Context, arg GetOutletDeviceParams) (Device, error)
 	GetOutletIfChanged(ctx context.Context, arg GetOutletIfChangedParams) ([]Outlet, error)
 	GetOwnerSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetOwnerSessionByTokenHashRow, error)
+	GetShiftForPush(ctx context.Context, id uuid.UUID) (GetShiftForPushRow, error)
 	GetStaff(ctx context.Context, id uuid.UUID) (GetStaffRow, error)
 	GetStaffForActivation(ctx context.Context, arg GetStaffForActivationParams) (GetStaffForActivationRow, error)
+	InsertCashMovement(ctx context.Context, arg InsertCashMovementParams) (int64, error)
 	InsertCategory(ctx context.Context, arg InsertCategoryParams) (Category, error)
 	InsertDevice(ctx context.Context, arg InsertDeviceParams) (Device, error)
 	InsertItem(ctx context.Context, arg InsertItemParams) (Item, error)
 	InsertItemGroup(ctx context.Context, arg InsertItemGroupParams) error
 	InsertModifierGroup(ctx context.Context, arg InsertModifierGroupParams) (ModifierGroup, error)
+	InsertOpenOrder(ctx context.Context, arg InsertOpenOrderParams) error
+	InsertOrderLine(ctx context.Context, arg InsertOrderLineParams) error
+	InsertOverride(ctx context.Context, arg InsertOverrideParams) (int64, error)
+	InsertPayment(ctx context.Context, arg InsertPaymentParams) error
+	InsertShift(ctx context.Context, arg InsertShiftParams) error
 	InsertStaff(ctx context.Context, arg InsertStaffParams) error
 	InsertStaffOutlet(ctx context.Context, arg InsertStaffOutletParams) error
 	ItemsUsingGroup(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
@@ -57,7 +69,11 @@ type Querier interface {
 	PullStaff(ctx context.Context, arg PullStaffParams) ([]PullStaffRow, error)
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (int64, error)
 	RevokeOwnerSession(ctx context.Context, arg RevokeOwnerSessionParams) error
+	RollupDailyItemSales(ctx context.Context, arg RollupDailyItemSalesParams) error
+	RollupDailyPaymentTotals(ctx context.Context, arg RollupDailyPaymentTotalsParams) error
+	RollupDailySales(ctx context.Context, arg RollupDailySalesParams) error
 	SetItemAvailable(ctx context.Context, arg SetItemAvailableParams) (Item, error)
+	SetOrderStatus(ctx context.Context, arg SetOrderStatusParams) error
 	SetStaffActivation(ctx context.Context, arg SetStaffActivationParams) error
 	SetStaffPin(ctx context.Context, arg SetStaffPinParams) error
 	TouchDevice(ctx context.Context, arg TouchDeviceParams) error
@@ -69,6 +85,8 @@ type Querier interface {
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, error)
 	UpdateModifierGroup(ctx context.Context, arg UpdateModifierGroupParams) (ModifierGroup, error)
+	UpdateOpenOrder(ctx context.Context, arg UpdateOpenOrderParams) error
+	UpdateOpenShift(ctx context.Context, arg UpdateOpenShiftParams) error
 	UpdateOutletSettings(ctx context.Context, arg UpdateOutletSettingsParams) (Outlet, error)
 	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error
 	UpsertDevice(ctx context.Context, arg UpsertDeviceParams) error

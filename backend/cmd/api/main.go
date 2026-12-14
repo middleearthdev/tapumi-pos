@@ -16,6 +16,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/clock"
 	"github.com/middleearthdev/tapumi-pos/internal/core/config"
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
+	"github.com/middleearthdev/tapumi-pos/internal/core/jobs"
 	"github.com/middleearthdev/tapumi-pos/internal/core/logging"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
@@ -58,6 +59,10 @@ func run() error {
 	authSvc := &auth.Service{Pool: pool, Clock: clock.Real{}, Log: log}
 	devices := device.NewService(pool, clock.Real{})
 	staffSvc := staff.NewService(pool, clock.Real{})
+	inserter, err := jobs.NewInserter(pool, log)
+	if err != nil {
+		return err
+	}
 	secure := !cfg.IsDev()
 	handler := httpapi.Router(httpapi.Deps{
 		Log:        log,
@@ -72,6 +77,7 @@ func run() error {
 		Catalog:    catalog.NewService(pool),
 		Staff:      staffSvc,
 		Sync:       &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices},
+		Pusher:     &possync.Pusher{Pool: pool, Jobs: inserter, Clock: clock.Real{}, Log: log},
 		Limiter:    ratelimit.New(rdb),
 		TrustProxy: cfg.TrustProxy,
 		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{

@@ -85,6 +85,7 @@ func newServer(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 		Catalog:   catalog.NewService(pool),
 		Staff:     staffSvc,
 		Sync:      &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices, Limit: pullLimit},
+		Pusher:    &possync.Pusher{Pool: pool, Jobs: newInserter(t, pool, log), Clock: clock.Real{}, Log: log},
 		Limiter:   ratelimit.New(rdb),
 		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{
 			BackofficeURL: "http://localhost:3100", DevLogin: true,

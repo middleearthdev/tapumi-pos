@@ -12,12 +12,18 @@ import id.tapumi.pos.staff.StaffLogin
 import id.tapumi.pos.sync.Connectivity
 import id.tapumi.pos.sync.DevicePairing
 import id.tapumi.pos.sync.MasterDataSync
+import id.tapumi.pos.sync.OutboxPusher
 import id.tapumi.pos.sync.PosApi
 import id.tapumi.pos.sync.SyncHost
 import id.tapumi.pos.sync.SyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 /** Manual DI root (docs/ANDROID.md → Stack): singletons live here and are passed down explicitly. */
 class PosApplication :
@@ -28,6 +34,7 @@ class PosApplication :
     private val tokens by lazy { DeviceTokenStore(this) }
     private val api by lazy { PosApi(BuildConfig.API_BASE_URL, tokens::read, BuildConfig.VERSION_NAME) }
     override val masterDataSync by lazy { MasterDataSync(database, api, clock) }
+    override val outboxPusher by lazy { OutboxPusher(database, api, clock) }
     val pairing by lazy { DevicePairing(database, api, tokens, clock) }
     val staffLogin by lazy { StaffLogin(database.staff(), PinHasher(Argon2KtRaw()), clock, api, masterDataSync) }
     val staffSession by lazy { StaffSession(clock) }
@@ -37,8 +44,21 @@ class PosApplication :
     // outlives screens, so a pull started from a screen is not cancelled when that screen leaves
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
         SyncScheduler.schedule(this)
+        // every new outbox row (paid order, closed shift, cash movement) asks for a push as soon as there is a network
+        appScope.launch {
+            outboxPusher.pending
+                .distinctUntilChanged()
+                .filter { it > 0 }
+                .debounce(PUSH_DEBOUNCE_MILLIS)
+                .collect { SyncScheduler.syncNow(this@PosApplication) }
+        }
+    }
+
+    private companion object {
+        const val PUSH_DEBOUNCE_MILLIS = 2_000L
     }
 }

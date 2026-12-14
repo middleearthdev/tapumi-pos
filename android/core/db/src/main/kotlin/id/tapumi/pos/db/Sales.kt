@@ -341,3 +341,58 @@ interface SalesDao {
     @Query("SELECT COUNT(*) FROM sync_outbox")
     suspend fun outboxCount(): Int
 }
+
+/** Outbox reads and acks for the push; rows with lastError were rejected by the server and wait for support. */
+@Dao
+interface OutboxDao {
+    @Query("SELECT * FROM sync_outbox WHERE lastError = '' ORDER BY createdAtMillis, id LIMIT :limit")
+    suspend fun pending(limit: Int): List<OutboxEntity>
+
+    @Query("SELECT COUNT(*) FROM sync_outbox WHERE lastError = ''")
+    fun observePendingCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM sync_outbox WHERE lastError != ''")
+    fun observeFailedCount(): Flow<Int>
+
+    @Query("DELETE FROM sync_outbox WHERE id IN (:ids)")
+    suspend fun delete(ids: List<String>)
+
+    @Query("UPDATE sync_outbox SET lastError = :code, attempts = attempts + 1 WHERE id = :id")
+    suspend fun markRejected(
+        id: String,
+        code: String
+    )
+
+    @Query("UPDATE sync_outbox SET attempts = attempts + 1 WHERE id IN (:ids)")
+    suspend fun countAttempt(ids: List<String>)
+
+    @Query("SELECT COUNT(*) FROM sync_outbox WHERE entityId = :entityId AND lastError = ''")
+    suspend fun pendingFor(entityId: String): Int
+
+    @Query("SELECT COUNT(*) FROM sync_outbox WHERE entityId = :entityId AND lastError != ''")
+    suspend fun failedFor(entityId: String): Int
+
+    @Query("UPDATE orders SET syncState = :state WHERE id = :id")
+    suspend fun setOrderState(
+        id: String,
+        state: String
+    )
+
+    @Query("UPDATE shifts SET syncState = :state WHERE id = :id")
+    suspend fun setShiftState(
+        id: String,
+        state: String
+    )
+
+    @Query("UPDATE cash_movements SET syncState = :state WHERE id = :id")
+    suspend fun setCashMovementState(
+        id: String,
+        state: String
+    )
+
+    @Query("UPDATE overrides SET syncState = :state WHERE id = :id")
+    suspend fun setOverrideState(
+        id: String,
+        state: String
+    )
+}

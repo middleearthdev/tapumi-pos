@@ -17,7 +17,7 @@
 - Database lokal dienkripsi? **Keputusan terbuka** (SQLCipher menambah ukuran & kerumitan; data tidak berisi PII pelanggan). Default: tidak, tetapi dikecualikan dari backup Android.
 - Migrasi Room bernomor dan dites (`MigrationTestHelper`). Dilarang `fallbackToDestructiveMigration`.
 - Room v3 (P2) menambah `shifts`, `orders`, `order_lines`, `order_line_modifiers`, `payments`, `cash_movements`, `overrides`, `receipt_counters`, `sync_outbox`. Aturan append-only dijaga **trigger SQLite** (`SalesGuards`), bukan hanya kode: order `paid`/`voided` tidak bisa diubah kecuali `prepStatus`, baris order final dan pembayaran tidak bisa diubah/dihapus, shift tertutup tidak bisa diubah, satu shift terbuka per perangkat.
-- Payload outbox P2 = agregat utuh (`order` dengan baris, Tambahan, pembayaran; `shift`; `cash_movement`; `override`), ditulis setiap order keluar dari draft dan setiap perubahan setelahnya. Push ke server dibuat di P3; sampai saat itu outbox hanya menumpuk dan tidak pernah dihapus.
+- Payload outbox P2 = agregat utuh (`order` dengan baris, Tambahan, pembayaran; `shift`; `cash_movement`; `override`), ditulis setiap order keluar dari draft dan setiap perubahan setelahnya. Sejak P3 baris outbox dihapus begitu server membalas `accepted`/`duplicate`; baris `rejected` tetap ada dengan `lastError` = kode penolakan dan tidak dikirim ulang.
 - Data `synced` lebih tua dari 30 hari boleh dipangkas dari perangkat; data `pending` **tidak pernah** dihapus otomatis.
 
 ## Push (transaksi)
@@ -27,6 +27,8 @@
 - Server memproses per item dalam transaksi DB sendiri, `INSERT ... ON CONFLICT (id) DO NOTHING` / upsert hanya untuk `open`, lalu membalas status per item: `accepted`, `duplicate`, `rejected{code}`.
 - `rejected` (mis. validasi gagal, perangkat dicabut) tidak diulang otomatis: ditandai `failed`, tampil di Settings → Sync dan dilaporkan ke backoffice. Transaksi yang ditolak **tetap ada di perangkat** dan tetap dihitung di ringkasan shift lokal.
 - Server memvalidasi ulang perhitungan total dengan `core/money` yang sama. Beda hasil → diterima apa adanya (uang sudah berpindah) tetapi ditandai `price_mismatch` untuk diperiksa. **Jangan pernah menolak penjualan yang sudah terjadi.**
+- **Dibangun (P3):** payload item = payload outbox apa adanya (skema `PushOrder`, `PushShift`, `PushCashMovement`, `PushOverride`; waktu perangkat dalam epoch millis, `OutboxContractTest` menjaga keduanya tetap cocok). Server (`internal/sync/push.go`) menyimpan tiap item dalam transaksi sendiri: order selalu ditulis sebagai `open` dulu, lalu baris dan pembayaran, lalu status akhirnya; trigger Postgres menolak perubahan order `paid`/`voided`, baris & pembayarannya, dan shift tertutup. Order/shift final yang dikirim lagi → `duplicate`. Kode tolak: `validation_failed` (outlet/perangkat lain, ID dipakai perangkat lain, nilai di luar batas), `receipt_conflict` (nomor struk sudah dipakai order lain di outlet). Flag di kolom `flags`: `price_mismatch`, `clock_skew` (waktu perangkat > 5 menit di depan server), `business_date_mismatch` (tanggal bisnis order di luar rentang buka–tutupnya, atau tanggal shift beda dari hitungan server; server memakai hasilnya sendiri). Order final memasukkan job River `report.rollup_day` di transaksi yang sama.
+- **Dibangun (P3), perangkat:** `OutboxPusher` mengirim outbox urut `createdAtMillis` per 100, dijaga mutex; `SyncWorker` menjalankan push lalu pull. Order `paid`/`voided` dan shift mendapat `syncState` `synced`/`failed` setelah balasan. Baris yang tidak bisa dibaca sebagai kontrak ditandai `payload_invalid` tanpa dikirim.
 
 ## Pull (master data)
 
@@ -40,7 +42,7 @@
 
 ## Pemicu sinkron
 
-- WorkManager periodik (15 menit, constraint jaringan) + segera setelah order `paid`, tutup shift, dan saat jaringan kembali.
+- WorkManager periodik (15 menit, constraint jaringan) + segera setelah order `paid`, tutup shift, dan saat jaringan kembali. **Dibangun (P3):** aplikasi mengamati jumlah outbox `pending`; setiap kenaikan meminta `SyncScheduler.syncNow` (debounce 2 detik, menunggu jaringan). Di layar, loop 60 detik menjalankan push lalu pull.
 - Pull juga saat aplikasi dibuka dan sebelum Open shift (bila online). **Dibangun (P1):** saat aplikasi di layar: pull langsung, lalu tiap 60 detik selama online, dan segera saat internet kembali. Di latar belakang: WorkManager periodik 15 menit. Pull dijaga mutex sehingga tidak pernah berjalan dua sekaligus.
 - Indikator di header register: Online / Offline / n transaksi belum terkirim. Tidak memblokir kasir.
 
@@ -53,7 +55,7 @@
 ## Jam perangkat
 
 - `occurred_at` dari perangkat dipakai untuk laporan; server menyimpan `received_at` sendiri.
-- Saat online, perangkat membandingkan jam dengan header `Date` server; selisih > 5 menit → peringatan ke kasir dan flag `clock_skew` di event.
+- Saat online, perangkat membandingkan jam dengan header `Date` server; selisih > 5 menit → peringatan ke kasir dan flag `clock_skew` di event. **Dibangun (P3):** pembanding = `serverTime` di balasan push, disimpan di `sync_state.clock_skew_millis`; header register menampilkan "Jam tablet tidak sesuai". Flag `clock_skew` dipasang server sendiri dari waktu event vs `received_at`.
 - `business_date` dihitung di perangkat dari `occurred_at` + zona waktu outlet + `business_day_starts_at`, lalu **dihitung ulang di server**; bila berbeda, server memakai hasilnya sendiri dan mencatat flag.
 
 ## Konflik
@@ -64,7 +66,7 @@
 | Open bill di dua perangkat | Tidak didukung di MVP: open bill milik perangkat pembuatnya |
 | "Tidak tersedia" diubah di perangkat & backoffice | Last-write-wins dengan timestamp server saat diterima; perangkat mengirim perubahan lewat outbox |
 | Item dihapus di backoffice saat ada di keranjang offline | Transaksi tetap memakai snapshot; tidak ditolak |
-| Perangkat dicabut saat offline | Push berikutnya ditolak `device_revoked` untuk event setelah `revoked_at`; event sebelum itu diterima. Data tetap di perangkat, owner bisa memulihkannya lewat **export** dari Settings → Sync (file terenkripsi untuk support) |
+| Perangkat dicabut saat offline | Push berikutnya ditolak `device_revoked` untuk event setelah `revoked_at`; event sebelum itu diterima. **Belum dibangun (P3):** token yang dicabut saat ini ditolak 403 untuk seluruh push, jadi event sebelum `revoked_at` juga tertahan di perangkat. Data tetap di perangkat, owner bisa memulihkannya lewat **export** dari Settings → Sync (file terenkripsi untuk support) |
 
 ## Online-only
 
@@ -72,7 +74,7 @@ Hal yang memang butuh server: pairing perangkat, aktivasi PIN staf (sekali per k
 
 ## Test wajib
 
-- Push yang sama dua kali → satu order di server.
+- Push yang sama dua kali → satu order di server. **P3:** `TestPushIsIdempotentAndFinalRowsStay` (Go, testcontainers) dan `OutboxPusherTest` (emulator: hari jualan, balasan hilang lalu diulang, item ditolak, selisih jam).
 - Matikan jaringan di tengah batch → sebagian diterima, sisa diulang, hasil akhir tanpa duplikat.
 - Crash aplikasi setelah bayar sebelum push → order dan outbox masih ada saat dibuka ulang.
 - `business_date` offline di batas 04:00 dengan zona `Asia/Jayapura`.

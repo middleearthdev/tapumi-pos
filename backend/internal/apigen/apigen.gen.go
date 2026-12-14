@@ -245,6 +245,111 @@ func (e PinStatus) Valid() bool {
 	}
 }
 
+// Defines values for PushCashMovementKind.
+const (
+	In     PushCashMovementKind = "in"
+	NoSale PushCashMovementKind = "no_sale"
+	Out    PushCashMovementKind = "out"
+)
+
+// Valid indicates whether the value is a known member of the PushCashMovementKind enum.
+func (e PushCashMovementKind) Valid() bool {
+	switch e {
+	case In:
+		return true
+	case NoSale:
+		return true
+	case Out:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PushDiscountKind.
+const (
+	Amount  PushDiscountKind = "amount"
+	Percent PushDiscountKind = "percent"
+)
+
+// Valid indicates whether the value is a known member of the PushDiscountKind enum.
+func (e PushDiscountKind) Valid() bool {
+	switch e {
+	case Amount:
+		return true
+	case Percent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PushEntity.
+const (
+	CashMovement PushEntity = "cash_movement"
+	Order        PushEntity = "order"
+	Override     PushEntity = "override"
+	Shift        PushEntity = "shift"
+)
+
+// Valid indicates whether the value is a known member of the PushEntity enum.
+func (e PushEntity) Valid() bool {
+	switch e {
+	case CashMovement:
+		return true
+	case Order:
+		return true
+	case Override:
+		return true
+	case Shift:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PushOrderStatus.
+const (
+	Open   PushOrderStatus = "open"
+	Paid   PushOrderStatus = "paid"
+	Voided PushOrderStatus = "voided"
+)
+
+// Valid indicates whether the value is a known member of the PushOrderStatus enum.
+func (e PushOrderStatus) Valid() bool {
+	switch e {
+	case Open:
+		return true
+	case Paid:
+		return true
+	case Voided:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PushStatus.
+const (
+	Accepted  PushStatus = "accepted"
+	Duplicate PushStatus = "duplicate"
+	Rejected  PushStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the PushStatus enum.
+func (e PushStatus) Valid() bool {
+	switch e {
+	case Accepted:
+		return true
+	case Duplicate:
+		return true
+	case Rejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StaffRole.
 const (
 	Cashier StaffRole = "cashier"
@@ -635,6 +740,9 @@ type DevicePairingStatusStatus string
 // Edition Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
 type Edition string
 
+// EpochMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+type EpochMillis = int64
+
 // Health defines model for Health.
 type Health struct {
 	Status  HealthStatus `json:"status"`
@@ -923,6 +1031,176 @@ type PullStaff struct {
 	Role    StaffRole `json:"role"`
 }
 
+// PushCashMovement defines model for PushCashMovement.
+type PushCashMovement struct {
+	// Amount Whole rupiah, never a float.
+	Amount            Rupiah               `json:"amount"`
+	ApprovedByStaffId *openapi_types.UUID  `json:"approvedByStaffId,omitempty"`
+	Id                openapi_types.UUID   `json:"id"`
+	Kind              PushCashMovementKind `json:"kind"`
+
+	// OccurredAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	OccurredAtMillis EpochMillis        `json:"occurredAtMillis"`
+	Reason           string             `json:"reason"`
+	ShiftId          openapi_types.UUID `json:"shiftId"`
+	StaffId          openapi_types.UUID `json:"staffId"`
+}
+
+// PushCashMovementKind defines model for PushCashMovementKind.
+type PushCashMovementKind string
+
+// PushDiscountKind defines model for PushDiscountKind.
+type PushDiscountKind string
+
+// PushEntity defines model for PushEntity.
+type PushEntity string
+
+// PushModifier defines model for PushModifier.
+type PushModifier struct {
+	GroupId    openapi_types.UUID `json:"groupId"`
+	GroupName  string             `json:"groupName"`
+	ModifierId openapi_types.UUID `json:"modifierId"`
+	Name       string             `json:"name"`
+
+	// Price Whole rupiah, never a float.
+	Price Rupiah `json:"price"`
+}
+
+// PushOrder The whole order as the device last saved it; open is replaced by later snapshots, paid and voided are final.
+type PushOrder struct {
+	BusinessDate openapi_types.Date `json:"businessDate"`
+
+	// ClosedAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	ClosedAtMillis *EpochMillis `json:"closedAtMillis,omitempty"`
+
+	// CreatedAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	CreatedAtMillis         EpochMillis         `json:"createdAtMillis"`
+	CustomerName            string              `json:"customerName"`
+	DeviceId                openapi_types.UUID  `json:"deviceId"`
+	DiscountTotal           int64               `json:"discountTotal"`
+	Gross                   int64               `json:"gross"`
+	Id                      openapi_types.UUID  `json:"id"`
+	Lines                   []PushOrderLine     `json:"lines"`
+	OrderDiscountApprovedBy *openapi_types.UUID `json:"orderDiscountApprovedBy,omitempty"`
+	OrderDiscountKind       *PushDiscountKind   `json:"orderDiscountKind,omitempty"`
+	OrderDiscountValue      int64               `json:"orderDiscountValue"`
+	OrderType               OrderType           `json:"orderType"`
+	OutletId                openapi_types.UUID  `json:"outletId"`
+	Payments                []PushPayment       `json:"payments"`
+	QueueNo                 *int                `json:"queueNo,omitempty"`
+	ReceiptNo               string              `json:"receiptNo"`
+
+	// RoundingAmount Cash rounding of the last tender, negative when rounded down.
+	RoundingAmount  int64               `json:"roundingAmount"`
+	Service         int64               `json:"service"`
+	ServiceRateBp   int                 `json:"serviceRateBp"`
+	ServiceTaxable  bool                `json:"serviceTaxable"`
+	ShiftId         openapi_types.UUID  `json:"shiftId"`
+	StaffId         openapi_types.UUID  `json:"staffId"`
+	Status          PushOrderStatus     `json:"status"`
+	Subtotal        int64               `json:"subtotal"`
+	Tax             int64               `json:"tax"`
+	TaxInclusive    bool                `json:"taxInclusive"`
+	TaxLabel        string              `json:"taxLabel"`
+	TaxRateBp       int                 `json:"taxRateBp"`
+	Total           int64               `json:"total"`
+	VoidApprovedBy  *openapi_types.UUID `json:"voidApprovedBy,omitempty"`
+	VoidReason      string              `json:"voidReason"`
+	VoidedByStaffId *openapi_types.UUID `json:"voidedByStaffId,omitempty"`
+}
+
+// PushOrderLine defines model for PushOrderLine.
+type PushOrderLine struct {
+	CategoryName       string              `json:"categoryName"`
+	DiscountApprovedBy *openapi_types.UUID `json:"discountApprovedBy,omitempty"`
+	DiscountKind       *PushDiscountKind   `json:"discountKind,omitempty"`
+	DiscountValue      int64               `json:"discountValue"`
+	Gross              int64               `json:"gross"`
+	Id                 openapi_types.UUID  `json:"id"`
+	ItemId             openapi_types.UUID  `json:"itemId"`
+	ItemName           string              `json:"itemName"`
+	LineDiscount       int64               `json:"lineDiscount"`
+	Modifiers          []PushModifier      `json:"modifiers"`
+	Net                int64               `json:"net"`
+	Note               string              `json:"note"`
+	OrderDiscount      int64               `json:"orderDiscount"`
+	Position           int                 `json:"position"`
+	Qty                int64               `json:"qty"`
+	ServiceApplies     bool                `json:"serviceApplies"`
+	Taxable            bool                `json:"taxable"`
+
+	// UnitPrice Whole rupiah, never a float.
+	UnitPrice   Rupiah             `json:"unitPrice"`
+	VariantId   openapi_types.UUID `json:"variantId"`
+	VariantName string             `json:"variantName"`
+}
+
+// PushOrderStatus defines model for PushOrderStatus.
+type PushOrderStatus string
+
+// PushOverride A manager or owner PIN approval (docs/AUTH.md).
+type PushOverride struct {
+	Action            string             `json:"action"`
+	ApprovedByStaffId openapi_types.UUID `json:"approvedByStaffId"`
+	EntityId          openapi_types.UUID `json:"entityId"`
+	Id                openapi_types.UUID `json:"id"`
+
+	// OccurredAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	OccurredAtMillis   EpochMillis        `json:"occurredAtMillis"`
+	Reason             string             `json:"reason"`
+	RequestedByStaffId openapi_types.UUID `json:"requestedByStaffId"`
+}
+
+// PushPayment defines model for PushPayment.
+type PushPayment struct {
+	// Amount Whole rupiah, never a float.
+	Amount Rupiah `json:"amount"`
+
+	// Change Whole rupiah, never a float.
+	Change Rupiah             `json:"change"`
+	Id     openapi_types.UUID `json:"id"`
+	Method PaymentMethodCode  `json:"method"`
+
+	// OccurredAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	OccurredAtMillis EpochMillis        `json:"occurredAtMillis"`
+	Reference        string             `json:"reference"`
+	ShiftId          openapi_types.UUID `json:"shiftId"`
+	StaffId          openapi_types.UUID `json:"staffId"`
+
+	// Tendered Whole rupiah, never a float.
+	Tendered Rupiah `json:"tendered"`
+}
+
+// PushShift Sent when opened and again when closed; a closed shift is final.
+type PushShift struct {
+	BusinessDate openapi_types.Date `json:"businessDate"`
+	CloseNote    string             `json:"closeNote"`
+
+	// ClosedAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	ClosedAtMillis  *EpochMillis        `json:"closedAtMillis,omitempty"`
+	ClosedByStaffId *openapi_types.UUID `json:"closedByStaffId,omitempty"`
+
+	// CountedCash Whole rupiah, never a float.
+	CountedCash *Rupiah            `json:"countedCash,omitempty"`
+	DeviceId    openapi_types.UUID `json:"deviceId"`
+
+	// Difference countedCash minus expectedCash; negative is a shortage.
+	Difference   *int64             `json:"difference,omitempty"`
+	ExpectedCash *int64             `json:"expectedCash,omitempty"`
+	Id           openapi_types.UUID `json:"id"`
+
+	// OpenedAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	OpenedAtMillis  EpochMillis        `json:"openedAtMillis"`
+	OpenedByStaffId openapi_types.UUID `json:"openedByStaffId"`
+
+	// OpeningCash Whole rupiah, never a float.
+	OpeningCash Rupiah             `json:"openingCash"`
+	OutletId    openapi_types.UUID `json:"outletId"`
+}
+
+// PushStatus defines model for PushStatus.
+type PushStatus string
+
 // Rupiah Whole rupiah, never a float.
 type Rupiah = int64
 
@@ -983,6 +1261,45 @@ type SyncPull struct {
 	NextCursor     int64               `json:"nextCursor"`
 	Outlet         *OutletSettings     `json:"outlet,omitempty"`
 	Staff          []PullStaff         `json:"staff"`
+}
+
+// SyncPushItem One outbox row; exactly the field named by entity is set.
+type SyncPushItem struct {
+	CashMovement *PushCashMovement `json:"cashMovement,omitempty"`
+	Entity       PushEntity        `json:"entity"`
+
+	// Id Outbox row id, echoed in the result.
+	Id openapi_types.UUID `json:"id"`
+
+	// Order The whole order as the device last saved it; open is replaced by later snapshots, paid and voided are final.
+	Order *PushOrder `json:"order,omitempty"`
+
+	// Override A manager or owner PIN approval (docs/AUTH.md).
+	Override *PushOverride `json:"override,omitempty"`
+
+	// Shift Sent when opened and again when closed; a closed shift is final.
+	Shift *PushShift `json:"shift,omitempty"`
+}
+
+// SyncPushItemResult defines model for SyncPushItemResult.
+type SyncPushItemResult struct {
+	// Code Set when rejected, e.g. validation_failed; never retried automatically.
+	Code   *string            `json:"code,omitempty"`
+	Id     openapi_types.UUID `json:"id"`
+	Status PushStatus         `json:"status"`
+}
+
+// SyncPushRequest defines model for SyncPushRequest.
+type SyncPushRequest struct {
+	Items []SyncPushItem `json:"items"`
+}
+
+// SyncPushResult defines model for SyncPushResult.
+type SyncPushResult struct {
+	Results []SyncPushItemResult `json:"results"`
+
+	// ServerTime Server clock, for the device's clock-skew warning.
+	ServerTime time.Time `json:"serverTime"`
 }
 
 // Variant defines model for Variant.
@@ -1216,6 +1533,9 @@ type ClaimDevicePairingJSONRequestBody = DevicePairingClaim
 // ActivateStaffPinJSONRequestBody defines body for ActivateStaffPin for application/json ContentType.
 type ActivateStaffPinJSONRequestBody = StaffPinActivation
 
+// PushChangesJSONRequestBody defines body for PushChanges for application/json ContentType.
+type PushChangesJSONRequestBody = SyncPushRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// LogoutOwner End the owner session and clear the cookie
@@ -1305,6 +1625,9 @@ type ServerInterface interface {
 	// PullChanges Master data changed after a cursor
 	// (GET /v1/device/sync/pull)
 	PullChanges(w http.ResponseWriter, r *http.Request, params PullChangesParams)
+	// PushChanges Send outbox events made on the device
+	// (POST /v1/device/sync/push)
+	PushChanges(w http.ResponseWriter, r *http.Request)
 	// GetHealth Liveness and dependency check
 	// (GET /v1/health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -1485,6 +1808,12 @@ func (_ Unimplemented) ActivateStaffPin(w http.ResponseWriter, r *http.Request, 
 // PullChanges Master data changed after a cursor
 // (GET /v1/device/sync/pull)
 func (_ Unimplemented) PullChanges(w http.ResponseWriter, r *http.Request, params PullChangesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PushChanges Send outbox events made on the device
+// (POST /v1/device/sync/push)
+func (_ Unimplemented) PushChanges(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2780,6 +3109,20 @@ func (siw *ServerInterfaceWrapper) PullChanges(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// PushChanges operation middleware
+func (siw *ServerInterfaceWrapper) PushChanges(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PushChanges(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
 
@@ -2993,6 +3336,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/device/sync/pull", wrapper.PullChanges)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/device/sync/push", wrapper.PushChanges)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/device/staff/{staffId}/activate", wrapper.ActivateStaffPin)
@@ -4931,6 +5277,72 @@ func (response PullChanges403ApplicationProblemPlusJSONResponse) VisitPullChange
 	return err
 }
 
+type PushChangesRequestObject struct {
+	Body *PushChangesJSONRequestBody
+}
+
+type PushChangesResponseObject interface {
+	VisitPushChangesResponse(w http.ResponseWriter) error
+}
+
+type PushChanges200JSONResponse SyncPushResult
+
+func (response PushChanges200JSONResponse) VisitPushChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PushChanges400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PushChanges400ApplicationProblemPlusJSONResponse) VisitPushChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PushChanges401ApplicationProblemPlusJSONResponse Problem
+
+func (response PushChanges401ApplicationProblemPlusJSONResponse) VisitPushChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PushChanges403ApplicationProblemPlusJSONResponse Problem
+
+func (response PushChanges403ApplicationProblemPlusJSONResponse) VisitPushChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHealthRequestObject struct {
 }
 
@@ -5057,6 +5469,9 @@ type StrictServerInterface interface {
 	// PullChanges Master data changed after a cursor
 	// (GET /v1/device/sync/pull)
 	PullChanges(ctx context.Context, request PullChangesRequestObject) (PullChangesResponseObject, error)
+	// PushChanges Send outbox events made on the device
+	// (POST /v1/device/sync/push)
+	PushChanges(ctx context.Context, request PushChangesRequestObject) (PushChangesResponseObject, error)
 	// GetHealth Liveness and dependency check
 	// (GET /v1/health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
@@ -5955,6 +6370,37 @@ func (sh *strictHandler) PullChanges(w http.ResponseWriter, r *http.Request, par
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PullChangesResponseObject); ok {
 		if err := validResponse.VisitPullChangesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PushChanges operation middleware
+func (sh *strictHandler) PushChanges(w http.ResponseWriter, r *http.Request) {
+	var request PushChangesRequestObject
+
+	var body PushChangesJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PushChanges(ctx, request.(PushChangesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PushChanges")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PushChangesResponseObject); ok {
+		if err := validResponse.VisitPushChangesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

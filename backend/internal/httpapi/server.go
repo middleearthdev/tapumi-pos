@@ -43,6 +43,7 @@ type Deps struct {
 	DeviceSvc *device.Service
 	Pairer    *device.Pairer
 	Sync      *possync.Service
+	Pusher    *possync.Pusher
 	Limiter   *ratelimit.Limiter
 	// TrustProxy reads the client IP from the last X-Forwarded-For hop (Caddy in front).
 	TrustProxy bool

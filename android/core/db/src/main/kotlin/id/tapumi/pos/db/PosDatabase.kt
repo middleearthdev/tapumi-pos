@@ -42,6 +42,8 @@ abstract class PosDatabase : RoomDatabase() {
 
     abstract fun sales(): SalesDao
 
+    abstract fun outbox(): OutboxDao
+
     companion object {
         const val FILE_NAME = "pos.db"
         const val VERSION = 3

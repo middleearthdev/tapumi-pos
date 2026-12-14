@@ -62,6 +62,21 @@ func (ns NullRiverJobState) Value() (driver.Value, error) {
 	return string(ns.RiverJobState), nil
 }
 
+type CashMovement struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+	OutletID   uuid.UUID
+	DeviceID   uuid.UUID
+	ShiftID    uuid.UUID
+	Kind       string
+	Amount     int64
+	Reason     string
+	StaffID    uuid.UUID
+	ApprovedBy uuid.NullUUID
+	OccurredAt time.Time
+	ReceivedAt time.Time
+}
+
 type Category struct {
 	ID         uuid.UUID
 	MerchantID uuid.UUID
@@ -72,6 +87,44 @@ type Category struct {
 	DeletedAt  *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type DailyItemSale struct {
+	MerchantID   uuid.UUID
+	OutletID     uuid.UUID
+	BusinessDate pgtype.Date
+	ItemID       uuid.UUID
+	VariantID    uuid.UUID
+	ItemName     string
+	VariantName  string
+	Quantity     int64
+	Gross        int64
+	Net          int64
+}
+
+type DailyPaymentTotal struct {
+	MerchantID   uuid.UUID
+	OutletID     uuid.UUID
+	BusinessDate pgtype.Date
+	MethodCode   string
+	Payments     int32
+	Amount       int64
+}
+
+type DailySale struct {
+	MerchantID   uuid.UUID
+	OutletID     uuid.UUID
+	BusinessDate pgtype.Date
+	Orders       int32
+	Voids        int32
+	Gross        int64
+	Discounts    int64
+	Subtotal     int64
+	Service      int64
+	Tax          int64
+	Total        int64
+	Rounding     int64
+	UpdatedAt    time.Time
 }
 
 type Device struct {
@@ -147,6 +200,69 @@ type ModifierGroup struct {
 	UpdatedAt  time.Time
 }
 
+type Order struct {
+	ID                      uuid.UUID
+	MerchantID              uuid.UUID
+	OutletID                uuid.UUID
+	DeviceID                uuid.UUID
+	ShiftID                 uuid.UUID
+	StaffID                 uuid.UUID
+	Status                  string
+	OrderType               string
+	CustomerName            string
+	ReceiptNo               string
+	QueueNo                 *int32
+	BusinessDate            pgtype.Date
+	OpenedAt                time.Time
+	ClosedAt                *time.Time
+	OrderDiscountKind       *string
+	OrderDiscountValue      int64
+	OrderDiscountApprovedBy uuid.NullUUID
+	TaxRateBp               int32
+	TaxLabel                string
+	TaxInclusive            bool
+	ServiceRateBp           int32
+	ServiceTaxable          bool
+	Gross                   int64
+	DiscountTotal           int64
+	Subtotal                int64
+	Service                 int64
+	Tax                     int64
+	Total                   int64
+	RoundingAmount          int64
+	VoidReason              string
+	VoidedBy                uuid.NullUUID
+	VoidApprovedBy          uuid.NullUUID
+	Flags                   []string
+	ReceivedAt              time.Time
+	UpdatedAt               time.Time
+}
+
+type OrderLine struct {
+	ID                 uuid.UUID
+	MerchantID         uuid.UUID
+	OrderID            uuid.UUID
+	Position           int32
+	ItemID             uuid.UUID
+	VariantID          uuid.UUID
+	ItemName           string
+	VariantName        string
+	CategoryName       string
+	UnitPrice          int64
+	Quantity           int64
+	Note               string
+	Taxable            bool
+	ServiceApplies     bool
+	DiscountKind       *string
+	DiscountValue      int64
+	DiscountApprovedBy uuid.NullUUID
+	Gross              int64
+	LineDiscount       int64
+	OrderDiscount      int64
+	LineNet            int64
+	Modifiers          json.RawMessage
+}
+
 type Outlet struct {
 	ID                    uuid.UUID
 	MerchantID            uuid.UUID
@@ -179,6 +295,20 @@ type Outlet struct {
 	IdleLockMinutes       int32
 }
 
+type Override struct {
+	ID              uuid.UUID
+	MerchantID      uuid.UUID
+	OutletID        uuid.UUID
+	DeviceID        uuid.UUID
+	Action          string
+	EntityID        uuid.UUID
+	RequestedBy     uuid.UUID
+	ApproverStaffID uuid.UUID
+	Reason          string
+	OccurredAt      time.Time
+	ReceivedAt      time.Time
+}
+
 type OwnerSession struct {
 	ID         uuid.UUID
 	TokenHash  []byte
@@ -189,6 +319,20 @@ type OwnerSession struct {
 	RevokedAt  *time.Time
 	LastSeenAt *time.Time
 	CreatedAt  time.Time
+}
+
+type Payment struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+	OrderID    uuid.UUID
+	ShiftID    uuid.UUID
+	MethodCode string
+	Amount     int64
+	Tendered   int64
+	Change     int64
+	Reference  string
+	StaffID    uuid.UUID
+	OccurredAt time.Time
 }
 
 type RiverJob struct {
@@ -232,6 +376,26 @@ type RiverQueue struct {
 	Metadata  json.RawMessage
 	PausedAt  *time.Time
 	UpdatedAt time.Time
+}
+
+type Shift struct {
+	ID           uuid.UUID
+	MerchantID   uuid.UUID
+	OutletID     uuid.UUID
+	DeviceID     uuid.UUID
+	OpenedBy     uuid.UUID
+	OpenedAt     time.Time
+	OpeningCash  int64
+	BusinessDate pgtype.Date
+	ClosedBy     uuid.NullUUID
+	ClosedAt     *time.Time
+	CountedCash  *int64
+	ExpectedCash *int64
+	Difference   *int64
+	CloseNote    string
+	Flags        []string
+	ReceivedAt   time.Time
+	UpdatedAt    time.Time
 }
 
 type Staff struct {

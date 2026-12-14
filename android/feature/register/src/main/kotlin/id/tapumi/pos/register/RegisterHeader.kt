@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import id.tapumi.pos.designsystem.PosColors
 
 /** Sync status as the header shows it; the cashier keeps selling whatever it says. */
-enum class SyncBadge { Synced, Syncing, Offline, Failed }
+enum class SyncBadge { Synced, Syncing, Offline, Failed, Rejected, ClockWrong }
 
 @Composable
 fun RegisterHeader(
@@ -27,6 +27,7 @@ fun RegisterHeader(
     deviceCode: String,
     staffName: String,
     sync: SyncBadge,
+    unsent: Int,
     onLock: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -49,8 +50,19 @@ fun RegisterHeader(
                 SyncBadge.Syncing -> stringResource(R.string.sync_syncing) to Color.White.copy(alpha = 0.8f)
                 SyncBadge.Offline -> stringResource(R.string.sync_offline) to PosColors.highlight
                 SyncBadge.Failed -> stringResource(R.string.sync_failed) to PosColors.highlight
+                SyncBadge.Rejected -> stringResource(R.string.sync_rejected) to PosColors.highlight
+                SyncBadge.ClockWrong -> stringResource(R.string.sync_clock_wrong) to PosColors.highlight
             }
-        Text(label, color = color, style = MaterialTheme.typography.bodyMedium)
+        Column(horizontalAlignment = Alignment.End) {
+            Text(label, color = color, style = MaterialTheme.typography.bodyMedium)
+            if (unsent > 0) {
+                Text(
+                    stringResource(R.string.sync_unsent, unsent),
+                    color = Color.White.copy(alpha = 0.75f),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
         Text(staffName, color = Color.White, style = MaterialTheme.typography.titleSmall)
         OutlinedButton(onClick = onLock) { Text(stringResource(R.string.header_lock), color = Color.White) }
     }

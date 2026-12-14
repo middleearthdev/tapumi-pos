@@ -781,6 +781,35 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /v1/device/sync/push:
+    post:
+      operationId: pushChanges
+      tags: [device]
+      summary: Send outbox events made on the device
+      description: >-
+        Idempotent by entity id: a repeated item answers duplicate. Each item is stored in its own transaction and
+        answered on its own; HTTP 200 even when some are rejected (docs/OFFLINE_SYNC.md → Push).
+      security:
+        - deviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPushRequest"
+      responses:
+        "200":
+          description: One result per item, in request order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
   /v1/device/staff/{staffId}/activate:
     parameters:
       - name: staffId
@@ -1338,3 +1367,239 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PullStaff"
+    EpochMillis:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+    PushDiscountKind:
+      type: string
+      enum: [percent, amount]
+    PushModifier:
+      type: object
+      required: [groupId, modifierId, groupName, name, price]
+      properties:
+        groupId: {type: string, format: uuid}
+        modifierId: {type: string, format: uuid}
+        groupName: {type: string}
+        name: {type: string}
+        price:
+          $ref: "#/components/schemas/Rupiah"
+    PushOrderLine:
+      type: object
+      required: [id, position, itemId, variantId, itemName, variantName, categoryName, unitPrice, qty, note, taxable,
+        serviceApplies, discountValue, gross, lineDiscount, orderDiscount, net, modifiers]
+      properties:
+        id: {type: string, format: uuid}
+        position: {type: integer}
+        itemId: {type: string, format: uuid}
+        variantId: {type: string, format: uuid}
+        itemName: {type: string}
+        variantName: {type: string}
+        categoryName: {type: string}
+        unitPrice:
+          $ref: "#/components/schemas/Rupiah"
+        qty: {type: integer, format: int64, minimum: 1}
+        note: {type: string}
+        taxable: {type: boolean}
+        serviceApplies: {type: boolean}
+        discountKind:
+          $ref: "#/components/schemas/PushDiscountKind"
+        discountValue: {type: integer, format: int64, minimum: 0}
+        discountApprovedBy: {type: string, format: uuid}
+        gross: {type: integer, format: int64}
+        lineDiscount: {type: integer, format: int64}
+        orderDiscount: {type: integer, format: int64}
+        net: {type: integer, format: int64}
+        modifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PushModifier"
+    PushPayment:
+      type: object
+      required: [id, shiftId, method, amount, tendered, change, reference, staffId, occurredAtMillis]
+      properties:
+        id: {type: string, format: uuid}
+        shiftId: {type: string, format: uuid}
+        method:
+          $ref: "#/components/schemas/PaymentMethodCode"
+        amount:
+          $ref: "#/components/schemas/Rupiah"
+        tendered:
+          $ref: "#/components/schemas/Rupiah"
+        change:
+          $ref: "#/components/schemas/Rupiah"
+        reference: {type: string, maxLength: 40}
+        staffId: {type: string, format: uuid}
+        occurredAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+    PushOrderStatus:
+      type: string
+      enum: [open, paid, voided]
+    PushOrder:
+      type: object
+      description: The whole order as the device last saved it; open is replaced by later snapshots, paid and voided are final.
+      required: [id, shiftId, outletId, deviceId, staffId, status, orderType, customerName, receiptNo, businessDate,
+        createdAtMillis, orderDiscountValue, taxRateBp, taxLabel, taxInclusive, serviceRateBp, serviceTaxable, gross,
+        discountTotal, subtotal, service, tax, total, roundingAmount, voidReason, lines, payments]
+      properties:
+        id: {type: string, format: uuid}
+        shiftId: {type: string, format: uuid}
+        outletId: {type: string, format: uuid}
+        deviceId: {type: string, format: uuid}
+        staffId: {type: string, format: uuid}
+        status:
+          $ref: "#/components/schemas/PushOrderStatus"
+        orderType:
+          $ref: "#/components/schemas/OrderType"
+        customerName: {type: string, maxLength: 40}
+        receiptNo: {type: string, maxLength: 20}
+        queueNo: {type: integer}
+        businessDate: {type: string, format: date}
+        createdAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+        closedAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+        orderDiscountKind:
+          $ref: "#/components/schemas/PushDiscountKind"
+        orderDiscountValue: {type: integer, format: int64, minimum: 0}
+        orderDiscountApprovedBy: {type: string, format: uuid}
+        taxRateBp: {type: integer, minimum: 0}
+        taxLabel: {type: string}
+        taxInclusive: {type: boolean}
+        serviceRateBp: {type: integer, minimum: 0}
+        serviceTaxable: {type: boolean}
+        gross: {type: integer, format: int64}
+        discountTotal: {type: integer, format: int64}
+        subtotal: {type: integer, format: int64}
+        service: {type: integer, format: int64}
+        tax: {type: integer, format: int64}
+        total: {type: integer, format: int64}
+        roundingAmount:
+          type: integer
+          format: int64
+          description: Cash rounding of the last tender, negative when rounded down.
+        voidReason: {type: string}
+        voidedByStaffId: {type: string, format: uuid}
+        voidApprovedBy: {type: string, format: uuid}
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/PushOrderLine"
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/PushPayment"
+    PushShift:
+      type: object
+      description: Sent when opened and again when closed; a closed shift is final.
+      required: [id, outletId, deviceId, openedByStaffId, openedAtMillis, openingCash, businessDate, closeNote]
+      properties:
+        id: {type: string, format: uuid}
+        outletId: {type: string, format: uuid}
+        deviceId: {type: string, format: uuid}
+        openedByStaffId: {type: string, format: uuid}
+        openedAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+        openingCash:
+          $ref: "#/components/schemas/Rupiah"
+        businessDate: {type: string, format: date}
+        closedByStaffId: {type: string, format: uuid}
+        closedAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+        countedCash:
+          $ref: "#/components/schemas/Rupiah"
+        expectedCash: {type: integer, format: int64}
+        difference:
+          type: integer
+          format: int64
+          description: countedCash minus expectedCash; negative is a shortage.
+        closeNote: {type: string}
+    PushCashMovementKind:
+      type: string
+      enum: [in, out, no_sale]
+    PushCashMovement:
+      type: object
+      required: [id, shiftId, kind, amount, reason, staffId, occurredAtMillis]
+      properties:
+        id: {type: string, format: uuid}
+        shiftId: {type: string, format: uuid}
+        kind:
+          $ref: "#/components/schemas/PushCashMovementKind"
+        amount:
+          $ref: "#/components/schemas/Rupiah"
+        reason: {type: string}
+        staffId: {type: string, format: uuid}
+        approvedByStaffId: {type: string, format: uuid}
+        occurredAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+    PushOverride:
+      type: object
+      description: A manager or owner PIN approval (docs/AUTH.md).
+      required: [id, action, entityId, requestedByStaffId, approvedByStaffId, reason, occurredAtMillis]
+      properties:
+        id: {type: string, format: uuid}
+        action: {type: string, maxLength: 40}
+        entityId: {type: string, format: uuid}
+        requestedByStaffId: {type: string, format: uuid}
+        approvedByStaffId: {type: string, format: uuid}
+        reason: {type: string}
+        occurredAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+    PushEntity:
+      type: string
+      enum: [order, shift, cash_movement, override]
+    SyncPushItem:
+      type: object
+      description: One outbox row; exactly the field named by entity is set.
+      required: [id, entity]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Outbox row id, echoed in the result.
+        entity:
+          $ref: "#/components/schemas/PushEntity"
+        order:
+          $ref: "#/components/schemas/PushOrder"
+        shift:
+          $ref: "#/components/schemas/PushShift"
+        cashMovement:
+          $ref: "#/components/schemas/PushCashMovement"
+        override:
+          $ref: "#/components/schemas/PushOverride"
+    SyncPushRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/SyncPushItem"
+    PushStatus:
+      type: string
+      enum: [accepted, duplicate, rejected]
+    SyncPushItemResult:
+      type: object
+      required: [id, status]
+      properties:
+        id: {type: string, format: uuid}
+        status:
+          $ref: "#/components/schemas/PushStatus"
+        code:
+          type: string
+          description: Set when rejected, e.g. validation_failed; never retried automatically.
+    SyncPushResult:
+      type: object
+      required: [results, serverTime]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncPushItemResult"
+        serverTime:
+          type: string
+          format: date-time
+          description: Server clock, for the device's clock-skew warning.
