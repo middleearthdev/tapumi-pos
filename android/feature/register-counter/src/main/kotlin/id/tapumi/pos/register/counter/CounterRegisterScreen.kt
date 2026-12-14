@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -26,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.tapumi.pos.db.CatalogDao
+import id.tapumi.pos.db.OrderEntity
 import id.tapumi.pos.db.OrderLineEntity
 import id.tapumi.pos.db.OutletSettingsEntity
 import id.tapumi.pos.designsystem.PosColors
@@ -44,6 +47,7 @@ import id.tapumi.pos.register.OpenShiftScreen
 import id.tapumi.pos.register.PaymentDialog
 import id.tapumi.pos.register.R as SharedR
 import id.tapumi.pos.register.RegisterLayout
+import id.tapumi.pos.register.RegisterPrinter
 import id.tapumi.pos.register.ShiftPanel
 import id.tapumi.pos.register.VoidDialog
 import id.tapumi.pos.register.reasonText
@@ -55,7 +59,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-private enum class Tab { Register, Bills, Orders, Shift }
+private enum class Tab { Register, Bills, Orders, Receipts, Shift }
 
 private sealed interface DiscountTarget {
     data object Order : DiscountTarget
@@ -72,6 +76,7 @@ private class PendingApproval(
 )
 
 private data class Done(
+    val orderId: String,
     val receiptNo: String,
     val queueNo: Int?,
     val change: Long
@@ -86,6 +91,7 @@ fun CounterRegisterScreen(
     staffId: String,
     staffName: String,
     verifier: ManagerVerifier,
+    printer: RegisterPrinter,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -125,6 +131,7 @@ fun CounterRegisterScreen(
             add(Tab.Register)
             add(Tab.Bills)
             if (policy.usesQueue) add(Tab.Orders)
+            add(Tab.Receipts)
             add(Tab.Shift)
         }
         TabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0)) {
@@ -138,6 +145,7 @@ fun CounterRegisterScreen(
                             Tab.Register -> stringResource(R.string.tab_register)
                             Tab.Bills -> stringResource(R.string.tab_bills, bills.size)
                             Tab.Orders -> stringResource(R.string.tab_orders, queue.size)
+                            Tab.Receipts -> stringResource(R.string.tab_receipts)
                             Tab.Shift -> stringResource(R.string.tab_shift)
                         }
                     )
@@ -151,11 +159,12 @@ fun CounterRegisterScreen(
                 modifier = Modifier.fillMaxWidth().background(PosColors.success).padding(12.dp)
             )
         }
+        PrintFailureBanner(printer)
         Box(Modifier.weight(1f)) {
             when (tab) {
                 Tab.Register ->
                     Sell(
-                        sales, catalog, settings, policy, staffId, verifier, orderId,
+                        sales, catalog, settings, policy, staffId, verifier, printer, orderId,
                         onOrder = { orderId = it },
                         onMessage = { message = it }
                     )
@@ -165,6 +174,11 @@ fun CounterRegisterScreen(
                         tab = Tab.Register
                     })
                 Tab.Orders -> OrdersPanel(queue, onAdvance = { id -> scope.launch { sales.advancePrep(id) } })
+                Tab.Receipts -> {
+                    val closed by remember(current.id) { sales.observeClosedOrders(current.id) }
+                        .collectAsStateWithLifecycle(initialValue = emptyList())
+                    ReceiptsPanel(closed, onPrint = { id -> scope.launch { printer.receipt(id, copy = true) } })
+                }
                 Tab.Shift -> {
                     var refresh by remember { mutableStateOf(0) }
                     val live by produceState<ShiftSummary?>(null, current.id, bills.size, refresh) {
@@ -172,6 +186,7 @@ fun CounterRegisterScreen(
                     }
                     var approval by remember { mutableStateOf<PendingApproval?>(null) }
                     val cashOutLabel = stringResource(SharedR.string.approval_cash_out)
+                    val noSaleLabel = stringResource(SharedR.string.approval_no_sale)
                     val closedText = stringResource(R.string.shift_closed, "%s")
                     live?.let { s ->
                         ShiftPanel(
@@ -185,6 +200,7 @@ fun CounterRegisterScreen(
                                             is Sales.Result.Ok -> {
                                                 error = null
                                                 refresh++
+                                                printer.openDrawer(noSale = false)
                                             }
                                             is Sales.Result.Refused ->
                                                 if (r.reason == Sales.Reason.NotManager) {
@@ -197,10 +213,25 @@ fun CounterRegisterScreen(
                                 }
                                 run(null)
                             },
+                            onNoSale = { reason ->
+                                approval =
+                                    PendingApproval(noSaleLabel) { approver ->
+                                        scope.launch {
+                                            when (val r = sales.noSale(reason, staffId, approver)) {
+                                                is Sales.Result.Ok -> {
+                                                    error = null
+                                                    printer.openDrawer(noSale = true)
+                                                }
+                                                is Sales.Result.Refused -> error = r.reason
+                                            }
+                                        }
+                                    }
+                            },
                             onClose = { counted, note ->
                                 scope.launch {
                                     when (val r = sales.closeShift(staffId, counted, note)) {
                                         is Sales.Result.Ok -> {
+                                            printer.shiftClosed(r.value.shift.id)
                                             error = null
                                             orderId = null
                                             tab = Tab.Register
@@ -232,6 +263,7 @@ private fun Sell(
     policy: id.tapumi.pos.order.RegisterPolicy,
     staffId: String,
     verifier: ManagerVerifier,
+    printer: RegisterPrinter,
     orderId: String?,
     onOrder: (String?) -> Unit,
     onMessage: (String) -> Unit
@@ -325,8 +357,11 @@ private fun Sell(
                     onDiscount = { discount = DiscountTarget.Order },
                     onSaveBill = {
                         val id = orderId ?: return@CartPanel
+                        val firstSave = order?.status == OrderEntity.DRAFT
                         scope.launch {
                             handle(sales.saveOpenBill(id)) {
+                                // the kitchen starts on an Open bill when it is first saved; later saves do not reprint it
+                                if (firstSave && policy.usesQueue) scope.launch { printer.kitchenTicket(id) }
                                 onMessage(savedText.format(it.customerName.ifBlank { it.receiptNo.orEmpty() }))
                                 onOrder(null)
                             }
@@ -439,18 +474,22 @@ private fun Sell(
                 roundingMode = settings.cashRoundingMode,
                 error = payError?.let { reasonText(it) },
                 onPay = { method, amount, ref ->
+                    val wasDraft = o.status == OrderEntity.DRAFT
                     scope.launch {
                         when (val r = sales.pay(o.id, method, amount, ref, staffId)) {
                             is Sales.Result.Ok ->
                                 if (r.value.settled) {
                                     paying = false
                                     onOrder(null)
+                                    val paidId = r.value.order.id
+                                    val cash = sales.paidInCash(paidId)
+                                    scope.launch { printer.afterPay(paidId, kitchenTicket = wasDraft && policy.usesQueue, paidCash = cash) }
                                     val change = r.value.payment.changeAmount
                                     val receipt = r.value.order.receiptNo.orEmpty()
                                     if (policy.returnsAfterPay) {
                                         onMessage(bannerText.format(receipt, formatRupiah(change)))
                                     } else {
-                                        done = Done(receipt, r.value.order.queueNo, change)
+                                        done = Done(paidId, receipt, r.value.order.queueNo, change)
                                     }
                                 } else {
                                     payError = null
@@ -469,7 +508,15 @@ private fun Sell(
             p.retry(it.id)
         }, onDismiss = { approval = null })
     }
-    done?.let { d -> DoneDialog(d.receiptNo, d.queueNo.takeIf { policy.usesQueue }, d.change, onNew = { done = null }) }
+    done?.let { d ->
+        DoneDialog(
+            d.receiptNo,
+            d.queueNo.takeIf { policy.usesQueue },
+            d.change,
+            onPrint = if (printer.autoPrint) null else ({ scope.launch { printer.receipt(d.orderId, copy = false) } }),
+            onNew = { done = null }
+        )
+    }
 }
 
 @Composable
@@ -477,6 +524,7 @@ private fun DoneDialog(
     receiptNo: String,
     queueNo: Int?,
     change: Long,
+    onPrint: (() -> Unit)?,
     onNew: () -> Unit
 ) {
     androidx.compose.material3.AlertDialog(
@@ -495,7 +543,12 @@ private fun DoneDialog(
                 Text(stringResource(R.string.done_receipt, receiptNo), style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { androidx.compose.material3.Button(onClick = onNew) { Text(stringResource(R.string.done_new)) } }
+        confirmButton = { androidx.compose.material3.Button(onClick = onNew) { Text(stringResource(R.string.done_new)) } },
+        dismissButton = {
+            onPrint?.let {
+                androidx.compose.material3.OutlinedButton(onClick = it) { Text(stringResource(SharedR.string.print_receipt)) }
+            }
+        }
     )
 }
 
@@ -528,6 +581,64 @@ private fun OrdersPanel(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Paid and voided orders of this shift, newest first; reprints say SALINAN (docs/ORDERS.md → Struk). */
+@Composable
+private fun ReceiptsPanel(
+    orders: List<id.tapumi.pos.db.OrderEntity>,
+    onPrint: (String) -> Unit
+) {
+    if (orders.isEmpty()) {
+        id.tapumi.pos.designsystem.EmptyState(stringResource(R.string.tab_receipts), stringResource(R.string.receipts_empty))
+        return
+    }
+    Column(
+        Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        orders.forEach { o ->
+            androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(o.receiptNo.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            listOfNotNull(
+                                o.customerName.takeIf { it.isNotBlank() },
+                                stringResource(R.string.receipts_void).takeIf { o.status == OrderEntity.VOIDED }
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Text(formatRupiah(o.total + o.roundingAmount), style = MaterialTheme.typography.titleMedium)
+                    androidx.compose.material3.OutlinedButton(onClick = {
+                        onPrint(o.id)
+                    }) { Text(stringResource(SharedR.string.print_receipt)) }
+                }
+            }
+        }
+    }
+}
+
+/** Shown while a print failed; the sale itself is already saved. */
+@Composable
+private fun PrintFailureBanner(printer: RegisterPrinter) {
+    val failure by printer.failure.collectAsStateWithLifecycle(initialValue = null)
+    val scope = rememberCoroutineScope()
+    if (failure == null) return
+    Row(
+        Modifier.fillMaxWidth().background(PosColors.unavailable).padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Text(stringResource(SharedR.string.print_failed), color = MaterialTheme.colorScheme.onError, modifier = Modifier.weight(1f))
+        androidx.compose.material3.TextButton(onClick = { scope.launch { printer.retry() } }) {
+            Text(stringResource(SharedR.string.print_try_again), color = MaterialTheme.colorScheme.onError)
+        }
+        androidx.compose.material3.TextButton(onClick = printer::dismiss) {
+            Text(stringResource(SharedR.string.print_dismiss), color = MaterialTheme.colorScheme.onError)
         }
     }
 }

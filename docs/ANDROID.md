@@ -24,7 +24,8 @@ Berbeda dengan Tapumi Bisnis Android (yang meniru iOS 1:1), aplikasi kasir **tid
 /core/money               perhitungan harga/pajak/pembulatan, hari bisnis (vektor test sama dengan Go)
 /core/order               aturan kasir murni JVM: UUIDv7, Varian/Tambahan, tender & kembalian, kas laci, kebijakan preset
 /core/sales               repositori jualan di atas Room: shift, keranjang, bayar, void, override, outbox
-/core/printer             renderer struk, ESC/POS, transport
+/core/printer             JVM murni: model struk/tiket/ringkasan shift, renderer 32/48 kolom, encoder ESC/POS teks + raster
+/core/printer-android     transport Bluetooth/LAN/USB, rasterizer Canvas, antrean per printer, pengaturan printer, `PrintDocs` dari Room
 /core/auth                token perangkat, sesi PIN, override
 /core/designsystem        token & komponen
 /feature/onboarding       pairing perangkat (scan QR / ketik kode)
@@ -35,7 +36,7 @@ Berbeda dengan Tapumi Bisnis Android (yang meniru iOS 1:1), aplikasi kasir **tid
 /feature/register-bakery  alur edisi Bakery (dibuat saat fasenya tiba)
 /feature/orders           open bill, riwayat, refund
 /feature/shift            buka/tutup shift, kas masuk/keluar
-/feature/settings         printer, sinkron, perangkat, tentang
+/feature/settings         printer (dibangun P3), sinkron, perangkat, tentang
 ```
 
 ## Edisi & ukuran aplikasi

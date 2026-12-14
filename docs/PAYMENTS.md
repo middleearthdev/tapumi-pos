@@ -28,7 +28,7 @@
 - Shift milik **satu perangkat** (bukan satu staf): staf boleh berganti di tengah shift dengan PIN, setiap transaksi mencatat staf yang membuatnya.
 - **Open shift:** modal awal (`opening_cash`), staf pembuka, `opened_at`. Satu perangkat hanya punya satu shift terbuka.
 - **Kas masuk/keluar:** nominal + alasan (mis. beli es batu). Kas keluar di atas batas outlet (`cash_out_limit`, default Rp100.000) butuh PIN manajer.
-- **Buka laci tanpa transaksi** ("No sale"): butuh PIN manajer, tercatat.
+- **Buka laci tanpa transaksi** ("No sale"): butuh PIN manajer, tercatat. **Dibangun (P3):** tombol Open drawer di tab Shift → alasan → PIN manajer/owner → `cash_movements` jenis `no_sale` nominal 0 + override `no_sale`, lalu perintah laci ke printer struk. Tidak mengubah kas yang seharusnya.
 - **Close shift:**
   1. Kasir menghitung kas fisik (input per pecahan atau total).
   2. Sistem menghitung `expected_cash = opening_cash + tunai masuk - kembalian - refund tunai + kas masuk - kas keluar`.

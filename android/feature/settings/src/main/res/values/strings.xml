@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Printer</string>
+    <string name="settings_back">Back</string>
+    <string name="receipt_printer">Receipt printer</string>
+    <string name="kitchen_tickets">Kitchen tickets</string>
+    <string name="no_printer">Belum ada printer. Penjualan tetap jalan, struk tidak dicetak.</string>
+    <string name="choose_printer">Choose printer</string>
+    <string name="change_printer">Change printer</string>
+    <string name="remove_printer">Remove</string>
+    <string name="test_print">Test print</string>
+    <string name="test_ok">Test print terkirim. Cek kertas: lebar, huruf, dan potongan harus rapi.</string>
+    <string name="test_failed">Printer tidak bisa dihubungi. Pastikan printer menyala, kertas terpasang, dan koneksinya benar.</string>
+    <string name="auto_print">Cetak struk otomatis setelah bayar</string>
+    <string name="open_drawer">Buka laci saat bayar tunai, kas masuk, dan kas keluar</string>
+    <string name="kitchen_off">Off</string>
+    <string name="kitchen_same">Same printer</string>
+    <string name="kitchen_own">Other printer</string>
+    <string name="kitchen_help">Tiket dapur dicetak untuk preset Dengan dapur: berisi item, Varian, Tambahan, catatan, dan nomor pesanan, tanpa harga.</string>
+    <string name="tab_bluetooth">Bluetooth</string>
+    <string name="tab_lan">LAN</string>
+    <string name="tab_usb">USB</string>
+    <string name="bluetooth_help">Pasangkan printer di pengaturan Bluetooth tablet dulu. Printer bawaan terminal POS biasanya muncul di sini dengan nama seperti InnerPrinter.</string>
+    <string name="bluetooth_permission">Aplikasi butuh izin Bluetooth untuk melihat printer yang sudah dipasangkan.</string>
+    <string name="bluetooth_allow">Allow Bluetooth</string>
+    <string name="bluetooth_empty">Tidak ada perangkat Bluetooth yang dipasangkan.</string>
+    <string name="lan_host">Alamat IP printer</string>
+    <string name="lan_port">Port</string>
+    <string name="lan_help">Printer LAN biasanya memakai port 9100. Alamat IP bisa dilihat dari self-test printer.</string>
+    <string name="usb_empty">Tidak ada printer USB yang terhubung. Colokkan kabel printer, lalu buka lagi.</string>
+    <string name="paper_58">58 mm</string>
+    <string name="paper_80">80 mm</string>
+    <string name="raster">Cetak sebagai gambar (lebih lambat, untuk printer yang hurufnya berantakan)</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+</resources>

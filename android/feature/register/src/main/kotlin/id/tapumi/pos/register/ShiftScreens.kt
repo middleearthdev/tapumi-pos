@@ -68,10 +68,12 @@ fun ShiftPanel(
     blindClose: Boolean,
     error: String?,
     onCashMovement: (kind: String, amount: Long, reason: String) -> Unit,
+    onNoSale: (reason: String) -> Unit,
     onClose: (counted: Long, note: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var movement by remember { mutableStateOf<String?>(null) }
+    var noSale by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
     Row(modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,6 +102,9 @@ fun ShiftPanel(
             OutlinedButton(onClick = { movement = "out" }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text(stringResource(R.string.shift_cash_out_action))
             }
+            OutlinedButton(onClick = { noSale = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                Text(stringResource(R.string.shift_no_sale_action))
+            }
             Button(onClick = { closing = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text(stringResource(R.string.shift_close_action))
             }
@@ -110,6 +115,12 @@ fun ShiftPanel(
             onCashMovement(kind, amount, reason)
             movement = null
         }, onDismiss = { movement = null })
+    }
+    if (noSale) {
+        NoSaleDialog(onOpen = { reason ->
+            onNoSale(reason)
+            noSale = false
+        }, onDismiss = { noSale = false })
     }
     if (closing) {
         CloseShiftDialog(summary.expectedCash, blindClose, onClose = { counted, note ->
@@ -147,6 +158,35 @@ private fun CashMovementDialog(
             Button(enabled = amount > 0 && reason.isNotBlank(), onClick = { onSave(amount, reason) }) {
                 Text(stringResource(R.string.action_save))
             }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+    )
+}
+
+/** No sale needs a reason here and a manager PIN after it (CLAUDE.md rule 6). */
+@Composable
+private fun NoSaleDialog(
+    onOpen: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var reason by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.shift_no_sale_action)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.shift_no_sale_help), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it.take(120) },
+                    label = { Text(stringResource(R.string.shift_movement_reason)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(enabled = reason.isNotBlank(), onClick = { onOpen(reason) }) { Text(stringResource(R.string.shift_no_sale_action)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )

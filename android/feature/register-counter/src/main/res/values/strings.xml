@@ -4,6 +4,9 @@
     <string name="tab_bills">Open Bills (%1$d)</string>
     <string name="tab_orders">Orders (%1$d)</string>
     <string name="tab_shift">Shift</string>
+    <string name="tab_receipts">Receipts</string>
+    <string name="receipts_empty">Belum ada struk di shift ini. Pesanan yang sudah dibayar atau di-void muncul di sini.</string>
+    <string name="receipts_void">Void</string>
     <string name="done_title">Lunas</string>
     <string name="done_queue">Nomor pesanan</string>
     <string name="done_change">Kembalian %1$s</string>

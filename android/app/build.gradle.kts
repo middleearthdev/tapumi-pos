@@ -61,6 +61,8 @@ dependencies {
     implementation(project(":feature:staff"))
     implementation(project(":feature:register"))
     implementation(project(":feature:register-counter"))
+    implementation(project(":feature:settings"))
+    implementation(project(":core:printer-android"))
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
 }
