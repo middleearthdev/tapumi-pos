@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getOutlet = `-- name: GetOutlet :one
@@ -88,6 +89,84 @@ func (q *Queries) ListOutlets(ctx context.Context) ([]Outlet, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateOutletSettings = `-- name: UpdateOutletSettings :one
+UPDATE outlets SET
+  name = $1, address = $2, timezone = $3, business_day_starts_at = $4,
+  tax_rate_bp = $5, tax_label = $6, tax_inclusive = $7,
+  service_rate_bp = $8, service_taxable = $9,
+  cash_rounding_unit = $10, cash_rounding_mode = $11,
+  manual_discount_limit_bp = $12,
+  receipt_header = $13, receipt_footer = $14, tax_number = $15,
+  updated_at = now()
+WHERE id = $16
+RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at
+`
+
+type UpdateOutletSettingsParams struct {
+	Name                  string
+	Address               string
+	Timezone              string
+	BusinessDayStartsAt   pgtype.Time
+	TaxRateBp             int32
+	TaxLabel              string
+	TaxInclusive          bool
+	ServiceRateBp         int32
+	ServiceTaxable        bool
+	CashRoundingUnit      int32
+	CashRoundingMode      string
+	ManualDiscountLimitBp int32
+	ReceiptHeader         string
+	ReceiptFooter         string
+	TaxNumber             string
+	ID                    uuid.UUID
+}
+
+func (q *Queries) UpdateOutletSettings(ctx context.Context, arg UpdateOutletSettingsParams) (Outlet, error) {
+	row := q.db.QueryRow(ctx, updateOutletSettings,
+		arg.Name,
+		arg.Address,
+		arg.Timezone,
+		arg.BusinessDayStartsAt,
+		arg.TaxRateBp,
+		arg.TaxLabel,
+		arg.TaxInclusive,
+		arg.ServiceRateBp,
+		arg.ServiceTaxable,
+		arg.CashRoundingUnit,
+		arg.CashRoundingMode,
+		arg.ManualDiscountLimitBp,
+		arg.ReceiptHeader,
+		arg.ReceiptFooter,
+		arg.TaxNumber,
+		arg.ID,
+	)
+	var i Outlet
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.Name,
+		&i.Address,
+		&i.Edition,
+		&i.Timezone,
+		&i.BusinessDayStartsAt,
+		&i.TaxRateBp,
+		&i.TaxLabel,
+		&i.TaxInclusive,
+		&i.ServiceRateBp,
+		&i.ServiceTaxable,
+		&i.CashRoundingUnit,
+		&i.CashRoundingMode,
+		&i.ManualDiscountLimitBp,
+		&i.ReceiptHeader,
+		&i.ReceiptFooter,
+		&i.TaxNumber,
+		&i.TapumiOutletID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const upsertMerchant = `-- name: UpsertMerchant :exec

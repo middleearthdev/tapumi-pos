@@ -11,13 +11,21 @@ import (
 )
 
 type Querier interface {
+	BindOwnerGoogle(ctx context.Context, arg BindOwnerGoogleParams) (int64, error)
+	CreateOwnerSession(ctx context.Context, arg CreateOwnerSessionParams) error
 	GetDeviceByTokenHash(ctx context.Context, tokenHash []byte) (Device, error)
 	GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error)
+	GetOwnerSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetOwnerSessionByTokenHashRow, error)
+	ListActiveOwnersByEmail(ctx context.Context, email *string) ([]ListActiveOwnersByEmailRow, error)
 	ListOutlets(ctx context.Context) ([]Outlet, error)
+	RevokeOwnerSession(ctx context.Context, arg RevokeOwnerSessionParams) error
 	TouchDevice(ctx context.Context, arg TouchDeviceParams) error
+	TouchOwnerSession(ctx context.Context, arg TouchOwnerSessionParams) error
+	UpdateOutletSettings(ctx context.Context, arg UpdateOutletSettingsParams) (Outlet, error)
 	UpsertDevice(ctx context.Context, arg UpsertDeviceParams) error
 	UpsertMerchant(ctx context.Context, arg UpsertMerchantParams) error
 	UpsertOutlet(ctx context.Context, arg UpsertOutletParams) error
+	UpsertOwner(ctx context.Context, arg UpsertOwnerParams) error
 }
 
 var _ Querier = (*Queries)(nil)

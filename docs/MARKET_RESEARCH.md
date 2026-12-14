@@ -193,8 +193,8 @@ QRIS dinamis/e-wallet, pinjaman modal, integrasi aplikasi pesan-antar, ERP/centr
 
 ## 8. Dampak ke dokumen lain (belum diubah, perlu keputusan founder)
 
-1. `PRODUCT.md` → Target pengguna: tulis ulang sebagai **Edisi Counter**; jenis usaha #1–#4.
-2. `ROADMAP.md` → Keputusan terbuka baru: "Edisi POS (Counter, Table, Bakery) dan urutan rilis"; Keputusan #9 (open bill lintas tablet) dipindah ke edisi Table.
+1. `PRODUCT.md` → **sudah ditulis (2026-12-13):** Target pengguna = edisi Counter; jenis usaha #1–#4.
+2. `ROADMAP.md` → **sudah ditulis (2026-12-13):** keputusan #15 edisi & urutan rilis; #9 dipindah ke edisi Table.
 3. `PAYMENTS.md` → rekonsiliasi QRIS statis saat tutup shift, opsi nominal unik.
 4. `REPORTS.md` → laporan PBJT bulanan.
 5. `ANDROID.md` → **sudah diputuskan & ditulis (2026-12-13):** satu APK, modul `feature/register-<edisi>`, edisi diatur dari backoffice, batas APK 20 MB di CI.

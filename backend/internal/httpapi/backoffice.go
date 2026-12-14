@@ -1,0 +1,117 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"sort"
+	"strings"
+
+	"github.com/middleearthdev/tapumi-pos/internal/apigen"
+	"github.com/middleearthdev/tapumi-pos/internal/auth"
+	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
+	"github.com/middleearthdev/tapumi-pos/internal/core/problem"
+	"github.com/middleearthdev/tapumi-pos/internal/tenant"
+)
+
+// GetOwnerSession returns the signed-in owner and merchant.
+func (s *Server) GetOwnerSession(ctx context.Context, _ apigen.GetOwnerSessionRequestObject) (apigen.GetOwnerSessionResponseObject, error) {
+	o, ok := auth.OwnerFrom(ctx)
+	if !ok {
+		return nil, problem.Unauthorized()
+	}
+	var out apigen.OwnerSession
+	out.Owner.Id, out.Owner.Name, out.Owner.Email = o.StaffID, o.Name, o.Email
+	out.Merchant.Id, out.Merchant.Name = o.MerchantID, o.MerchantName
+	return apigen.GetOwnerSession200JSONResponse(out), nil
+}
+
+// LogoutOwner revokes the session and clears the cookie.
+func (s *Server) LogoutOwner(ctx context.Context, _ apigen.LogoutOwnerRequestObject) (apigen.LogoutOwnerResponseObject, error) {
+	o, ok := auth.OwnerFrom(ctx)
+	if !ok {
+		return nil, problem.Unauthorized()
+	}
+	if err := s.d.Auth.Logout(ctx, o.SessionID); err != nil {
+		return nil, err
+	}
+	cookie := auth.SessionCookie("", -1, s.d.CookieSecure).String()
+	return apigen.LogoutOwner204Response{Headers: apigen.LogoutOwner204ResponseHeaders{SetCookie: &cookie}}, nil
+}
+
+// ListOutlets returns every outlet of the session merchant.
+func (s *Server) ListOutlets(ctx context.Context, _ apigen.ListOutletsRequestObject) (apigen.ListOutletsResponseObject, error) {
+	rows, err := s.d.Tenants.Outlets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]apigen.OutletSettings, 0, len(rows))
+	for _, o := range rows {
+		items = append(items, outletSettings(o))
+	}
+	return apigen.ListOutlets200JSONResponse{Items: items}, nil
+}
+
+// GetOutletSettings returns one outlet; another merchant's outlet is 404 through RLS.
+func (s *Server) GetOutletSettings(ctx context.Context, req apigen.GetOutletSettingsRequestObject) (apigen.GetOutletSettingsResponseObject, error) {
+	o, err := s.d.Tenants.Outlet(ctx, req.OutletId)
+	if errors.Is(err, tenant.ErrNotFound) {
+		return nil, problem.NotFound()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return apigen.GetOutletSettings200JSONResponse(outletSettings(o)), nil
+}
+
+// UpdateOutletSettings validates and saves the editable settings.
+func (s *Server) UpdateOutletSettings(ctx context.Context, req apigen.UpdateOutletSettingsRequestObject) (apigen.UpdateOutletSettingsResponseObject, error) {
+	if req.Body == nil {
+		return nil, problem.BadRequest("Body wajib diisi.")
+	}
+	b := req.Body
+	o, err := s.d.Tenants.UpdateSettings(ctx, req.OutletId, tenant.Settings{
+		Name: b.Name, Address: b.Address, Timezone: string(b.Timezone), BusinessDayStartsAt: b.BusinessDayStartsAt,
+		TaxRateBp: b.TaxRateBp, TaxLabel: b.TaxLabel, TaxInclusive: b.TaxInclusive,
+		ServiceRateBp: b.ServiceRateBp, ServiceTaxable: b.ServiceTaxable,
+		CashRoundingUnit: int(b.CashRoundingUnit), CashRoundingMode: string(b.CashRoundingMode),
+		ManualDiscountLimitBp: b.ManualDiscountLimitBp,
+		ReceiptHeader:         b.ReceiptHeader, ReceiptFooter: b.ReceiptFooter, TaxNumber: b.TaxNumber,
+	})
+	var ve *tenant.ValidationError
+	switch {
+	case errors.As(err, &ve):
+		return nil, problem.New(http.StatusBadRequest, problem.CodeValidation, validationDetail(ve))
+	case errors.Is(err, tenant.ErrNotFound):
+		return nil, problem.NotFound()
+	case err != nil:
+		return nil, err
+	}
+	return apigen.UpdateOutletSettings200JSONResponse(outletSettings(o)), nil
+}
+
+// validationDetail is "field: message" pairs in a stable order so the backoffice can map them to inputs.
+func validationDetail(ve *tenant.ValidationError) string {
+	keys := make([]string, 0, len(ve.Fields))
+	for k := range ve.Fields {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, len(keys))
+	for i, k := range keys {
+		parts[i] = k + ": " + ve.Fields[k]
+	}
+	return strings.Join(parts, "\n")
+}
+
+func outletSettings(o dbq.Outlet) apigen.OutletSettings {
+	return apigen.OutletSettings{
+		Id: o.ID, Name: o.Name, Address: o.Address, Edition: apigen.Edition(o.Edition),
+		Timezone: apigen.OutletTimezone(o.Timezone), BusinessDayStartsAt: tenant.FormatClock(o.BusinessDayStartsAt),
+		TaxRateBp: int(o.TaxRateBp), TaxLabel: o.TaxLabel, TaxInclusive: o.TaxInclusive,
+		ServiceRateBp: int(o.ServiceRateBp), ServiceTaxable: o.ServiceTaxable,
+		CashRoundingUnit: apigen.CashRoundingUnit(o.CashRoundingUnit), CashRoundingMode: apigen.CashRoundingMode(o.CashRoundingMode),
+		ManualDiscountLimitBp: int(o.ManualDiscountLimitBp),
+		ReceiptHeader:         o.ReceiptHeader, ReceiptFooter: o.ReceiptFooter, TaxNumber: o.TaxNumber,
+	}
+}

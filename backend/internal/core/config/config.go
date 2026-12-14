@@ -16,6 +16,10 @@ type Config struct {
 	RedisURL    string
 	LogLevel    string
 	Version     string
+	// BackofficeURL is the backoffice origin used for the Google redirect (docs/AUTH.md).
+	BackofficeURL      string
+	GoogleClientID     string
+	GoogleClientSecret string
 }
 
 // Envs that a process may run in.
@@ -37,6 +41,10 @@ func Load(getenv func(string) string) (Config, error) {
 		RedisURL:    getenv("REDIS_URL"),
 		LogLevel:    or(getenv("LOG_LEVEL"), "info"),
 		Version:     or(getenv("APP_VERSION"), "dev"),
+
+		BackofficeURL:      strings.TrimRight(or(getenv("BACKOFFICE_URL"), "http://localhost:3100"), "/"),
+		GoogleClientID:     getenv("GOOGLE_CLIENT_ID"),
+		GoogleClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
 	}
 	var errs []error
 	switch c.Env {
@@ -52,6 +60,9 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if c.Env == EnvProduction && strings.Contains(c.DatabaseURL, "sslmode=disable") && !strings.Contains(c.DatabaseURL, "@postgres:") {
 		errs = append(errs, errors.New("DATABASE_URL must not disable TLS outside the compose network in production"))
+	}
+	if c.Env != EnvDevelopment && !strings.HasPrefix(c.BackofficeURL, "https://") {
+		errs = append(errs, errors.New("BACKOFFICE_URL must be https outside development"))
 	}
 	return c, errors.Join(errs...)
 }

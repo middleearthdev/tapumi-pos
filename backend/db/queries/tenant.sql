@@ -13,3 +13,15 @@ SELECT * FROM outlets WHERE id = @id;
 
 -- name: ListOutlets :many
 SELECT * FROM outlets ORDER BY name, id;
+
+-- name: UpdateOutletSettings :one
+UPDATE outlets SET
+  name = @name, address = @address, timezone = @timezone, business_day_starts_at = @business_day_starts_at,
+  tax_rate_bp = @tax_rate_bp, tax_label = @tax_label, tax_inclusive = @tax_inclusive,
+  service_rate_bp = @service_rate_bp, service_taxable = @service_taxable,
+  cash_rounding_unit = @cash_rounding_unit, cash_rounding_mode = @cash_rounding_mode,
+  manual_discount_limit_bp = @manual_discount_limit_bp,
+  receipt_header = @receipt_header, receipt_footer = @receipt_footer, tax_number = @tax_number,
+  updated_at = now()
+WHERE id = @id
+RETURNING *;

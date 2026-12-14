@@ -34,7 +34,23 @@ func TestLoadProductionTLS(t *testing.T) {
 	if err == nil {
 		t.Fatal("production over the internet without TLS must fail")
 	}
-	if _, err := Load(env(map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres://u@postgres:5432/x?sslmode=disable", "REDIS_URL": "redis://x"})); err != nil {
+	if _, err := Load(env(map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres://u@postgres:5432/x?sslmode=disable", "REDIS_URL": "redis://x", "BACKOFFICE_URL": "https://pos.tapumi.app"})); err != nil {
 		t.Fatalf("compose network is allowed: %v", err)
+	}
+}
+
+func TestLoadBackofficeURL(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://u@x/y", "REDIS_URL": "redis://x"}
+	c, err := Load(env(base))
+	if err != nil || c.BackofficeURL != "http://localhost:3100" {
+		t.Fatalf("dev default = %q, %v", c.BackofficeURL, err)
+	}
+	base["APP_ENV"], base["BACKOFFICE_URL"] = "staging", "http://pos.example.test/"
+	if _, err := Load(env(base)); err == nil {
+		t.Fatal("plain http outside development must fail")
+	}
+	base["BACKOFFICE_URL"] = "https://pos.example.test/"
+	if c, err := Load(env(base)); err != nil || c.BackofficeURL != "https://pos.example.test" {
+		t.Fatalf("https = %q, %v", c.BackofficeURL, err)
 	}
 }

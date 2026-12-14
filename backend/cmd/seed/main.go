@@ -22,7 +22,11 @@ var (
 	merchantID = uuid.MustParse("01900000-0000-7000-8000-000000000001")
 	outletID   = uuid.MustParse("01900000-0000-7000-8000-000000000101")
 	deviceID   = uuid.MustParse("01900000-0000-7000-8000-000000001001")
+	ownerID    = uuid.MustParse("01900000-0000-7000-8000-000000002001")
 )
+
+// ownerEmail signs in through POST /v1/auth/dev-login (backoffice → Dev sign-in).
+const ownerEmail = "owner@kopisenja.test"
 
 func main() {
 	if err := run(); err != nil {
@@ -50,7 +54,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("seeded merchant Kopi Senja, outlet Senja Kemang (counter), device Kasir 1 (code K1)")
+	fmt.Println("seeded merchant Kopi Senja, outlet Senja Kemang (counter), device Kasir 1 (code K1), owner", ownerEmail)
 	fmt.Println("device token (dev only, rotates on every seed):", token)
 	return nil
 }
@@ -65,6 +69,10 @@ func seed(ctx context.Context, pool *pgxpool.Pool) (string, error) {
 			ID: outletID, MerchantID: merchantID, Name: "Senja Kemang", Edition: "counter",
 			Timezone: "Asia/Jakarta", TaxRateBp: 1000, ServiceRateBp: 0,
 		}); err != nil {
+			return err
+		}
+		email := ownerEmail
+		if err := q.UpsertOwner(ctx, dbq.UpsertOwnerParams{ID: ownerID, MerchantID: merchantID, Name: "Sari", Email: &email}); err != nil {
 			return err
 		}
 		return q.UpsertDevice(ctx, dbq.UpsertDeviceParams{

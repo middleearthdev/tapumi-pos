@@ -14,7 +14,8 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 | `/v1/backoffice/outlets/{id}/devices*` | owner | pairing, cabut, status sinkron |
 | `/v1/backoffice/outlets/{id}/staff*` | owner | staf, kode aktivasi PIN |
 | `/v1/backoffice/reports/*` | owner | ringkasan, per item, per metode, per shift, export CSV |
-| `/v1/auth/*` | owner | Google, passkey |
+| `/v1/auth/*` | owner | Google (`/google/login`, `/google/callback`, di luar kontrak), `session`, `logout`, dev login; passkey menyusul |
+| `/v1/backoffice/outlets`, `/v1/backoffice/outlets/{id}` | owner | daftar outlet; baca & ganti pengaturan (pajak, service, hari bisnis, pembulatan, struk). Edisi tidak bisa diubah di sini. Validasi gagal → 400 `validation_failed`, `detail` berisi baris `field: pesan` |
 
 - Aplikasi kasir hampir hanya memakai **push/pull**; tidak ada endpoint CRUD per transaksi untuk perangkat. Ini menjaga satu jalur penulisan yang idempoten.
 - Push membalas status per item (`accepted`, `duplicate`, `rejected` + `code`), HTTP 200 walau sebagian ditolak; 401/403 hanya untuk token/perangkat.

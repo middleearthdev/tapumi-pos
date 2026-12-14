@@ -38,6 +38,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in owner and merchant
+         * @description Google sign-in (`/v1/auth/google/login`, `/callback`) and the development login redirect or set cookies, so they live outside this contract (docs/AUTH.md).
+         */
+        get: operations["getOwnerSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the owner session and clear the cookie */
+        post: operations["logoutOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outlets of the session merchant */
+        get: operations["listOutlets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        /** One outlet with all its settings */
+        get: operations["getOutletSettings"];
+        /**
+         * Replace the editable settings of an outlet
+         * @description Devices pick the change up on their next pull. The edition is not editable here (docs/ANDROID.md → Edisi & ukuran aplikasi).
+         */
+        put: operations["updateOutletSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -87,6 +164,58 @@ export interface components {
             serviceRateBp: number;
             serviceTaxable: boolean;
         };
+        OwnerSession: {
+            owner: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+            };
+            merchant: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+        };
+        OutletList: {
+            items: components["schemas"]["OutletSettings"][];
+        };
+        /**
+         * @description WIB, WITA or WIT.
+         * @enum {string}
+         */
+        OutletTimezone: "Asia/Jakarta" | "Asia/Makassar" | "Asia/Jayapura";
+        /**
+         * @description Rupiah step for cash rounding; 0 when the mode is none (docs/ORDERS.md step 7).
+         * @enum {integer}
+         */
+        CashRoundingUnit: 0 | 100 | 500 | 1000;
+        /** @enum {string} */
+        CashRoundingMode: "none" | "down" | "nearest";
+        OutletSettingsInput: {
+            name: string;
+            address: string;
+            timezone: components["schemas"]["OutletTimezone"];
+            businessDayStartsAt: string;
+            /** @description PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md). */
+            taxRateBp: number;
+            taxLabel: string;
+            taxInclusive: boolean;
+            serviceRateBp: number;
+            serviceTaxable: boolean;
+            cashRoundingUnit: components["schemas"]["CashRoundingUnit"];
+            cashRoundingMode: components["schemas"]["CashRoundingMode"];
+            /** @description Largest manual discount a cashier may give without a manager PIN; 0 = always needs a PIN. */
+            manualDiscountLimitBp: number;
+            receiptHeader: string;
+            receiptFooter: string;
+            taxNumber: string;
+        };
+        OutletSettings: components["schemas"]["OutletSettingsInput"] & {
+            /** Format: uuid */
+            id: string;
+            edition: components["schemas"]["Edition"];
+        };
     };
     responses: {
         /** @description RFC 9457 problem */
@@ -99,7 +228,10 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+        ClientHeader: "web";
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -147,6 +279,129 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    getOwnerSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current owner session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerSession"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    logoutOwner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out */
+            204: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listOutlets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Outlets ordered by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutletList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    getOutletSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Outlet settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutletSettings"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateOutletSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutletSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Saved settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutletSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
 }
