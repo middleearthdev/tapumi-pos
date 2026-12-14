@@ -1,0 +1,180 @@
+package id.tapumi.pos.printer
+
+import java.time.Instant
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Snapshots for docs/PRINTING.md → Test wajib, at 32 and 48 columns. */
+class RendererTest {
+    private val jakarta = ZoneId.of("Asia/Jakarta")
+    private val at = Instant.parse("2026-12-01T03:05:00Z").toEpochMilli()
+
+    private fun receipt(
+        kind: ReceiptKind = ReceiptKind.Sale,
+        inclusive: Boolean = false
+    ) = ReceiptDoc(
+        header = ReceiptHeader("Kopi Senja Kemang", "Jl. Kemang Raya No. 1, Jakarta Selatan", "P.123", "", "Terima kasih, sampai jumpa!"),
+        kind = kind,
+        receiptNo = "A1-261201-007",
+        atMillis = at,
+        zone = jakarta,
+        cashier = "Sari",
+        orderType = "take_away",
+        customerName = "Budi",
+        queueNo = 7,
+        items =
+        listOf(
+            ReceiptItem(
+                2,
+                "Es Kopi Susu Gula Aren Spesial Pakai Boba",
+                "Large",
+                listOf("Less sugar" to 0L, "Extra shot" to 5_000L),
+                "Es dipisah",
+                60_000,
+                6_000
+            ),
+            ReceiptItem(1, "Croissant", "", emptyList(), "", 22_000, 0)
+        ),
+        gross = 82_000,
+        discountTotal = 10_000,
+        service = 3_600,
+        serviceRateBp = 500,
+        tax = 7_560,
+        taxLabel = "PBJT",
+        taxRateBp = 1_000,
+        taxInclusive = inclusive,
+        total = 83_160,
+        rounding = -160,
+        payments =
+        listOf(
+            ReceiptPayment("qris_static", 30_000, 30_000, 0, "8812"),
+            ReceiptPayment("cash", 53_000, 100_000, 47_000, "")
+        )
+    )
+
+    @Test
+    fun receipt32() {
+        assertEquals(
+            """
+            |   Kopi Senja
+            |     Kemang
+            | Jl. Kemang Raya No. 1, Jakarta
+            |            Selatan
+            |          NPWPD P.123
+            |--------------------------------
+            |No                 A1-261201-007
+            |Waktu           01/12/2026 10:05
+            |Kasir                       Sari
+            |Pesanan            Dibawa pulang
+            |Nama                        Budi
+            |       #7
+            |--------------------------------
+            |2x Es Kopi Susu Gula    Rp60.000
+            |Aren Spesial Pakai Boba
+            |   Large
+            |   + Less sugar
+            |   + Extra shot (Rp5.000)
+            |   Catatan: Es dipisah
+            |   Diskon               -Rp6.000
+            |1x Croissant            Rp22.000
+            |--------------------------------
+            |Subtotal                Rp82.000
+            |Diskon                  -Rp4.000
+            |Service 5%               Rp3.600
+            |PBJT 10%                 Rp7.560
+            |Pembulatan                -Rp160
+            |TOTAL                   Rp83.000
+            |--------------------------------
+            |QRIS                    Rp30.000
+            |   Ref: 8812
+            |Tunai                  Rp100.000
+            |Kembali                 Rp47.000
+            |--------------------------------
+            |  Terima kasih, sampai jumpa!
+            |       Powered by Tapumi
+            |
+            |--8<--
+            """.trimMargin(),
+            ReceiptRenderer.render(receipt(), Paper.Mm58).preview()
+        )
+    }
+
+    @Test
+    fun receipt48CopyInclusiveWithDrawer() {
+        val job = ReceiptRenderer.render(receipt(ReceiptKind.Copy, inclusive = true), Paper.Mm80, openDrawer = true)
+        val text = job.preview()
+        assertTrue(text.startsWith("[drawer]"))
+        assertTrue(text.contains("SALINAN"))
+        assertTrue(text.contains("2x Es Kopi Susu Gula Aren Spesial Pakai Rp60.000\nBoba"))
+        assertTrue(text.contains("TOTAL                                   Rp83.000\nTermasuk PBJT 10%                        Rp7.560"))
+        assertTrue(!text.contains("\nPBJT 10%"))
+        text.lines().forEach { assertTrue("too wide: $it", it.length <= 48) }
+    }
+
+    @Test
+    fun everyLineFitsBothPapers() {
+        for (paper in Paper.entries) {
+            val docs =
+                listOf(
+                    ReceiptRenderer.render(receipt(ReceiptKind.Void), paper),
+                    KitchenTicketRenderer.render(
+                        KitchenTicketDoc(
+                            TicketKind.Void,
+                            "A1-261201-007",
+                            7,
+                            "dine_in",
+                            "Meja teras",
+                            at,
+                            jakarta,
+                            listOf(KitchenItem(2, "Nasi Goreng Kampung Spesial", "Pedas", listOf("Telur ceplok"), "Tanpa bawang"))
+                        ),
+                        paper
+                    ),
+                    TestPageRenderer.render(paper, "Printer dapur")
+                )
+            docs.forEach { job ->
+                job.lines.filterIsInstance<PrintLine.Text>().forEach {
+                    val max = if (it.large) paper.columns / 2 else paper.columns
+                    assertTrue("$paper too wide: ${it.text}", it.text.length <= max)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun kitchenTicketHasNoPrices() {
+        val text =
+            KitchenTicketRenderer
+                .render(
+                    KitchenTicketDoc(
+                        TicketKind.New,
+                        "A1-261201-007",
+                        7,
+                        "dine_in",
+                        "",
+                        at,
+                        jakarta,
+                        listOf(KitchenItem(1, "Kopi", "Hot", emptyList(), ""))
+                    ),
+                    Paper.Mm58
+                ).preview()
+        assertTrue(text.contains("#7"))
+        assertTrue(!text.contains("Rp"))
+    }
+
+    @Test
+    fun cleansTextToAscii() {
+        assertEquals("Cafe creme - Rp12.000", Layout.clean("Café crème – Rp12.000"))
+        assertEquals("Kopi", Layout.clean("Kopi ☕"))
+        assertEquals("\"Spesial\"...", Layout.clean("“Spesial”…"))
+    }
+
+    @Test
+    fun ratesPrintWithComma() {
+        assertEquals("10%", Labels.rate(1000))
+        assertEquals("10,5%", Labels.rate(1050))
+        assertEquals("0,25%", Labels.rate(25))
+    }
+}

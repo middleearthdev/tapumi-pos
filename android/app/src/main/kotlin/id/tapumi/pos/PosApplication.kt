@@ -7,6 +7,9 @@ import id.tapumi.pos.auth.DeviceTokenStore
 import id.tapumi.pos.auth.PinHasher
 import id.tapumi.pos.auth.StaffSession
 import id.tapumi.pos.db.PosDatabase
+import id.tapumi.pos.printing.PrintDocs
+import id.tapumi.pos.printing.PrinterSettingsStore
+import id.tapumi.pos.printing.Printers
 import id.tapumi.pos.sales.Sales
 import id.tapumi.pos.staff.StaffLogin
 import id.tapumi.pos.sync.Connectivity
@@ -40,6 +43,9 @@ class PosApplication :
     val staffSession by lazy { StaffSession(clock) }
     val connectivity by lazy { Connectivity(this) }
     val sales by lazy { Sales(database, clock) }
+    val printerSettings by lazy { PrinterSettingsStore(this) }
+    val printers by lazy { Printers(Printers.transports(this)) }
+    val registerPrinter by lazy { AppRegisterPrinter(printerSettings, printers, PrintDocs(database)) }
 
     // outlives screens, so a pull started from a screen is not cancelled when that screen leaves
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

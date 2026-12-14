@@ -240,6 +240,24 @@ class Sales(
         }
     }
 
+    /** No sale: opens the drawer without a transaction, always with a manager or owner PIN (CLAUDE.md rule 6). */
+    suspend fun noSale(
+        reason: String,
+        staffId: String,
+        approvedBy: String?
+    ): Result<CashMovementEntity> {
+        if (approvedBy == null) return refused(Reason.NotManager)
+        if (reason.isBlank()) return refused(Reason.ReasonRequired)
+        return db.withTransaction {
+            val shift = dao.openShift() ?: return@withTransaction refused(Reason.NoOpenShift)
+            val row = CashMovementEntity(ids.next(), shift.id, "no_sale", 0, reason.trim(), staffId, approvedBy, clock.nowMillis())
+            dao.insertCashMovement(row)
+            dao.insertOutbox(outbox(Outbox.CASH_MOVEMENT, row.id, Outbox.cash(row)))
+            recordOverride("no_sale", row.id, staffId, approvedBy, reason)
+            ok(row)
+        }
+    }
+
     suspend fun shiftSummary(shiftId: String): ShiftSummary? {
         val shift = dao.shift(shiftId) ?: return null
         val t = dao.shiftTotals(shiftId)
@@ -492,6 +510,9 @@ class Sales(
         val settled: Boolean,
         val remaining: Long
     )
+
+    /** True when any tender of the order was cash, which is when the drawer opens. */
+    suspend fun paidInCash(orderId: String): Boolean = dao.payments(orderId).any { it.method == PaymentMethod.Cash.code }
 
     /** Remaining amount due before cash rounding. */
     suspend fun remaining(orderId: String): Long {

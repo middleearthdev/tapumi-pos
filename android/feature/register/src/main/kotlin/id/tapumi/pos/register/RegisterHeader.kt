@@ -28,6 +28,7 @@ fun RegisterHeader(
     staffName: String,
     sync: SyncBadge,
     unsent: Int,
+    onSettings: () -> Unit,
     onLock: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -64,6 +65,7 @@ fun RegisterHeader(
             }
         }
         Text(staffName, color = Color.White, style = MaterialTheme.typography.titleSmall)
+        OutlinedButton(onClick = onSettings) { Text(stringResource(R.string.header_settings), color = Color.White) }
         OutlinedButton(onClick = onLock) { Text(stringResource(R.string.header_lock), color = Color.White) }
     }
 }

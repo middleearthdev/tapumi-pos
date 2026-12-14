@@ -16,8 +16,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -37,6 +40,7 @@ import id.tapumi.pos.onboarding.PairingScreen
 import id.tapumi.pos.register.RegisterHeader
 import id.tapumi.pos.register.SyncBadge
 import id.tapumi.pos.register.counter.CounterRegisterScreen
+import id.tapumi.pos.settings.PrinterSettingsScreen
 import id.tapumi.pos.staff.StaffLoginScreen
 import id.tapumi.pos.sync.DevicePairing
 import id.tapumi.pos.sync.OutboxPusher
@@ -126,6 +130,11 @@ private fun Register(
     val pending by app.outboxPusher.pending.collectAsStateWithLifecycle(initialValue = 0)
     val failed by app.outboxPusher.failed.collectAsStateWithLifecycle(initialValue = 0)
     val skew by app.outboxPusher.clockSkewMillis.collectAsStateWithLifecycle(initialValue = null)
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    if (settingsOpen) {
+        PrinterSettingsScreen(app.printerSettings, app.printers, onBack = { settingsOpen = false })
+        return
+    }
     val verifier = remember { StaffManagerVerifier(app.database.staff(), app.staffLogin) }
     val online by app.connectivity.online.collectAsStateWithLifecycle()
     LaunchedEffect(outlet.idleLockMinutes) {
@@ -149,6 +158,7 @@ private fun Register(
                 else -> SyncBadge.Synced
             },
             unsent = pending,
+            onSettings = { settingsOpen = true },
             onLock = app.staffSession::lock
         )
         // only the outlet's edition renders; other editions never load (docs/ANDROID.md)
@@ -160,7 +170,8 @@ private fun Register(
                     settings = outlet,
                     staffId = staff.id,
                     staffName = staff.name,
-                    verifier = verifier
+                    verifier = verifier,
+                    printer = app.registerPrinter
                 )
             else -> EmptyState(stringResource(R.string.edition_unsupported_title), stringResource(R.string.edition_unsupported_message))
         }
