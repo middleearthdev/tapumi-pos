@@ -461,6 +461,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/device/sync/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send outbox events made on the device
+         * @description Idempotent by entity id: a repeated item answers duplicate. Each item is stored in its own transaction and answered on its own; HTTP 200 even when some are rejected (docs/OFFLINE_SYNC.md → Push).
+         */
+        post: operations["pushChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/device/staff/{staffId}/activate": {
         parameters: {
             query?: never;
@@ -795,6 +815,218 @@ export interface components {
             items: components["schemas"]["PullItem"][];
             modifierGroups: components["schemas"]["PullModifierGroup"][];
             staff: components["schemas"]["PullStaff"][];
+        };
+        /**
+         * Format: int64
+         * @description Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+         */
+        EpochMillis: number;
+        /** @enum {string} */
+        PushDiscountKind: "percent" | "amount";
+        PushModifier: {
+            /** Format: uuid */
+            groupId: string;
+            /** Format: uuid */
+            modifierId: string;
+            groupName: string;
+            name: string;
+            price: components["schemas"]["Rupiah"];
+        };
+        PushOrderLine: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            variantId: string;
+            itemName: string;
+            variantName: string;
+            categoryName: string;
+            unitPrice: components["schemas"]["Rupiah"];
+            /** Format: int64 */
+            qty: number;
+            note: string;
+            taxable: boolean;
+            serviceApplies: boolean;
+            discountKind?: components["schemas"]["PushDiscountKind"];
+            /** Format: int64 */
+            discountValue: number;
+            /** Format: uuid */
+            discountApprovedBy?: string;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            lineDiscount: number;
+            /** Format: int64 */
+            orderDiscount: number;
+            /** Format: int64 */
+            net: number;
+            modifiers: components["schemas"]["PushModifier"][];
+        };
+        PushPayment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shiftId: string;
+            method: components["schemas"]["PaymentMethodCode"];
+            amount: components["schemas"]["Rupiah"];
+            tendered: components["schemas"]["Rupiah"];
+            change: components["schemas"]["Rupiah"];
+            reference: string;
+            /** Format: uuid */
+            staffId: string;
+            occurredAtMillis: components["schemas"]["EpochMillis"];
+        };
+        /** @enum {string} */
+        PushOrderStatus: "open" | "paid" | "voided";
+        /** @description The whole order as the device last saved it; open is replaced by later snapshots, paid and voided are final. */
+        PushOrder: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shiftId: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: uuid */
+            deviceId: string;
+            /** Format: uuid */
+            staffId: string;
+            status: components["schemas"]["PushOrderStatus"];
+            orderType: components["schemas"]["OrderType"];
+            customerName: string;
+            receiptNo: string;
+            queueNo?: number;
+            /** Format: date */
+            businessDate: string;
+            createdAtMillis: components["schemas"]["EpochMillis"];
+            closedAtMillis?: components["schemas"]["EpochMillis"];
+            orderDiscountKind?: components["schemas"]["PushDiscountKind"];
+            /** Format: int64 */
+            orderDiscountValue: number;
+            /** Format: uuid */
+            orderDiscountApprovedBy?: string;
+            taxRateBp: number;
+            taxLabel: string;
+            taxInclusive: boolean;
+            serviceRateBp: number;
+            serviceTaxable: boolean;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            discountTotal: number;
+            /** Format: int64 */
+            subtotal: number;
+            /** Format: int64 */
+            service: number;
+            /** Format: int64 */
+            tax: number;
+            /** Format: int64 */
+            total: number;
+            /**
+             * Format: int64
+             * @description Cash rounding of the last tender, negative when rounded down.
+             */
+            roundingAmount: number;
+            voidReason: string;
+            /** Format: uuid */
+            voidedByStaffId?: string;
+            /** Format: uuid */
+            voidApprovedBy?: string;
+            lines: components["schemas"]["PushOrderLine"][];
+            payments: components["schemas"]["PushPayment"][];
+        };
+        /** @description Sent when opened and again when closed; a closed shift is final. */
+        PushShift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: uuid */
+            deviceId: string;
+            /** Format: uuid */
+            openedByStaffId: string;
+            openedAtMillis: components["schemas"]["EpochMillis"];
+            openingCash: components["schemas"]["Rupiah"];
+            /** Format: date */
+            businessDate: string;
+            /** Format: uuid */
+            closedByStaffId?: string;
+            closedAtMillis?: components["schemas"]["EpochMillis"];
+            countedCash?: components["schemas"]["Rupiah"];
+            /** Format: int64 */
+            expectedCash?: number;
+            /**
+             * Format: int64
+             * @description countedCash minus expectedCash; negative is a shortage.
+             */
+            difference?: number;
+            closeNote: string;
+        };
+        /** @enum {string} */
+        PushCashMovementKind: "in" | "out" | "no_sale";
+        PushCashMovement: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shiftId: string;
+            kind: components["schemas"]["PushCashMovementKind"];
+            amount: components["schemas"]["Rupiah"];
+            reason: string;
+            /** Format: uuid */
+            staffId: string;
+            /** Format: uuid */
+            approvedByStaffId?: string;
+            occurredAtMillis: components["schemas"]["EpochMillis"];
+        };
+        /** @description A manager or owner PIN approval (docs/AUTH.md). */
+        PushOverride: {
+            /** Format: uuid */
+            id: string;
+            action: string;
+            /** Format: uuid */
+            entityId: string;
+            /** Format: uuid */
+            requestedByStaffId: string;
+            /** Format: uuid */
+            approvedByStaffId: string;
+            reason: string;
+            occurredAtMillis: components["schemas"]["EpochMillis"];
+        };
+        /** @enum {string} */
+        PushEntity: "order" | "shift" | "cash_movement" | "override";
+        /** @description One outbox row; exactly the field named by entity is set. */
+        SyncPushItem: {
+            /**
+             * Format: uuid
+             * @description Outbox row id, echoed in the result.
+             */
+            id: string;
+            entity: components["schemas"]["PushEntity"];
+            order?: components["schemas"]["PushOrder"];
+            shift?: components["schemas"]["PushShift"];
+            cashMovement?: components["schemas"]["PushCashMovement"];
+            override?: components["schemas"]["PushOverride"];
+        };
+        SyncPushRequest: {
+            items: components["schemas"]["SyncPushItem"][];
+        };
+        /** @enum {string} */
+        PushStatus: "accepted" | "duplicate" | "rejected";
+        SyncPushItemResult: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["PushStatus"];
+            /** @description Set when rejected, e.g. validation_failed; never retried automatically. */
+            code?: string;
+        };
+        SyncPushResult: {
+            results: components["schemas"]["SyncPushItemResult"][];
+            /**
+             * Format: date-time
+             * @description Server clock, for the device's clock-skew warning.
+             */
+            serverTime: string;
         };
     };
     responses: {
@@ -1619,6 +1851,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncPull"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    pushChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncPushRequest"];
+            };
+        };
+        responses: {
+            /** @description One result per item, in request order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPushResult"];
                 };
             };
             400: components["responses"]["Problem"];

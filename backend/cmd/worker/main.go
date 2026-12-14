@@ -15,6 +15,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/jobs"
 	"github.com/middleearthdev/tapumi-pos/internal/core/logging"
+	"github.com/middleearthdev/tapumi-pos/internal/report"
 )
 
 func main() {
@@ -43,6 +44,7 @@ func run() error {
 
 	workers := river.NewWorkers()
 	periodic := jobs.RegisterSystem(workers, log)
+	report.Register(workers, pool)
 	client, err := jobs.NewRunner(pool, log, workers, periodic, 10)
 	if err != nil {
 		return err

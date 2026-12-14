@@ -1,0 +1,426 @@
+package sync
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
+
+	"github.com/middleearthdev/tapumi-pos/internal/apigen"
+	"github.com/middleearthdev/tapumi-pos/internal/core/bizday"
+	"github.com/middleearthdev/tapumi-pos/internal/core/clock"
+	"github.com/middleearthdev/tapumi-pos/internal/core/db"
+	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
+	"github.com/middleearthdev/tapumi-pos/internal/core/jobs"
+	"github.com/middleearthdev/tapumi-pos/internal/core/money"
+	"github.com/middleearthdev/tapumi-pos/internal/device"
+	"github.com/middleearthdev/tapumi-pos/internal/report"
+)
+
+// Rejection codes; a rejected item is never retried by the device (docs/OFFLINE_SYNC.md → Push).
+const (
+	CodeValidation      = "validation_failed"
+	CodeReceiptConflict = "receipt_conflict"
+)
+
+// Flags kept on stored rows for the owner to check; they never refuse a sale.
+const (
+	FlagPriceMismatch   = "price_mismatch"
+	FlagClockSkew       = "clock_skew"
+	FlagBusinessDateFix = "business_date_mismatch"
+)
+
+// MaxSkew is how far ahead of the server a device clock may run before the row is flagged.
+const MaxSkew = 5 * time.Minute
+
+// Pusher stores device outbox items; each item commits on its own so one bad item never blocks the rest.
+type Pusher struct {
+	Pool  *pgxpool.Pool
+	Jobs  *jobs.Client
+	Clock clock.Clock
+	Log   *slog.Logger
+}
+
+type rejection struct{ code, detail string }
+
+func (r rejection) Error() string { return r.code + ": " + r.detail }
+
+func reject(code, format string, args ...any) error {
+	return rejection{code, fmt.Sprintf(format, args...)}
+}
+
+var errDuplicate = errors.New("duplicate")
+
+type outletRule struct {
+	merchantID uuid.UUID
+	rule       bizday.Rule
+}
+
+// Push answers every item in request order.
+func (p *Pusher) Push(ctx context.Context, d device.Device, items []apigen.SyncPushItem) ([]apigen.SyncPushItemResult, error) {
+	rule, err := p.outletRule(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]apigen.SyncPushItemResult, len(items))
+	for i, it := range items {
+		out[i] = apigen.SyncPushItemResult{Id: it.Id, Status: apigen.Accepted}
+		err := db.InMerchantTxWithTx(ctx, p.Pool, func(tx pgx.Tx, q *dbq.Queries) error {
+			return p.store(ctx, tx, q, d, rule, it)
+		})
+		var rej rejection
+		switch {
+		case err == nil:
+		case errors.Is(err, errDuplicate):
+			out[i].Status = apigen.Duplicate
+		case errors.As(err, &rej):
+			code := rej.code
+			out[i].Status, out[i].Code = apigen.Rejected, &code
+			p.Log.WarnContext(ctx, "push rejected", "device_id", d.ID, "entity", it.Entity, "code", rej.code, "detail", rej.detail)
+		default:
+			return nil, fmt.Errorf("sync: push %s %s: %w", it.Entity, it.Id, err)
+		}
+	}
+	err = db.InMerchantTx(ctx, p.Pool, func(q *dbq.Queries) error {
+		return q.MarkDeviceSynced(ctx, dbq.MarkDeviceSyncedParams{SyncedAt: p.Clock.Now(), ID: d.ID})
+	})
+	return out, err
+}
+
+func (p *Pusher) outletRule(ctx context.Context, d device.Device) (outletRule, error) {
+	var o dbq.Outlet
+	err := db.InMerchantTx(ctx, p.Pool, func(q *dbq.Queries) error {
+		var err error
+		o, err = q.GetOutlet(ctx, d.OutletID)
+		return err
+	})
+	if err != nil {
+		return outletRule{}, fmt.Errorf("sync: outlet: %w", err)
+	}
+	loc, err := time.LoadLocation(o.Timezone)
+	if err != nil {
+		return outletRule{}, fmt.Errorf("sync: outlet timezone: %w", err)
+	}
+	starts := time.Duration(o.BusinessDayStartsAt.Microseconds) * time.Microsecond
+	return outletRule{merchantID: o.MerchantID, rule: bizday.Rule{Loc: loc, StartsAt: starts}}, nil
+}
+
+func (p *Pusher) store(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d device.Device, r outletRule, it apigen.SyncPushItem) error {
+	var err error
+	switch it.Entity {
+	case apigen.Order:
+		if it.Order == nil {
+			return reject(CodeValidation, "order missing")
+		}
+		err = p.storeOrder(ctx, tx, q, d, r, *it.Order)
+	case apigen.Shift:
+		if it.Shift == nil {
+			return reject(CodeValidation, "shift missing")
+		}
+		err = p.storeShift(ctx, q, d, r, *it.Shift)
+	case apigen.CashMovement:
+		if it.CashMovement == nil {
+			return reject(CodeValidation, "cashMovement missing")
+		}
+		err = p.storeCash(ctx, q, d, *it.CashMovement)
+	case apigen.Override:
+		if it.Override == nil {
+			return reject(CodeValidation, "override missing")
+		}
+		err = p.storeOverride(ctx, q, d, *it.Override)
+	default:
+		return reject(CodeValidation, "unknown entity %q", it.Entity)
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "23505":
+			if strings.HasSuffix(pgErr.ConstraintName, "_pkey") {
+				return reject(CodeValidation, "id already used: %s", pgErr.ConstraintName)
+			}
+			return reject(CodeReceiptConflict, "%s", pgErr.ConstraintName)
+		case "23514", "23502", "22P02":
+			return reject(CodeValidation, "%s", pgErr.Message)
+		}
+	}
+	return err
+}
+
+func millis(ms int64) time.Time { return time.UnixMilli(ms).UTC() }
+
+func optMillis(ms *int64) *time.Time {
+	if ms == nil {
+		return nil
+	}
+	t := millis(*ms)
+	return &t
+}
+
+func nullID(id *uuid.UUID) uuid.NullUUID {
+	if id == nil {
+		return uuid.NullUUID{}
+	}
+	return uuid.NullUUID{UUID: *id, Valid: true}
+}
+
+func pgDate(t time.Time) pgtype.Date { return pgtype.Date{Time: t, Valid: true} }
+
+func (p *Pusher) skewed(t time.Time, now time.Time) bool { return t.After(now.Add(MaxSkew)) }
+
+func (p *Pusher) storeShift(ctx context.Context, q *dbq.Queries, d device.Device, r outletRule, s apigen.PushShift) error {
+	if s.OutletId != d.OutletID || s.DeviceId != d.ID {
+		return reject(CodeValidation, "shift of another device")
+	}
+	now := p.Clock.Now()
+	openedAt := millis(s.OpenedAtMillis)
+	flags := []string{}
+	date := bizday.Date(openedAt, r.rule.Loc, r.rule.StartsAt)
+	if !date.Equal(s.BusinessDate.Time) {
+		flags = append(flags, FlagBusinessDateFix)
+	}
+	if p.skewed(openedAt, now) || (s.ClosedAtMillis != nil && p.skewed(millis(*s.ClosedAtMillis), now)) {
+		flags = append(flags, FlagClockSkew)
+	}
+	cur, err := q.GetShiftForPush(ctx, s.Id)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return q.InsertShift(ctx, dbq.InsertShiftParams{
+			ID: s.Id, OutletID: d.OutletID, DeviceID: d.ID, OpenedBy: s.OpenedByStaffId, OpenedAt: openedAt,
+			OpeningCash: s.OpeningCash, BusinessDate: pgDate(date), ClosedBy: nullID(s.ClosedByStaffId),
+			ClosedAt: optMillis(s.ClosedAtMillis), CountedCash: s.CountedCash, ExpectedCash: s.ExpectedCash,
+			Difference: s.Difference, CloseNote: s.CloseNote, Flags: flags, ReceivedAt: now,
+		})
+	case err != nil:
+		return err
+	case cur.DeviceID != d.ID:
+		return reject(CodeValidation, "shift id used by another device")
+	case cur.ClosedAt != nil:
+		return errDuplicate
+	}
+	return q.UpdateOpenShift(ctx, dbq.UpdateOpenShiftParams{
+		ID: s.Id, OpenedBy: s.OpenedByStaffId, OpenedAt: openedAt, OpeningCash: s.OpeningCash,
+		BusinessDate: pgDate(date), ClosedBy: nullID(s.ClosedByStaffId), ClosedAt: optMillis(s.ClosedAtMillis),
+		CountedCash: s.CountedCash, ExpectedCash: s.ExpectedCash, Difference: s.Difference, CloseNote: s.CloseNote,
+		Flags: flags,
+	})
+}
+
+func discountOf(kind *apigen.PushDiscountKind, value int64) *money.Discount {
+	if kind == nil || value <= 0 {
+		return nil
+	}
+	return &money.Discount{Kind: money.DiscountKind(*kind), Value: value}
+}
+
+// priceMatches reprices the order with the same rules as the device and compares every total.
+func priceMatches(o apigen.PushOrder) bool {
+	in := money.Order{
+		Settings: money.Settings{
+			TaxRateBP: int64(o.TaxRateBp), TaxInclusive: o.TaxInclusive,
+			ServiceRateBP: int64(o.ServiceRateBp), ServiceTaxable: o.ServiceTaxable,
+		},
+		OrderDiscount: discountOf(o.OrderDiscountKind, o.OrderDiscountValue),
+	}
+	for _, l := range o.Lines {
+		in.Lines = append(in.Lines, money.Line{
+			UnitPrice: l.UnitPrice, Qty: l.Qty, Taxable: l.Taxable, ServiceApplies: l.ServiceApplies,
+			Discount: discountOf(l.DiscountKind, l.DiscountValue),
+		})
+	}
+	got := money.Price(in)
+	if got.Gross != o.Gross || got.DiscountTotal != o.DiscountTotal || got.Subtotal != o.Subtotal ||
+		got.Service != o.Service || got.Tax != o.Tax || got.Total != o.Total {
+		return false
+	}
+	for i, l := range o.Lines {
+		g := got.Lines[i]
+		if g.Gross != l.Gross || g.Discount != l.LineDiscount || g.OrderDiscount != l.OrderDiscount || g.Net != l.Net {
+			return false
+		}
+	}
+	return true
+}
+
+// orderFlags checks money, the device clock and the business date; a wrong date is replaced by the server's.
+func (p *Pusher) orderFlags(o apigen.PushOrder, r outletRule, now time.Time) ([]string, time.Time) {
+	flags := []string{}
+	if !priceMatches(o) {
+		flags = append(flags, FlagPriceMismatch)
+	}
+	opened := millis(o.CreatedAtMillis)
+	last := opened
+	if o.ClosedAtMillis != nil {
+		last = millis(*o.ClosedAtMillis)
+	}
+	if p.skewed(opened, now) || p.skewed(last, now) {
+		flags = append(flags, FlagClockSkew)
+	}
+	// an Open bill is numbered when saved or paid, so its date lies between opening and closing
+	lo := bizday.Date(opened, r.rule.Loc, r.rule.StartsAt)
+	hi := bizday.Date(last, r.rule.Loc, r.rule.StartsAt)
+	date := o.BusinessDate.Time
+	if date.Before(lo) || date.After(hi) {
+		flags = append(flags, FlagBusinessDateFix)
+		date = hi
+	}
+	return flags, date
+}
+
+func (p *Pusher) storeOrder(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d device.Device, r outletRule, o apigen.PushOrder) error {
+	if o.OutletId != d.OutletID || o.DeviceId != d.ID {
+		return reject(CodeValidation, "order of another device")
+	}
+	if o.ReceiptNo == "" {
+		return reject(CodeValidation, "receiptNo missing")
+	}
+	if o.TaxRateBp > 10000 || o.ServiceRateBp > 10000 || (o.QueueNo != nil && (*o.QueueNo < 0 || *o.QueueNo > 99999)) {
+		return reject(CodeValidation, "rate or queue number out of range")
+	}
+	for _, l := range o.Lines {
+		if l.Position < 0 || l.Position > 9999 {
+			return reject(CodeValidation, "line position out of range")
+		}
+	}
+	now := p.Clock.Now()
+	flags, date := p.orderFlags(o, r, now)
+	var queueNo *int32
+	if o.QueueNo != nil {
+		v := int32(*o.QueueNo) //nolint:gosec // bounded above
+		queueNo = &v
+	}
+	var discountKind *string
+	if o.OrderDiscountKind != nil {
+		k := string(*o.OrderDiscountKind)
+		discountKind = &k
+	}
+	cur, err := q.GetOrderForPush(ctx, o.Id)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		err = q.InsertOpenOrder(ctx, dbq.InsertOpenOrderParams{
+			ID: o.Id, OutletID: d.OutletID, DeviceID: d.ID, ShiftID: o.ShiftId, StaffID: o.StaffId,
+			OrderType: string(o.OrderType), CustomerName: o.CustomerName, ReceiptNo: o.ReceiptNo, QueueNo: queueNo,
+			BusinessDate: pgDate(date), OpenedAt: millis(o.CreatedAtMillis), ClosedAt: optMillis(o.ClosedAtMillis),
+			OrderDiscountKind: discountKind, OrderDiscountValue: o.OrderDiscountValue,
+			OrderDiscountApprovedBy: nullID(o.OrderDiscountApprovedBy), TaxRateBp: int32(o.TaxRateBp), //nolint:gosec // bounded above
+			TaxLabel: o.TaxLabel, TaxInclusive: o.TaxInclusive, ServiceRateBp: int32(o.ServiceRateBp), //nolint:gosec // bounded above
+			ServiceTaxable: o.ServiceTaxable, Gross: o.Gross, DiscountTotal: o.DiscountTotal, Subtotal: o.Subtotal,
+			Service: o.Service, Tax: o.Tax, Total: o.Total, RoundingAmount: o.RoundingAmount, VoidReason: o.VoidReason,
+			VoidedBy: nullID(o.VoidedByStaffId), VoidApprovedBy: nullID(o.VoidApprovedBy), Flags: flags, ReceivedAt: now,
+		})
+	case err != nil:
+		return err
+	case cur.DeviceID != d.ID:
+		return reject(CodeValidation, "order id used by another device")
+	case cur.Status != string(apigen.Open):
+		return errDuplicate
+	default:
+		err = q.UpdateOpenOrder(ctx, dbq.UpdateOpenOrderParams{
+			ID: o.Id, ShiftID: o.ShiftId, StaffID: o.StaffId,
+			OrderType: string(o.OrderType), CustomerName: o.CustomerName, ReceiptNo: o.ReceiptNo, QueueNo: queueNo,
+			BusinessDate: pgDate(date), OpenedAt: millis(o.CreatedAtMillis), ClosedAt: optMillis(o.ClosedAtMillis),
+			OrderDiscountKind: discountKind, OrderDiscountValue: o.OrderDiscountValue,
+			OrderDiscountApprovedBy: nullID(o.OrderDiscountApprovedBy), TaxRateBp: int32(o.TaxRateBp), //nolint:gosec // bounded above
+			TaxLabel: o.TaxLabel, TaxInclusive: o.TaxInclusive, ServiceRateBp: int32(o.ServiceRateBp), //nolint:gosec // bounded above
+			ServiceTaxable: o.ServiceTaxable, Gross: o.Gross, DiscountTotal: o.DiscountTotal, Subtotal: o.Subtotal,
+			Service: o.Service, Tax: o.Tax, Total: o.Total, RoundingAmount: o.RoundingAmount, VoidReason: o.VoidReason,
+			VoidedBy: nullID(o.VoidedByStaffId), VoidApprovedBy: nullID(o.VoidApprovedBy), Flags: flags, ReceivedAt: now,
+		})
+	}
+	if err != nil {
+		return err
+	}
+	if err := p.storeChildren(ctx, q, o); err != nil {
+		return err
+	}
+	if o.Status == apigen.Open {
+		return nil
+	}
+	if err := q.SetOrderStatus(ctx, dbq.SetOrderStatusParams{ID: o.Id, Status: string(o.Status)}); err != nil {
+		return err
+	}
+	return p.enqueueRollup(ctx, tx, r.merchantID, d.OutletID, date)
+}
+
+func (p *Pusher) storeChildren(ctx context.Context, q *dbq.Queries, o apigen.PushOrder) error {
+	if err := q.DeleteOrderLines(ctx, o.Id); err != nil {
+		return err
+	}
+	for _, l := range o.Lines {
+		mods, err := json.Marshal(l.Modifiers)
+		if err != nil {
+			return err
+		}
+		var kind *string
+		if l.DiscountKind != nil {
+			k := string(*l.DiscountKind)
+			kind = &k
+		}
+		if err := q.InsertOrderLine(ctx, dbq.InsertOrderLineParams{
+			ID: l.Id, OrderID: o.Id, Position: int32(l.Position), ItemID: l.ItemId, VariantID: l.VariantId, //nolint:gosec // bounded in storeOrder
+			ItemName: l.ItemName, VariantName: l.VariantName, CategoryName: l.CategoryName, UnitPrice: l.UnitPrice,
+			Quantity: l.Qty, Note: l.Note, Taxable: l.Taxable, ServiceApplies: l.ServiceApplies, DiscountKind: kind,
+			DiscountValue: l.DiscountValue, DiscountApprovedBy: nullID(l.DiscountApprovedBy), Gross: l.Gross,
+			LineDiscount: l.LineDiscount, OrderDiscount: l.OrderDiscount, LineNet: l.Net, Modifiers: mods,
+		}); err != nil {
+			return err
+		}
+	}
+	for _, pay := range o.Payments {
+		if err := q.InsertPayment(ctx, dbq.InsertPaymentParams{
+			ID: pay.Id, OrderID: o.Id, ShiftID: pay.ShiftId, MethodCode: string(pay.Method), Amount: pay.Amount,
+			Tendered: pay.Tendered, Change: pay.Change, Reference: pay.Reference, StaffID: pay.StaffId,
+			OccurredAt: millis(pay.OccurredAtMillis),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// enqueueRollup inserts the report job in the same transaction; River tables are outside RLS, so the owner role inserts it.
+func (p *Pusher) enqueueRollup(ctx context.Context, tx pgx.Tx, merchantID, outletID uuid.UUID, date time.Time) error {
+	if p.Jobs == nil {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, "RESET ROLE"); err != nil {
+		return err
+	}
+	_, err := p.Jobs.InsertTx(ctx, tx, report.RollupArgs{
+		MerchantID: merchantID, OutletID: outletID, BusinessDate: date.Format(time.DateOnly),
+	}, &river.InsertOpts{MaxAttempts: 10})
+	return err
+}
+
+func (p *Pusher) storeCash(ctx context.Context, q *dbq.Queries, d device.Device, c apigen.PushCashMovement) error {
+	n, err := q.InsertCashMovement(ctx, dbq.InsertCashMovementParams{
+		ID: c.Id, OutletID: d.OutletID, DeviceID: d.ID, ShiftID: c.ShiftId, Kind: string(c.Kind), Amount: c.Amount,
+		Reason: c.Reason, StaffID: c.StaffId, ApprovedBy: nullID(c.ApprovedByStaffId),
+		OccurredAt: millis(c.OccurredAtMillis), ReceivedAt: p.Clock.Now(),
+	})
+	if err == nil && n == 0 {
+		return errDuplicate
+	}
+	return err
+}
+
+func (p *Pusher) storeOverride(ctx context.Context, q *dbq.Queries, d device.Device, o apigen.PushOverride) error {
+	n, err := q.InsertOverride(ctx, dbq.InsertOverrideParams{
+		ID: o.Id, OutletID: d.OutletID, DeviceID: d.ID, Action: o.Action, EntityID: o.EntityId,
+		RequestedBy: o.RequestedByStaffId, ApproverStaffID: o.ApprovedByStaffId, Reason: o.Reason,
+		OccurredAt: millis(o.OccurredAtMillis), ReceivedAt: p.Clock.Now(),
+	})
+	if err == nil && n == 0 {
+		return errDuplicate
+	}
+	return err
+}

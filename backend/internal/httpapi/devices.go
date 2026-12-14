@@ -167,3 +167,21 @@ func pullItem(it catalog.Item) apigen.PullItem {
 		Variants: x.Variants, ModifierGroupIds: x.ModifierGroupIds, Deleted: it.Deleted,
 	}
 }
+
+// PushChanges stores outbox items from the device; per-item outcomes, never a whole-batch failure for one bad item.
+func (s *Server) PushChanges(ctx context.Context, req apigen.PushChangesRequestObject) (apigen.PushChangesResponseObject, error) {
+	d, ok := device.From(ctx)
+	if !ok {
+		return nil, problem.Unauthorized()
+	}
+	if req.Body == nil || len(req.Body.Items) == 0 || len(req.Body.Items) > maxPushItems {
+		return nil, problem.BadRequest("items harus berisi 1 sampai 100 transaksi.")
+	}
+	results, err := s.d.Pusher.Push(ctx, d, req.Body.Items)
+	if err != nil {
+		return nil, err
+	}
+	return apigen.PushChanges200JSONResponse{Results: results, ServerTime: s.d.Pusher.Clock.Now()}, nil
+}
+
+const maxPushItems = 100
