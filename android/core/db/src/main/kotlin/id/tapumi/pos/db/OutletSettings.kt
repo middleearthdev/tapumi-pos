@@ -1,0 +1,33 @@
+package id.tapumi.pos.db
+
+import androidx.room.Dao
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+/** The paired outlet from /v1/device/me; a device belongs to exactly one outlet. */
+@Entity(tableName = "outlet_settings")
+data class OutletSettingsEntity(
+    @PrimaryKey val outletId: String,
+    val name: String,
+    val edition: String,
+    val timezone: String,
+    val businessDayStartsAt: String,
+    val taxRateBp: Int,
+    val taxLabel: String,
+    val taxInclusive: Boolean,
+    val serviceRateBp: Int,
+    val serviceTaxable: Boolean,
+    val updatedAtMillis: Long
+)
+
+@Dao
+interface OutletSettingsDao {
+    @Query("SELECT * FROM outlet_settings LIMIT 1")
+    fun observe(): Flow<OutletSettingsEntity?>
+
+    @Upsert
+    suspend fun upsert(settings: OutletSettingsEntity)
+}

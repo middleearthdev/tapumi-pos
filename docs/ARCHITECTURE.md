@@ -26,7 +26,7 @@ Kriteria: cepat, hemat resource, APK kecil, dukungan printer/hardware luas.
 | Backend | **Go** | Satu biner, RAM puluhan MB, sama dengan Tapumi. Beban POS (terima sinkron, rollup laporan) dibatasi Postgres, bukan CPU. |
 | Rust | **Tidak dipakai** | Tidak ada komputasi berat di kasir maupun server; JNI menambah 1–3 MB per ABI, crash native, build NDK, dan bahasa keempat. Logika bersama Go/Kotlin dijaga dengan vektor test bersama (`CONVENTIONS.md`). Pertimbangkan ulang hanya bila ada iOS/desktop dan mesin sinkron perlu satu kode (Kotlin Multiplatform juga kandidat), atau profiling membuktikan hotspot. |
 | Redis | **Dipakai sejak awal** (diputuskan founder) | Pola sama dengan Tapumi (`GETDEL` kode pairing, rate limit, anti-replay); rate limit tetap benar saat API lebih dari satu instance; siap untuk pub/sub real-time edisi Table. Hanya data yang boleh hilang; Redis mati = fitur terkait gagal tertutup (pairing/rate limit), penjualan di tablet tetap jalan karena offline-first. Instance sendiri, tidak berbagi dengan Tapumi. |
-| Web backoffice | **Next.js ekspor statis** | Konsisten dengan Tapumi, tanpa server Node: file statis di Caddy/CDN, semua data lewat API dengan cookie sesi dari API. Konsekuensi: tidak ada route handler, server action, atau middleware Next; penjaga login di klien, otorisasi tetap di API. |
+| Web backoffice | **Next.js ekspor statis** | Konsisten dengan Tapumi, tanpa server Node: Caddy menyajikan file statis di `pos.tapumi.app` dan meneruskan `/v1/*` ke API di origin yang sama, jadi cookie sesi owner tetap first-party tanpa CORS (dev: rewrite `next dev` ke API lokal). Konsekuensi: tidak ada route handler, server action, atau middleware Next; penjaga login di klien, otorisasi tetap di API. |
 
 ## URL (usulan)
 

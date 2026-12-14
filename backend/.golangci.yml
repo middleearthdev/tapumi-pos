@@ -1,0 +1,25 @@
+version: "2"
+run:
+  build-tags: [integration]
+linters:
+  enable: [errcheck, staticcheck, gosec, revive, govet, ineffassign, unused, errorlint, bodyclose]
+  settings:
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+        - name: error-return
+        - name: error-naming
+        - name: context-as-argument
+        - name: unused-parameter
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go
+        linters: [gosec, errcheck]
+formatters:
+  enable: [gofmt, goimports]
+  settings:
+    goimports:
+      local-prefixes: [github.com/middleearthdev/tapumi-pos]

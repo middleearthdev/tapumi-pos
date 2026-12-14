@@ -1,0 +1,85 @@
+// Command api serves the HTTP API for the cashier app and the backoffice.
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/middleearthdev/tapumi-pos/internal/core/clock"
+	"github.com/middleearthdev/tapumi-pos/internal/core/config"
+	"github.com/middleearthdev/tapumi-pos/internal/core/db"
+	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
+	"github.com/middleearthdev/tapumi-pos/internal/core/logging"
+	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
+	"github.com/middleearthdev/tapumi-pos/internal/device"
+	"github.com/middleearthdev/tapumi-pos/internal/httpapi"
+	"github.com/middleearthdev/tapumi-pos/internal/tenant"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("api stopped", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load(nil)
+	if err != nil {
+		return err
+	}
+	log := logging.New(os.Stdout, cfg.LogLevel).With("service", "api", "env", cfg.Env, "version", cfg.Version)
+	slog.SetDefault(log)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := db.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	rdb, err := redisx.Open(ctx, cfg.RedisURL)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rdb.Close() }()
+
+	tenants := tenant.NewService(pool)
+	handler := httpapi.Router(httpapi.Deps{
+		Log:     log,
+		Version: cfg.Version,
+		DB:      pool,
+		Redis:   redisx.Pinger{Client: rdb},
+		Devices: device.NewService(pool, clock.Real{}),
+		Outlets: func(ctx context.Context, d device.Device) (dbq.Outlet, error) { return tenants.Outlet(ctx, d.OutletID) },
+	})
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+	errc := make(chan error, 1)
+	go func() { errc <- srv.ListenAndServe() }()
+	log.Info("listening", "addr", cfg.HTTPAddr)
+
+	select {
+	case err := <-errc:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+	case <-ctx.Done():
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	return srv.Shutdown(shutdownCtx)
+}

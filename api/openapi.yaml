@@ -1,0 +1,122 @@
+openapi: 3.1.0
+info:
+  title: Tapumi POS API
+  version: 0.1.0
+  description: Contract for the cashier app, the backoffice and the worker. Conventions in docs/API.md.
+servers:
+  - url: https://api.pos.tapumi.app
+  - url: http://localhost:8080
+tags:
+  - name: system
+  - name: device
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      tags: [system]
+      summary: Liveness and dependency check
+      security: []
+      responses:
+        "200":
+          description: API, Postgres and Redis are reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/device/me:
+    get:
+      operationId: getDeviceMe
+      tags: [device]
+      summary: The paired device and its outlet
+      security:
+        - deviceToken: []
+      responses:
+        "200":
+          description: Device identity and outlet settings needed before the first pull
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceMe"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: Device token issued once at pairing; stored in Android Keystore.
+  responses:
+    Problem:
+      description: RFC 9457 problem
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        code:
+          type: string
+          description: Stable machine-readable code, e.g. device_revoked, rate_limited.
+        instance: {type: string}
+    Health:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        version: {type: string}
+    Edition:
+      type: string
+      enum: [counter, table, bakery]
+      description: Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
+    DeviceMe:
+      type: object
+      required: [device, outlet]
+      properties:
+        device:
+          $ref: "#/components/schemas/Device"
+        outlet:
+          $ref: "#/components/schemas/Outlet"
+    Device:
+      type: object
+      required: [id, name, deviceCode]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        deviceCode:
+          type: string
+          pattern: "^[A-Z0-9]{2}$"
+    Outlet:
+      type: object
+      required: [id, name, edition, timezone, businessDayStartsAt, taxRateBp, taxLabel, taxInclusive, serviceRateBp, serviceTaxable]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        edition:
+          $ref: "#/components/schemas/Edition"
+        timezone:
+          type: string
+          description: IANA zone, e.g. Asia/Jakarta.
+        businessDayStartsAt:
+          type: string
+          pattern: "^[0-2][0-9]:[0-5][0-9]$"
+          description: Local clock time the business date rolls over (docs/ORDERS.md).
+        taxRateBp:
+          type: integer
+          description: Basis points; 1000 = 10%.
+        taxLabel: {type: string}
+        taxInclusive: {type: boolean}
+        serviceRateBp: {type: integer}
+        serviceTaxable: {type: boolean}

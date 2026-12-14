@@ -1,0 +1,9 @@
+package: apigen
+output: apigen.gen.go
+generate:
+  chi-server: true
+  strict-server: true
+  models: true
+  embedded-spec: false
+output-options:
+  skip-prune: false
