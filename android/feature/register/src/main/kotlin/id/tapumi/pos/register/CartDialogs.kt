@@ -92,7 +92,8 @@ fun VoidDialog(
     onVoid: (String) -> Unit,
     onDismiss: () -> Unit,
     title: String? = null,
-    message: String? = null
+    message: String? = null,
+    confirm: String? = null
 ) {
     var reason by remember { mutableStateOf("") }
     val presets = listOf(R.string.void_reason_cancel, R.string.void_reason_mistake, R.string.void_reason_test).map { stringResource(it) }
@@ -120,7 +121,7 @@ fun VoidDialog(
         },
         confirmButton = {
             Button(enabled = !numbered || reason.isNotBlank(), onClick = { onVoid(reason) }) {
-                Text(stringResource(R.string.void_confirm), color = MaterialTheme.colorScheme.onPrimary)
+                Text(confirm ?: stringResource(R.string.void_confirm), color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }

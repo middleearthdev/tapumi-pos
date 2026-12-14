@@ -483,6 +483,7 @@ private fun Sell(
             numbered = true,
             title = stringResource(SharedR.string.void_item_title),
             message = stringResource(SharedR.string.void_item_help, line.itemName, line.kitchenQty.toInt()),
+            confirm = stringResource(SharedR.string.void_item_confirm),
             onVoid = { reason ->
                 voidingItem = null
                 approval =

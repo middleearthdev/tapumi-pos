@@ -32,7 +32,7 @@
     <string name="reason_sent_to_kitchen">Item ini sudah dicetak ke dapur. Mengurangi atau menghapusnya butuh alasan dan PIN manajer.</string>
     <string name="void_item_title">Void item</string>
     <string name="void_item_help">%1$s sudah dicetak ke dapur (%2$d). Dapur menerima tiket BATAL untuk jumlah yang dikurangi.</string>
-    <string name="void_item_keep">Sisa setelah void</string>
+    <string name="void_item_confirm">Void item</string>
     <string name="item_variant">Varian</string>
     <string name="item_pick_one">pilih 1</string>
     <string name="item_pick_range">pilih %1$d–%2$d</string>

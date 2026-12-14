@@ -285,8 +285,8 @@ private fun PrinterPicker(
             }
         },
         confirmButton = {
-            Button(enabled = config != null, onClick = { config?.let(onSave) }) { Text(stringResource(R.string.action_save)) }
+            Button(enabled = config != null, onClick = { config?.let(onSave) }) { Text(stringResource(R.string.settings_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } }
     )
 }

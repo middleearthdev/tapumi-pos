@@ -49,38 +49,40 @@ fun SyncSettingsScreen(
     onSendAgain: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val never = stringResource(R.string.sync_never)
+    val never = stringResource(R.string.settings_sync_never)
     val time = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(zone)
     fun at(ms: Long?) = ms?.let { time.format(Instant.ofEpochMilli(it)) } ?: never
 
     Column(modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.sync_status), style = MaterialTheme.typography.titleLarge)
-                Line(stringResource(R.string.sync_unsent), overview.pending.toString())
-                Line(stringResource(R.string.sync_rejected_count), overview.rejected.size.toString())
-                Line(stringResource(R.string.sync_last_push), at(overview.lastPushMillis))
-                Line(stringResource(R.string.sync_last_pull), at(overview.lastPullMillis))
-                overview.clockSkewMillis?.let { Line(stringResource(R.string.sync_clock), seconds(it)) }
+                Text(stringResource(R.string.settings_sync_status), style = MaterialTheme.typography.titleLarge)
+                Line(stringResource(R.string.settings_sync_unsent), overview.pending.toString())
+                Line(stringResource(R.string.settings_sync_rejected_count), overview.rejected.size.toString())
+                Line(stringResource(R.string.settings_sync_last_push), at(overview.lastPushMillis))
+                Line(stringResource(R.string.settings_sync_last_pull), at(overview.lastPullMillis))
+                overview.clockSkewMillis?.let { Line(stringResource(R.string.settings_sync_clock), seconds(it)) }
                 when {
-                    overview.revoked -> Note(stringResource(R.string.sync_revoked), warn = true)
-                    !overview.online -> Note(stringResource(R.string.sync_offline), warn = false)
-                    overview.running -> Note(stringResource(R.string.sync_running), warn = false)
+                    overview.revoked -> Note(stringResource(R.string.settings_sync_revoked), warn = true)
+                    !overview.online -> Note(stringResource(R.string.settings_sync_offline), warn = false)
+                    overview.running -> Note(stringResource(R.string.settings_sync_running), warn = false)
                 }
                 if (overview.clockWrong) {
-                    Note(stringResource(R.string.sync_clock_wrong, seconds(overview.clockSkewMillis ?: 0)), warn = true)
+                    Note(stringResource(R.string.settings_sync_clock_wrong, seconds(overview.clockSkewMillis ?: 0)), warn = true)
                 }
-                Button(onClick = onSyncNow, enabled = overview.online && !overview.running) { Text(stringResource(R.string.sync_now)) }
+                Button(onClick = onSyncNow, enabled = overview.online && !overview.running) {
+                    Text(stringResource(R.string.settings_sync_now))
+                }
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.sync_rejected_title), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.settings_sync_rejected_title), style = MaterialTheme.typography.titleLarge)
                 if (overview.rejected.isEmpty()) {
-                    Text(stringResource(R.string.sync_rejected_empty), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.settings_sync_rejected_empty), style = MaterialTheme.typography.bodyMedium)
                     return@Column
                 }
-                Text(stringResource(R.string.sync_rejected_help), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.settings_sync_rejected_help), style = MaterialTheme.typography.bodyMedium)
                 overview.rejected.forEach { r ->
                     HorizontalDivider()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -91,7 +93,9 @@ fun SyncSettingsScreen(
                         r.total?.let { Text(formatRupiah(it), style = MaterialTheme.typography.titleMedium) }
                     }
                 }
-                OutlinedButton(onClick = onSendAgain, enabled = !overview.revoked) { Text(stringResource(R.string.sync_send_again)) }
+                OutlinedButton(onClick = onSendAgain, enabled = !overview.revoked) {
+                    Text(stringResource(R.string.settings_sync_send_again))
+                }
             }
         }
     }
