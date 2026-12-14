@@ -1,6 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_title">Printer</string>
+    <string name="settings_title">Settings</string>
+    <string name="tab_printer">Printer</string>
+    <string name="tab_sync">Sync</string>
+    <string name="sync_status">Status</string>
+    <string name="sync_unsent">Belum terkirim</string>
+    <string name="sync_rejected_count">Ditolak server</string>
+    <string name="sync_last_push">Terakhir kirim</string>
+    <string name="sync_last_pull">Terakhir ambil data</string>
+    <string name="sync_never">Belum pernah</string>
+    <string name="sync_clock">Selisih jam tablet</string>
+    <string name="sync_clock_wrong">Jam tablet berbeda %1$s dari server. Atur jam ke otomatis di pengaturan tablet supaya laporan tidak salah hari.</string>
+    <string name="sync_offline">Tablet sedang offline. Penjualan tetap tersimpan dan terkirim otomatis saat internet kembali.</string>
+    <string name="sync_running">Sedang sinkron…</string>
+    <string name="sync_revoked">Perangkat ini sudah dicabut. Penjualan sebelum dicabut tetap dikirim; yang terjadi sesudahnya ditolak server.</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_rejected_title">Rejected</string>
+    <string name="sync_rejected_help">Transaksi yang ditolak tetap ada di tablet dan tetap dihitung di shift, tapi belum masuk laporan backoffice. Kirim ulang setelah penyebabnya diperbaiki; yang masih tidak valid akan ditolak lagi.</string>
+    <string name="sync_rejected_empty">Tidak ada transaksi yang ditolak.</string>
+    <string name="sync_send_again">Send again</string>
+    <string name="entity_order">Pesanan %1$s</string>
+    <string name="entity_shift">Shift</string>
+    <string name="entity_cash">Kas masuk/keluar atau buka laci</string>
+    <string name="entity_override">Persetujuan manajer</string>
+    <string name="reason_validation">Data tidak lolos pemeriksaan server.</string>
+    <string name="reason_receipt">Nomor struk sudah dipakai transaksi lain.</string>
+    <string name="reason_revoked">Terjadi setelah perangkat dicabut.</string>
+    <string name="reason_payload">Data di tablet rusak dan tidak bisa dibaca.</string>
+    <string name="reason_other">Ditolak server (%1$s).</string>
     <string name="settings_back">Back</string>
     <string name="receipt_printer">Receipt printer</string>
     <string name="kitchen_tickets">Kitchen tickets</string>

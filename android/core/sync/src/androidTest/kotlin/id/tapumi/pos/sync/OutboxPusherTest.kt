@@ -213,6 +213,34 @@ class OutboxPusherTest {
         }
 
     @Test
+    fun rejectedRowsCanBeSentAgainByHand() =
+        runBlocking {
+            val orderId = sellADay()
+            fake.rejectEntity = "order"
+            pusher.push()
+            val rejected = pusher.rejected.first().single()
+            assertEquals("validation_failed", rejected.lastError)
+            assertEquals(db.sales().order(orderId)!!.receiptNo, rejected.receiptNo)
+
+            fake.rejectEntity = null
+            pusher.retryRejected()
+            assertEquals(SyncStates.PENDING, db.sales().order(orderId)!!.syncState)
+            assertEquals(SyncState.Idle, pusher.push())
+            assertEquals(0, pusher.failed.first())
+            assertEquals(SyncStates.SYNCED, db.sales().order(orderId)!!.syncState)
+        }
+
+    @Test
+    fun revokedDeviceStillSendsItsSales() =
+        runBlocking {
+            sellADay()
+            db.device().markRevoked()
+            assertEquals(SyncState.Revoked, pusher.push())
+            assertEquals(3, fake.received.size)
+            assertEquals(0, pusher.pending.first())
+        }
+
+    @Test
     fun recordsClockSkewFromServerTime() =
         runBlocking {
             assertNull(pusher.clockSkewMillis.first())

@@ -74,6 +74,24 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate3To4KeepsOpenBillLines() {
+        helper.createDatabase(dbName, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO order_lines (id, orderId, position, itemId, variantId, itemName, variantName, categoryName, unitPrice, qty, " +
+                    "note, taxable, serviceApplies, discountValue, gross, lineDiscount, orderDiscount, net) " +
+                    "VALUES ('l1', 'o1', 0, 'i1', 'v1', 'Kopi Susu', 'Regular', 'Kopi', 25000, 2, '', 1, 1, 0, 50000, 0, 0, 50000)"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 4, true, Migrations.MIGRATION_3_4).use { db ->
+            db.query("SELECT qty, kitchenQty FROM order_lines WHERE id = 'l1'").use { c ->
+                c.moveToFirst()
+                assertEquals(2, c.getInt(0))
+                assertEquals(0, c.getInt(1))
+            }
+        }
+    }
+
+    @Test
     fun everyVersionOpensWithAllMigrations() {
         helper.createDatabase(dbName, 1).close()
         helper.runMigrationsAndValidate(

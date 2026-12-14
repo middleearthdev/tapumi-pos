@@ -31,6 +31,7 @@ import (
 const (
 	CodeValidation      = "validation_failed"
 	CodeReceiptConflict = "receipt_conflict"
+	CodeDeviceRevoked   = "device_revoked"
 )
 
 // Flags kept on stored rows for the owner to check; they never refuse a sale.
@@ -115,7 +116,41 @@ func (p *Pusher) outletRule(ctx context.Context, d device.Device) (outletRule, e
 	return outletRule{merchantID: o.MerchantID, rule: bizday.Rule{Loc: loc, StartsAt: starts}}, nil
 }
 
+// lastOccurred is the latest device time in an item; nil when the payload is missing.
+func lastOccurred(it apigen.SyncPushItem) *int64 {
+	latest := func(ts ...*int64) *int64 {
+		var m *int64
+		for _, t := range ts {
+			if t != nil && (m == nil || *t > *m) {
+				m = t
+			}
+		}
+		return m
+	}
+	switch {
+	case it.Order != nil:
+		ts := []*int64{&it.Order.CreatedAtMillis, it.Order.ClosedAtMillis}
+		for i := range it.Order.Payments {
+			ts = append(ts, &it.Order.Payments[i].OccurredAtMillis)
+		}
+		return latest(ts...)
+	case it.Shift != nil:
+		return latest(&it.Shift.OpenedAtMillis, it.Shift.ClosedAtMillis)
+	case it.CashMovement != nil:
+		return &it.CashMovement.OccurredAtMillis
+	case it.Override != nil:
+		return &it.Override.OccurredAtMillis
+	}
+	return nil
+}
+
 func (p *Pusher) store(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d device.Device, r outletRule, it apigen.SyncPushItem) error {
+	if d.RevokedAt != nil {
+		// anything the device did after it was removed is refused; earlier sales still count (docs/OFFLINE_SYNC.md)
+		if t := lastOccurred(it); t == nil || millis(*t).After(*d.RevokedAt) {
+			return reject(CodeDeviceRevoked, "event after revoke")
+		}
+	}
 	var err error
 	switch it.Entity {
 	case apigen.Order:

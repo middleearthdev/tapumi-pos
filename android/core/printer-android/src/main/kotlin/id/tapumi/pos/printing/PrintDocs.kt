@@ -65,9 +65,11 @@ class PrintDocs(
         )
     }
 
+    /** Whole order by default; an add-on or BATAL ticket passes just its items. */
     suspend fun kitchenTicket(
         orderId: String,
-        kind: TicketKind = TicketKind.New
+        kind: TicketKind = TicketKind.New,
+        items: List<KitchenItem>? = null
     ): KitchenTicketDoc? {
         val o = db.sales().order(orderId) ?: return null
         val outlet = db.outletSettings().get() ?: return null
@@ -80,7 +82,7 @@ class PrintDocs(
             customerName = o.customerName,
             atMillis = o.updatedAtMillis,
             zone = ZoneId.of(outlet.timezone),
-            items = db.sales().lines(orderId).map { l ->
+            items = items ?: db.sales().lines(orderId).map { l ->
                 KitchenItem(l.qty, l.itemName, l.variantName, mods[l.id].orEmpty().map { it.name }, l.note)
             }
         )

@@ -92,12 +92,15 @@ func Router(d Deps) http.Handler {
 // guards picks the authentication a contract route needs from its path.
 func guards(d Deps) func(http.Handler) http.Handler {
 	requireDevice := httpx.RequireDevice(d.Devices, d.Log)
+	requirePushDevice := httpx.RequireDeviceForPush(d.Devices, d.Log)
 	requireOwner := httpx.RequireOwner(d.Auth, d.Log)
 	return func(next http.Handler) http.Handler {
-		device, owner := requireDevice(next), requireOwner(next)
+		device, pushDevice, owner := requireDevice(next), requirePushDevice(next), requireOwner(next)
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			p := req.URL.Path
 			switch {
+			case p == "/v1/device/sync/push":
+				pushDevice.ServeHTTP(w, req)
 			// pairing is the only device route reachable without a token
 			case strings.HasPrefix(p, "/v1/device/") && p != "/v1/device/pairing":
 				device.ServeHTTP(w, req)

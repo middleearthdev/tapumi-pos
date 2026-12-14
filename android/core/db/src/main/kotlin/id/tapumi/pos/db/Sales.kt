@@ -1,5 +1,6 @@
 package id.tapumi.pos.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
@@ -105,7 +106,9 @@ data class OrderLineEntity(
     val gross: Long = 0,
     val lineDiscount: Long = 0,
     val orderDiscount: Long = 0,
-    val net: Long = 0
+    val net: Long = 0,
+    /** Quantity already printed to the kitchen; taking a line below it is a void item (docs/ORDERS.md). */
+    @ColumnInfo(defaultValue = "0") val kitchenQty: Long = 0
 )
 
 @Entity(tableName = "order_line_modifiers", primaryKeys = ["lineId", "position"])
@@ -179,6 +182,17 @@ data class OutboxEntity(
     val createdAtMillis: Long,
     val attempts: Int = 0,
     val lastError: String = ""
+)
+
+/** An outbox row the server refused, with the receipt it belongs to when it is an order. */
+data class RejectedOutboxRow(
+    val id: String,
+    val entity: String,
+    val entityId: String,
+    val createdAtMillis: Long,
+    val lastError: String,
+    val receiptNo: String?,
+    val total: Long?
 )
 
 /** Cash figures of one shift for the close screen and its summary. */
@@ -303,6 +317,9 @@ interface SalesDao {
     @Insert
     suspend fun insertOverride(row: OverrideEntity)
 
+    @Query("SELECT * FROM overrides ORDER BY occurredAtMillis")
+    suspend fun overrides(): List<OverrideEntity>
+
     @Query(
         """
         SELECT
@@ -353,6 +370,21 @@ interface OutboxDao {
 
     @Query("SELECT COUNT(*) FROM sync_outbox WHERE lastError != ''")
     fun observeFailedCount(): Flow<Int>
+
+    @Query(
+        """
+        SELECT s.id, s.entity, s.entityId, s.createdAtMillis, s.lastError, o.receiptNo, o.total + o.roundingAmount AS total
+        FROM sync_outbox s LEFT JOIN orders o ON s.entity = 'order' AND o.id = s.entityId
+        WHERE s.lastError != '' ORDER BY s.createdAtMillis, s.id
+        """
+    )
+    fun observeRejected(): Flow<List<RejectedOutboxRow>>
+
+    @Query("SELECT * FROM sync_outbox WHERE lastError != ''")
+    suspend fun rejected(): List<OutboxEntity>
+
+    @Query("UPDATE sync_outbox SET lastError = '' WHERE lastError != ''")
+    suspend fun clearRejections()
 
     @Query("DELETE FROM sync_outbox WHERE id IN (:ids)")
     suspend fun delete(ids: List<String>)

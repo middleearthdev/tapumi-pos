@@ -10,11 +10,11 @@ paid ──► refund (sebagian/penuh, event terpisah, PIN manajer)
 ```
 
 - `draft`: keranjang di layar, belum disimpan. Hilang bila aplikasi ditutup? **Tidak**: keranjang aktif disimpan di Room agar aplikasi crash tidak menghilangkan pesanan.
-- `open`: Open bill; boleh tambah/kurangi item. Mengurangi item yang sudah tercetak ke dapur = **void item** (alasan + PIN manajer).
+- `open`: Open bill; boleh tambah/kurangi item. Mengurangi item yang sudah tercetak ke dapur = **void item** (alasan + PIN manajer). **Dibangun (P3):** `order_lines.kitchenQty` di Room mencatat jumlah yang sudah dicetak ke dapur (hanya preset Dengan dapur). Simpan Open bill atau lunas mengirim selisih `qty − kitchenQty` (tiket pertama biasa, berikutnya "TAMBAHAN"). Mengurangi di bawah `kitchenQty` ditolak `SentToKitchen` dan lewat `voidSentItem`: alasan + PIN manajer, override `void_item`, tiket "BATAL" untuk jumlah yang dibatalkan.
 - `paid`: total terbayar ≥ total tagihan. Setelah `paid`, order dan barisnya **immutable**.
 - `voided`: seluruh order batal sebelum bayar. Tidak dihitung penjualan, tetap tampil di laporan void.
   - Keranjang yang belum bernomor (belum pernah disimpan sebagai Open bill atau dibayar) cukup dibuang, tanpa alasan dan tanpa jejak.
-  - Order bernomor wajib alasan (pilihan cepat: Pelanggan batal, Salah input, Pesanan uji, atau teks bebas). PIN manajer tidak wajib untuk void order yang belum ke dapur; bila diminta outlet nanti, persetujuannya dicatat di `voidApprovedBy`.
+  - Order bernomor wajib alasan (pilihan cepat: Pelanggan batal, Salah input, Pesanan uji, atau teks bebas). PIN manajer tidak wajib untuk void order yang belum ke dapur; order yang sudah ke dapur **wajib** PIN manajer (dibangun P3) dan dapur menerima tiket "BATAL" untuk semua yang sudah dicetak. Persetujuannya dicatat di `voidApprovedBy`.
   - Order yang sudah dibayar sebagian (split tender) **tidak bisa** di-void; selesaikan pembayarannya lalu refund (P4).
 - **Refund** tidak mengubah order: membuat `refunds` + `refund_lines` (item & jumlah, atau nominal), metode pengembalian, alasan, staf, manajer yang menyetujui. Refund tunai mengurangi kas laci shift yang sedang berjalan, bukan shift asal.
 

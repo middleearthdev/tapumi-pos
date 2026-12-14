@@ -77,7 +77,11 @@ object KitchenTicketRenderer {
         paper: Paper
     ): PrintJob {
         val l = Layout(paper)
-        if (d.kind == TicketKind.Void) l.text("BATAL", Align.Center, bold = true, large = true)
+        when (d.kind) {
+            TicketKind.Void -> l.text("BATAL", Align.Center, bold = true, large = true)
+            TicketKind.Add -> l.text("TAMBAHAN", Align.Center, bold = true, large = true)
+            TicketKind.New -> Unit
+        }
         l.text(d.queueNo?.let { "#$it" } ?: d.receiptNo, Align.Center, bold = true, large = true)
         l.text(Labels.orderType(d.orderType), Align.Center, bold = true)
         if (d.customerName.isNotBlank()) l.text(d.customerName, Align.Center)

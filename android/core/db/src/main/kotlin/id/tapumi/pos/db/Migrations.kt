@@ -70,5 +70,14 @@ object Migrations {
             }
         }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    /** v4 (P3): how much of each line the kitchen already has, for add-on and BATAL tickets. */
+    val MIGRATION_3_4 =
+        object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // the column changes no money, so the final-order guards stay as they are
+                db.execSQL("ALTER TABLE `order_lines` ADD COLUMN `kitchenQty` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 }

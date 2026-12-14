@@ -1,5 +1,6 @@
 package id.tapumi.pos.register
 
+import id.tapumi.pos.sales.Sales
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -11,10 +12,10 @@ interface RegisterPrinter {
     /** Text of the last failed print, null when everything came out. */
     val failure: Flow<String?>
 
-    /** After full payment: receipt when automatic, kitchen ticket for a new kitchen order, drawer for cash. */
+    /** After full payment: receipt when automatic, kitchen ticket for what the kitchen lacks, drawer for cash. */
     suspend fun afterPay(
         orderId: String,
-        kitchenTicket: Boolean,
+        kitchen: Sales.KitchenSend?,
         paidCash: Boolean
     )
 
@@ -23,7 +24,8 @@ interface RegisterPrinter {
         copy: Boolean
     )
 
-    suspend fun kitchenTicket(orderId: String)
+    /** New, add-on (TAMBAHAN) or BATAL ticket. */
+    suspend fun kitchen(send: Sales.KitchenSend)
 
     suspend fun shiftClosed(shiftId: String)
 
@@ -41,7 +43,7 @@ interface RegisterPrinter {
 
         override suspend fun afterPay(
             orderId: String,
-            kitchenTicket: Boolean,
+            kitchen: Sales.KitchenSend?,
             paidCash: Boolean
         ) = Unit
 
@@ -50,7 +52,7 @@ interface RegisterPrinter {
             copy: Boolean
         ) = Unit
 
-        override suspend fun kitchenTicket(orderId: String) = Unit
+        override suspend fun kitchen(send: Sales.KitchenSend) = Unit
 
         override suspend fun shiftClosed(shiftId: String) = Unit
 

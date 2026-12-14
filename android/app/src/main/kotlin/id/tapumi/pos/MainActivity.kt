@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -35,16 +37,23 @@ import id.tapumi.pos.auth.SignedInStaff
 import id.tapumi.pos.db.DeviceIdentityEntity
 import id.tapumi.pos.db.OutletSettingsEntity
 import id.tapumi.pos.designsystem.EmptyState
+import id.tapumi.pos.designsystem.PosColors
 import id.tapumi.pos.designsystem.PosTheme
 import id.tapumi.pos.onboarding.PairingScreen
 import id.tapumi.pos.register.RegisterHeader
 import id.tapumi.pos.register.SyncBadge
 import id.tapumi.pos.register.counter.CounterRegisterScreen
 import id.tapumi.pos.settings.PrinterSettingsScreen
+import id.tapumi.pos.settings.SettingsScreen
+import id.tapumi.pos.settings.SettingsTab
+import id.tapumi.pos.settings.SyncOverview
+import id.tapumi.pos.settings.SyncSettingsScreen
 import id.tapumi.pos.staff.StaffLoginScreen
 import id.tapumi.pos.sync.DevicePairing
 import id.tapumi.pos.sync.OutboxPusher
+import id.tapumi.pos.sync.SyncScheduler
 import id.tapumi.pos.sync.SyncState
+import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -107,7 +116,7 @@ private fun AppRoot(app: PosApplication) {
                 app.pairing.pair(code).also { if (it == DevicePairing.Outcome.Paired) app.appScope.launch { app.masterDataSync.pull() } }
             })
 
-        current.revoked -> Revoked {
+        current.revoked -> Revoked(app) {
             scope.launch {
                 app.staffSession.lock()
                 app.pairing.reset()
@@ -130,9 +139,14 @@ private fun Register(
     val pending by app.outboxPusher.pending.collectAsStateWithLifecycle(initialValue = 0)
     val failed by app.outboxPusher.failed.collectAsStateWithLifecycle(initialValue = 0)
     val skew by app.outboxPusher.clockSkewMillis.collectAsStateWithLifecycle(initialValue = null)
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    if (settingsOpen) {
-        PrinterSettingsScreen(app.printerSettings, app.printers, onBack = { settingsOpen = false })
+    var settingsTab by rememberSaveable { mutableStateOf<SettingsTab?>(null) }
+    settingsTab?.let { tab ->
+        SettingsScreen(tab, onTab = { settingsTab = it }, onBack = { settingsTab = null }) { t ->
+            when (t) {
+                SettingsTab.Printer -> PrinterSettingsScreen(app.printerSettings, app.printers)
+                SettingsTab.Sync -> SyncTab(app, outlet)
+            }
+        }
         return
     }
     val verifier = remember { StaffManagerVerifier(app.database.staff(), app.staffLogin) }
@@ -158,7 +172,7 @@ private fun Register(
                 else -> SyncBadge.Synced
             },
             unsent = pending,
-            onSettings = { settingsOpen = true },
+            onSettings = { settingsTab = if (failed > 0 || OutboxPusher.skewed(skew)) SettingsTab.Sync else SettingsTab.Printer },
             onLock = app.staffSession::lock
         )
         // only the outlet's edition renders; other editions never load (docs/ANDROID.md)
@@ -178,16 +192,70 @@ private fun Register(
     }
 }
 
+/** Sales made before the revoke still go out; setting up again waits until nothing is left to send (docs/AUTH.md). */
 @Composable
-private fun Revoked(onReset: () -> Unit) {
+private fun Revoked(
+    app: PosApplication,
+    onReset: () -> Unit
+) {
+    val pending by app.outboxPusher.pending.collectAsStateWithLifecycle(initialValue = 0)
+    val push by app.outboxPusher.status.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { SyncScheduler.syncNow(context) }
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
     ) {
         EmptyState(stringResource(R.string.revoked_title), stringResource(R.string.revoked_message), Modifier.weight(1f, fill = false))
-        Button(onClick = onReset) { Text(stringResource(R.string.revoked_action)) }
+        if (pending > 0) {
+            Text(stringResource(R.string.revoked_unsent, pending), color = PosColors.unavailable)
+            OutlinedButton(onClick = { SyncScheduler.syncNow(context) }, enabled = push != SyncState.Running) {
+                Text(stringResource(R.string.revoked_send))
+            }
+        }
+        Button(onClick = onReset, enabled = pending == 0) { Text(stringResource(R.string.revoked_action)) }
     }
+}
+
+@Composable
+private fun SyncTab(
+    app: PosApplication,
+    outlet: OutletSettingsEntity
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pending by app.outboxPusher.pending.collectAsStateWithLifecycle(initialValue = 0)
+    val rejected by app.outboxPusher.rejected.collectAsStateWithLifecycle(initialValue = emptyList())
+    val lastPush by app.outboxPusher.lastPushMillis.collectAsStateWithLifecycle(initialValue = null)
+    val lastPull by app.masterDataSync.lastPullMillis.collectAsStateWithLifecycle(initialValue = null)
+    val skew by app.outboxPusher.clockSkewMillis.collectAsStateWithLifecycle(initialValue = null)
+    val online by app.connectivity.online.collectAsStateWithLifecycle()
+    val push by app.outboxPusher.status.collectAsStateWithLifecycle()
+    val pull by app.masterDataSync.status.collectAsStateWithLifecycle()
+    val zone = remember(outlet.timezone) { runCatching { ZoneId.of(outlet.timezone) }.getOrDefault(ZoneId.systemDefault()) }
+    SyncSettingsScreen(
+        overview =
+        SyncOverview(
+            pending = pending,
+            rejected = rejected,
+            lastPushMillis = lastPush,
+            lastPullMillis = lastPull,
+            clockSkewMillis = skew,
+            clockWrong = OutboxPusher.skewed(skew),
+            online = online,
+            running = push == SyncState.Running || pull == SyncState.Running,
+            revoked = push == SyncState.Revoked
+        ),
+        zone = zone,
+        onSyncNow = { SyncScheduler.syncNow(context) },
+        onSendAgain = {
+            scope.launch {
+                app.outboxPusher.retryRejected()
+                SyncScheduler.syncNow(context)
+            }
+        }
+    )
 }
 
 private val LOADING = DeviceIdentityEntity("", "", "", "", 0, false)

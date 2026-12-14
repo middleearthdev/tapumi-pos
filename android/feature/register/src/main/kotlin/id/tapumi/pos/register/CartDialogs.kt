@@ -90,17 +90,19 @@ fun DiscountDialog(
 fun VoidDialog(
     numbered: Boolean,
     onVoid: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String? = null,
+    message: String? = null
 ) {
     var reason by remember { mutableStateOf("") }
     val presets = listOf(R.string.void_reason_cancel, R.string.void_reason_mistake, R.string.void_reason_test).map { stringResource(it) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.void_title)) },
+        title = { Text(title ?: stringResource(R.string.void_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    stringResource(if (numbered) R.string.void_message_numbered else R.string.void_message_cart),
+                    message ?: stringResource(if (numbered) R.string.void_message_numbered else R.string.void_message_cart),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (numbered) {

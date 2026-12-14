@@ -472,7 +472,7 @@ export interface paths {
         put?: never;
         /**
          * Send outbox events made on the device
-         * @description Idempotent by entity id: a repeated item answers duplicate. Each item is stored in its own transaction and answered on its own; HTTP 200 even when some are rejected (docs/OFFLINE_SYNC.md → Push).
+         * @description Idempotent by entity id: a repeated item answers duplicate. Each item is stored in its own transaction and answered on its own; HTTP 200 even when some are rejected (docs/OFFLINE_SYNC.md → Push). A revoked device may still push: events up to its revokedAt are stored, later ones are rejected with device_revoked.
          */
         post: operations["pushChanges"];
         delete?: never;
@@ -1017,7 +1017,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             status: components["schemas"]["PushStatus"];
-            /** @description Set when rejected, e.g. validation_failed; never retried automatically. */
+            /** @description Set when rejected (validation_failed, receipt_conflict, device_revoked for events after the device was removed); never retried automatically. */
             code?: string;
         };
         SyncPushResult: {

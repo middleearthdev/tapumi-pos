@@ -283,12 +283,15 @@ private fun Sell(
     var editing by remember { mutableStateOf<OrderLineEntity?>(null) }
     var discount by remember { mutableStateOf<DiscountTarget?>(null) }
     var voiding by remember { mutableStateOf(false) }
+    var voidingItem by remember { mutableStateOf<Pair<OrderLineEntity, Long>?>(null) }
     var paying by remember { mutableStateOf(false) }
     var payError by remember { mutableStateOf<Sales.Reason?>(null) }
     var approval by remember { mutableStateOf<PendingApproval?>(null) }
     var done by remember { mutableStateOf<Done?>(null) }
     var error by remember { mutableStateOf<Sales.Reason?>(null) }
     val discountLabel = stringResource(SharedR.string.approval_discount)
+    val voidItemLabel = stringResource(SharedR.string.approval_void_item)
+    val voidOrderLabel = stringResource(SharedR.string.approval_void_order)
     val bannerText = stringResource(R.string.done_banner, "%1\$s", "%2\$s")
     val savedText = stringResource(R.string.bill_saved, "%s")
 
@@ -309,6 +312,18 @@ private fun Sell(
         val groups = detail?.groups.orEmpty()
         detail = null
         scope.launch { handle(sales.addItem(orderId, staffId, item, groups)) { onOrder(it.id) } }
+    }
+
+    suspend fun changeQty(
+        line: OrderLineEntity,
+        qty: Long
+    ) {
+        val r = sales.setQty(line.id, line.orderId, qty)
+        if (r is Sales.Result.Refused && r.reason == Sales.Reason.SentToKitchen) {
+            voidingItem = line to qty
+            return
+        }
+        handle(r) { if (it == null) onOrder(null) }
     }
 
     RegisterLayout(
@@ -343,26 +358,15 @@ private fun Sell(
                     policy = policy,
                     onInfo = { type, name -> orderId?.let { id -> scope.launch { sales.setOrderInfo(id, type, name) } } },
                     onLine = { editing = it },
-                    onQty = { line, qty ->
-                        scope.launch {
-                            handle(sales.setQty(line.id, line.orderId, qty)) {
-                                if (it ==
-                                    null
-                                ) {
-                                    onOrder(null)
-                                }
-                            }
-                        }
-                    },
+                    onQty = { line, qty -> scope.launch { changeQty(line, qty) } },
                     onDiscount = { discount = DiscountTarget.Order },
                     onSaveBill = {
                         val id = orderId ?: return@CartPanel
-                        val firstSave = order?.status == OrderEntity.DRAFT
                         scope.launch {
-                            handle(sales.saveOpenBill(id)) {
-                                // the kitchen starts on an Open bill when it is first saved; later saves do not reprint it
-                                if (firstSave && policy.usesQueue) scope.launch { printer.kitchenTicket(id) }
-                                onMessage(savedText.format(it.customerName.ifBlank { it.receiptNo.orEmpty() }))
+                            handle(sales.saveOpenBill(id)) { saved ->
+                                // the first save sends the whole bill, later saves only what was added since
+                                saved.kitchen?.let { scope.launch { printer.kitchen(it) } }
+                                onMessage(savedText.format(saved.order.customerName.ifBlank { saved.order.receiptNo.orEmpty() }))
                                 onOrder(null)
                             }
                         }
@@ -394,7 +398,7 @@ private fun Sell(
             },
             onRemove = {
                 editing = null
-                scope.launch { handle(sales.setQty(line.id, line.orderId, 0)) { if (it == null) onOrder(null) } }
+                scope.launch { changeQty(line, 0) }
             },
             onDismiss = { editing = null }
         )
@@ -458,8 +462,40 @@ private fun Sell(
         VoidDialog(numbered = o?.receiptNo != null, onVoid = { reason ->
             voiding = false
             val id = o?.id ?: return@VoidDialog
-            scope.launch { handle(sales.void(id, reason, staffId, null)) { onOrder(null) } }
+            fun run(approver: String?) {
+                scope.launch {
+                    val r = sales.void(id, reason, staffId, approver)
+                    if (r is Sales.Result.Refused && r.reason == Sales.Reason.NotManager) {
+                        approval = PendingApproval(voidOrderLabel) { run(it) }
+                        return@launch
+                    }
+                    handle(r) {
+                        onOrder(null)
+                        scope.launch { sales.kitchenCancel(id)?.let { printer.kitchen(it) } }
+                    }
+                }
+            }
+            run(null)
         }, onDismiss = { voiding = false })
+    }
+    voidingItem?.let { (line, qty) ->
+        VoidDialog(
+            numbered = true,
+            title = stringResource(SharedR.string.void_item_title),
+            message = stringResource(SharedR.string.void_item_help, line.itemName, line.kitchenQty.toInt()),
+            onVoid = { reason ->
+                voidingItem = null
+                approval =
+                    PendingApproval(voidItemLabel) { approver ->
+                        scope.launch {
+                            handle(sales.voidSentItem(line.id, line.orderId, qty, reason, staffId, approver)) { k ->
+                                scope.launch { printer.kitchen(k) }
+                            }
+                        }
+                    }
+            },
+            onDismiss = { voidingItem = null }
+        )
     }
     if (paying) {
         val o = order
@@ -474,7 +510,6 @@ private fun Sell(
                 roundingMode = settings.cashRoundingMode,
                 error = payError?.let { reasonText(it) },
                 onPay = { method, amount, ref ->
-                    val wasDraft = o.status == OrderEntity.DRAFT
                     scope.launch {
                         when (val r = sales.pay(o.id, method, amount, ref, staffId)) {
                             is Sales.Result.Ok ->
@@ -483,7 +518,8 @@ private fun Sell(
                                     onOrder(null)
                                     val paidId = r.value.order.id
                                     val cash = sales.paidInCash(paidId)
-                                    scope.launch { printer.afterPay(paidId, kitchenTicket = wasDraft && policy.usesQueue, paidCash = cash) }
+                                    val kitchen = r.value.kitchen
+                                    scope.launch { printer.afterPay(paidId, kitchen, paidCash = cash) }
                                     val change = r.value.payment.changeAmount
                                     val receipt = r.value.order.receiptNo.orEmpty()
                                     if (policy.returnsAfterPay) {
