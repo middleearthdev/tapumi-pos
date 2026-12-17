@@ -122,7 +122,16 @@ private fun AppRoot(app: PosApplication) {
                 app.pairing.reset()
             }
         }
-        staff == null -> StaffLoginScreen(outlet!!.name, app.database.staff(), app.staffLogin, onSignedIn = app.staffSession::signIn)
+        staff == null ->
+            StaffLoginScreen(
+                outletName = outlet!!.name,
+                deviceCode = current.deviceCode,
+                zone = remember(outlet!!.timezone) { runCatching { ZoneId.of(outlet!!.timezone) }.getOrDefault(ZoneId.systemDefault()) },
+                nowMillis = app.clock::nowMillis,
+                staffDao = app.database.staff(),
+                login = app.staffLogin,
+                onSignedIn = app.staffSession::signIn
+            )
         else -> Register(app, current, outlet!!, staff!!)
     }
 }
