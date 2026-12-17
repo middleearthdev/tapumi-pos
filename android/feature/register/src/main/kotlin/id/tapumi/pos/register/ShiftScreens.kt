@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import id.tapumi.pos.designsystem.AmountPad
 import id.tapumi.pos.designsystem.PosColors
 import id.tapumi.pos.money.formatRupiah
-import id.tapumi.pos.order.CashDrawer
 import id.tapumi.pos.sales.ShiftSummary
 
 /** Selling needs an open shift on this device (CLAUDE.md rule 7). */
@@ -67,6 +66,7 @@ fun ShiftPanel(
     summary: ShiftSummary,
     blindClose: Boolean,
     error: String?,
+    closeSubtitle: String,
     onCashMovement: (kind: String, amount: Long, reason: String) -> Unit,
     onNoSale: (reason: String) -> Unit,
     onClose: (counted: Long, note: String) -> Unit,
@@ -123,7 +123,7 @@ fun ShiftPanel(
         }, onDismiss = { noSale = false })
     }
     if (closing) {
-        CloseShiftDialog(summary.expectedCash, blindClose, onClose = { counted, note ->
+        CloseShiftScreen(summary, blindClose, closeSubtitle, onClose = { counted, note ->
             onClose(counted, note)
             closing = false
         }, onDismiss = { closing = false })
@@ -190,79 +190,4 @@ private fun NoSaleDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
-}
-
-/** Blind close: the cashier enters the count first, then sees the difference; any difference needs a note. */
-@Composable
-private fun CloseShiftDialog(
-    expected: Long,
-    blind: Boolean,
-    onClose: (Long, String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var counted by remember { mutableLongStateOf(0L) }
-    var entered by remember { mutableStateOf(!blind) }
-    var note by remember { mutableStateOf("") }
-    val diff = CashDrawer.difference(counted, expected)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.shift_close_action)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.shift_count_help), style = MaterialTheme.typography.bodyMedium)
-                Text(formatRupiah(counted), style = MaterialTheme.typography.headlineMedium)
-                if (!entered || !blind) AmountPad(counted, { counted = it }, Modifier.width(320.dp))
-                if (entered) {
-                    AmountRow(stringResource(R.string.shift_expected), expected)
-                    AmountRow(stringResource(R.string.shift_difference), diff, bold = true)
-                    if (diff != 0L) {
-                        OutlinedTextField(
-                            value = note,
-                            onValueChange = { note = it.take(200) },
-                            label = { Text(stringResource(R.string.shift_difference_note)) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (!entered) {
-                Button(onClick = { entered = true }) { Text(stringResource(R.string.shift_count_done)) }
-            } else {
-                Button(enabled = diff == 0L || note.isNotBlank(), onClick = { onClose(counted, note) }) {
-                    Text(stringResource(R.string.shift_close_action))
-                }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
-    )
-}
-
-/** Open bills on this device; tap one to continue it on the register. */
-@Composable
-fun OpenBillsPanel(
-    bills: List<id.tapumi.pos.db.OrderEntity>,
-    onOpen: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (bills.isEmpty()) {
-        id.tapumi.pos.designsystem.EmptyState(stringResource(R.string.bills_title), stringResource(R.string.bills_empty), modifier)
-        return
-    }
-    Column(modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.bills_title), style = MaterialTheme.typography.headlineSmall)
-        bills.forEach { b ->
-            Card(onClick = { onOpen(b.id) }, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(b.customerName.ifBlank { b.receiptNo.orEmpty() }, style = MaterialTheme.typography.titleMedium)
-                        val detail = listOfNotNull(b.receiptNo.takeIf { b.customerName.isNotBlank() }, orderTypeLabel(b.orderType))
-                        Text(detail.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                    }
-                    Text(formatRupiah(b.total), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    }
 }

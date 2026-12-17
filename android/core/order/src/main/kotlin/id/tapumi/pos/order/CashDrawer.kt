@@ -17,4 +17,13 @@ object CashDrawer {
         counted: Long,
         expected: Long
     ): Long = counted - expected
+
+    /** Rupiah notes and coins the close-shift count offers, largest first. */
+    val DENOMINATIONS = listOf(100_000L, 50_000L, 20_000L, 10_000L, 5_000L, 2_000L, 1_000L, 500L, 200L, 100L)
+
+    /** Total of a per-denomination count; only this total is stored, the pieces are a counting aid. */
+    fun counted(pieces: List<Long>): Long {
+        require(pieces.size == DENOMINATIONS.size && pieces.all { it >= 0 })
+        return DENOMINATIONS.zip(pieces).sumOf { (value, n) -> value * n }
+    }
 }

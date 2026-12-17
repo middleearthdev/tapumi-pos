@@ -40,7 +40,7 @@ import id.tapumi.pos.designsystem.EmptyState
 import id.tapumi.pos.designsystem.PosColors
 import id.tapumi.pos.designsystem.PosTheme
 import id.tapumi.pos.onboarding.PairingScreen
-import id.tapumi.pos.register.RegisterHeader
+import id.tapumi.pos.register.RegisterChrome
 import id.tapumi.pos.register.SyncBadge
 import id.tapumi.pos.register.counter.CounterRegisterScreen
 import id.tapumi.pos.settings.PrinterSettingsScreen
@@ -157,11 +157,10 @@ private fun Register(
             app.staffSession.lockIfIdle(outlet.idleLockMinutes * 60_000L)
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        RegisterHeader(
+    val chrome =
+        RegisterChrome(
             outletName = outlet.name,
             deviceCode = device.deviceCode,
-            staffName = staff.name,
             sync =
             when {
                 OutboxPusher.skewed(skew) -> SyncBadge.ClockWrong
@@ -175,20 +174,20 @@ private fun Register(
             onSettings = { settingsTab = if (failed > 0 || OutboxPusher.skewed(skew)) SettingsTab.Sync else SettingsTab.Printer },
             onLock = app.staffSession::lock
         )
-        // only the outlet's edition renders; other editions never load (docs/ANDROID.md)
-        when (outlet.edition) {
-            "counter" ->
-                CounterRegisterScreen(
-                    sales = app.sales,
-                    catalog = app.database.catalog(),
-                    settings = outlet,
-                    staffId = staff.id,
-                    staffName = staff.name,
-                    verifier = verifier,
-                    printer = app.registerPrinter
-                )
-            else -> EmptyState(stringResource(R.string.edition_unsupported_title), stringResource(R.string.edition_unsupported_message))
-        }
+    // only the outlet's edition renders; other editions never load (docs/ANDROID.md)
+    when (outlet.edition) {
+        "counter" ->
+            CounterRegisterScreen(
+                sales = app.sales,
+                catalog = app.database.catalog(),
+                settings = outlet,
+                staffId = staff.id,
+                staffName = staff.name,
+                verifier = verifier,
+                printer = app.registerPrinter,
+                chrome = chrome
+            )
+        else -> EmptyState(stringResource(R.string.edition_unsupported_title), stringResource(R.string.edition_unsupported_message))
     }
 }
 

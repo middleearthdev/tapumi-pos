@@ -244,6 +244,14 @@ interface SalesDao {
 
     @Query(
         """
+        SELECT l.* FROM order_lines l JOIN orders o ON o.id = l.orderId
+        WHERE o.status = 'open' ORDER BY l.orderId, l.position
+        """
+    )
+    fun observeOpenBillLines(): Flow<List<OrderLineEntity>>
+
+    @Query(
+        """
         SELECT * FROM orders WHERE status = 'paid' AND prepStatus IN ('preparing', 'ready')
         ORDER BY closedAtMillis
         """

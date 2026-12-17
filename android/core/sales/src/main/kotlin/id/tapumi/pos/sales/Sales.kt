@@ -146,7 +146,12 @@ class Sales(
 
     fun observeOpenBills(): Flow<List<OrderEntity>> = dao.observeOpenBills()
 
+    fun observeOpenBillLines(): Flow<List<OrderLineEntity>> = dao.observeOpenBillLines()
+
     fun observeKitchenQueue(): Flow<List<OrderEntity>> = dao.observeKitchenQueue()
+
+    /** Wall clock for screens that show elapsed time, e.g. how long an Open bill has waited. */
+    fun nowMillis(): Long = clock.nowMillis()
 
     fun observeClosedOrders(shiftId: String): Flow<List<OrderEntity>> = dao.observeClosedOrders(shiftId)
 
