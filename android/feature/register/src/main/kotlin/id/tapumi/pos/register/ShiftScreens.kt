@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import id.tapumi.pos.designsystem.AmountPad
+import id.tapumi.pos.designsystem.PosAlertDialog
 import id.tapumi.pos.designsystem.PosColors
 import id.tapumi.pos.money.formatRupiah
 import id.tapumi.pos.sales.ShiftSummary
@@ -138,7 +138,7 @@ private fun CashMovementDialog(
 ) {
     var amount by remember { mutableLongStateOf(0L) }
     var reason by remember { mutableStateOf("") }
-    AlertDialog(
+    PosAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (kind == "in") R.string.shift_cash_in_action else R.string.shift_cash_out_action)) },
         text = {
@@ -170,7 +170,7 @@ private fun NoSaleDialog(
     onDismiss: () -> Unit
 ) {
     var reason by remember { mutableStateOf("") }
-    AlertDialog(
+    PosAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.shift_no_sale_action)) },
         text = {

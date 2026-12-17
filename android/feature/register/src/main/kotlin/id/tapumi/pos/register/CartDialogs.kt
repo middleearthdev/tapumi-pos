@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import id.tapumi.pos.designsystem.AmountPad
+import id.tapumi.pos.designsystem.ChoicePill
+import id.tapumi.pos.designsystem.PosAlertDialog
 import id.tapumi.pos.designsystem.PosColors
 import id.tapumi.pos.money.Discount
 import id.tapumi.pos.money.DiscountKind
@@ -47,17 +47,17 @@ fun DiscountDialog(
             }
         )
     }
-    AlertDialog(
+    PosAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(kind == DiscountKind.Percent, {
+                    ChoicePill(kind == DiscountKind.Percent, {
                         kind = DiscountKind.Percent
                         value = 0
                     }, { Text(stringResource(R.string.discount_percent)) })
-                    FilterChip(kind == DiscountKind.Amount, {
+                    ChoicePill(kind == DiscountKind.Amount, {
                         kind = DiscountKind.Amount
                         value = 0
                     }, { Text(stringResource(R.string.discount_amount)) })
@@ -97,7 +97,7 @@ fun VoidDialog(
 ) {
     var reason by remember { mutableStateOf("") }
     val presets = listOf(R.string.void_reason_cancel, R.string.void_reason_mistake, R.string.void_reason_test).map { stringResource(it) }
-    AlertDialog(
+    PosAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title ?: stringResource(R.string.void_title)) },
         text = {
@@ -107,8 +107,8 @@ fun VoidDialog(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (numbered) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        presets.forEach { p -> FilterChip(reason == p, { reason = p }, { Text(p) }) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        presets.forEach { p -> ChoicePill(reason == p, { reason = p }, { Text(p) }) }
                     }
                     OutlinedTextField(
                         value = reason,
@@ -139,7 +139,7 @@ fun LineDialog(
     onDismiss: () -> Unit
 ) {
     var text by remember { mutableStateOf(note) }
-    AlertDialog(
+    PosAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

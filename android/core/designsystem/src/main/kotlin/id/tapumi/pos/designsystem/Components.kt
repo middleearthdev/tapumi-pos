@@ -163,3 +163,34 @@ fun SoftButton(
         modifier = modifier.height(height)
     ) { Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
+
+/** Selectable pill for Varian, Tambahan and reasons: the chosen one is solid brand colour so it reads at a glance. */
+@Composable
+fun ChoicePill(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) PosColors.primary else PosColors.line),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (selected) PosColors.primary else Color.White,
+            contentColor = if (selected) Color.White else PosColors.primary,
+            disabledContainerColor = Color(0xFFF4F3F8),
+            disabledContentColor = Color(0xFF8B889C)
+        ),
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        modifier = modifier.height(48.dp)
+    ) {
+        androidx.compose.material3.ProvideTextStyle(
+            androidx.compose.ui.text.TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        ) {
+            label()
+        }
+    }
+}

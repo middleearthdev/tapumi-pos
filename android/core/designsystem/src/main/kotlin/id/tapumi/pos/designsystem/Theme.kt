@@ -37,7 +37,10 @@ private val tints = listOf(
     CategoryTint(Color(0xFFF08A3C), Color(0xFFFDE9D9), Color(0xFF9A4A0F)),
     CategoryTint(Color(0xFFD9467A), Color(0xFFFBE3EC), Color(0xFF9C1F4D)),
     CategoryTint(Color(0xFF3A86D9), Color(0xFFDDEBFA), Color(0xFF1B5594)),
-    CategoryTint(Color(0xFF7FA32B), Color(0xFFEAF3D6), Color(0xFF4A6313))
+    CategoryTint(Color(0xFF7FA32B), Color(0xFFEAF3D6), Color(0xFF4A6313)),
+    CategoryTint(Color(0xFFE0A100), Color(0xFFFFF1C7), Color(0xFF7A5300)),
+    CategoryTint(Color(0xFF8C5A3C), Color(0xFFF3E6DC), Color(0xFF6B3E22)),
+    CategoryTint(Color(0xFF14A0C8), Color(0xFFD8F1F8), Color(0xFF0B6178))
 )
 
 val UnavailableTint = CategoryTint(Color(0xFFD5D2E0), Color(0xFFEBE9F2), Color(0xFF6B6880))
@@ -58,8 +61,18 @@ private val scheme = lightColorScheme(
     surface = Color.White,
     onSurface = PosColors.ink,
     onSurfaceVariant = PosColors.muted,
-    outline = PosColors.line,
+    surfaceVariant = PosColors.surface,
+    surfaceTint = Color.White,
+    surfaceBright = Color.White,
+    surfaceDim = PosColors.surface,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = PosColors.surface,
+    outline = Color(0xFFC9C5DE),
     outlineVariant = PosColors.divider,
+    scrim = Color(0xFF0F0A2D),
     error = PosColors.unavailable
 )
 

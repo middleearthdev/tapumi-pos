@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -76,7 +77,7 @@ fun CatalogGrid(
     val shown =
         when {
             q.isNotEmpty() -> all.filter { it.name.contains(q, ignoreCase = true) }
-            selected == ALL -> all
+            selected == ALL -> all.sortedBy { index[it.categoryId] ?: categories.size }
             else -> all.filter { it.categoryId == selected || (selected == OTHER && it.categoryId !in index) }
         }
     Column(modifier.fillMaxSize().padding(start = 24.dp, end = 20.dp, top = 16.dp)) {
@@ -150,7 +151,7 @@ private fun ItemTile(
     Card(
         onClick = onClick,
         enabled = tile.available,
-        shape = RoundedCornerShape(16.dp),
+        shape = RectangleShape,
         border = BorderStroke(1.dp, PosColors.line),
         colors = CardDefaults.cardColors(
             containerColor = Color.White,

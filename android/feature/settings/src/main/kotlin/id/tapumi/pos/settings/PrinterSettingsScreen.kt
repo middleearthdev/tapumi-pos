@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -41,6 +39,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import id.tapumi.pos.designsystem.ChoicePill
+import id.tapumi.pos.designsystem.PosAlertDialog
 import id.tapumi.pos.designsystem.PosColors
 import id.tapumi.pos.printer.TestPageRenderer
 import id.tapumi.pos.printing.KitchenTickets
@@ -106,7 +106,7 @@ fun PrinterSettingsScreen(
                         KitchenTickets.ReceiptPrinter to R.string.kitchen_same,
                         KitchenTickets.OwnPrinter to R.string.kitchen_own
                     ).forEach { (k, label) ->
-                        FilterChip(selected = settings.kitchen == k, onClick = {
+                        ChoicePill(selected = settings.kitchen == k, onClick = {
                             store.update { it.copy(kitchen = k) }
                         }, label = { Text(stringResource(label)) })
                     }
@@ -208,7 +208,7 @@ private fun PrinterPicker(
             else -> chosen?.takeIf { it.connection == PrinterConfig.Connection.Usb }
         }?.copy(paper80 = paper80, raster = raster)
 
-    AlertDialog(
+    PosAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_printer)) },
         text = {
@@ -230,7 +230,7 @@ private fun PrinterPicker(
                             val devices = remember(permitted) { Permissions.pairedDevices(context) }
                             if (devices.isEmpty()) Text(stringResource(R.string.bluetooth_empty))
                             devices.forEach { (name, address) ->
-                                FilterChip(
+                                ChoicePill(
                                     selected = chosen?.address == address,
                                     onClick = { chosen = PrinterConfig(PrinterConfig.Connection.Bluetooth, name, address = address) },
                                     label = { Text("$name · $address") }
@@ -260,7 +260,7 @@ private fun PrinterPicker(
                         if (devices.isEmpty()) Text(stringResource(R.string.usb_empty))
                         devices.forEach { d ->
                             val name = d.productName ?: "USB ${d.vendorId}:${d.productId}"
-                            FilterChip(
+                            ChoicePill(
                                 selected = chosen?.usbVendorId == d.vendorId && chosen?.usbProductId == d.productId,
                                 onClick = {
                                     chosen =
@@ -278,8 +278,8 @@ private fun PrinterPicker(
                 }
                 HorizontalDivider()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !paper80, onClick = { paper80 = false }, label = { Text(stringResource(R.string.paper_58)) })
-                    FilterChip(selected = paper80, onClick = { paper80 = true }, label = { Text(stringResource(R.string.paper_80)) })
+                    ChoicePill(selected = !paper80, onClick = { paper80 = false }, label = { Text(stringResource(R.string.paper_58)) })
+                    ChoicePill(selected = paper80, onClick = { paper80 = true }, label = { Text(stringResource(R.string.paper_80)) })
                 }
                 Toggle(stringResource(R.string.raster), raster) { raster = it }
             }

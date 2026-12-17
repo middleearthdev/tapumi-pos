@@ -111,6 +111,9 @@ func seedCatalogAndStaff(ctx context.Context, pool *pgxpool.Pool) (string, error
 			return "", err
 		}
 	}
+	if err := seedFullMenu(ctx, cat); err != nil {
+		return "", err
+	}
 	existing := map[uuid.UUID]bool{}
 	members, err := st.List(ctx)
 	if err != nil {
@@ -200,6 +203,147 @@ func seedMenu(ctx context.Context, cat *catalog.Service) error {
 			return err
 		}
 		if in.Name == "Croissant Butter" {
+			if _, err := cat.SetAvailable(ctx, outletID, it.ID, false); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// seedFullMenu tops the sample menu up to a realistic cafe size; it adds only what is missing, by name.
+func seedFullMenu(ctx context.Context, cat *catalog.Service) error {
+	c, err := cat.Get(ctx, outletID)
+	if err != nil {
+		return err
+	}
+	cats := map[string]uuid.UUID{}
+	for _, k := range c.Categories {
+		if !k.Deleted {
+			cats[k.Name] = k.ID
+		}
+	}
+	items := map[string]bool{}
+	for _, it := range c.Items {
+		items[it.Name] = true
+	}
+	groups := map[string]uuid.UUID{}
+	for _, g := range c.Groups {
+		groups[g.Name] = g.ID
+	}
+	if _, ok := groups["Level es"]; !ok {
+		g, err := cat.SaveGroup(ctx, outletID, nil, catalog.GroupInput{Name: "Level es", MinSelect: 0, MaxSelect: 1, Position: 2, Modifiers: []catalog.ModifierInput{
+			{Name: "Less ice", Available: true}, {Name: "Tanpa es", Available: true}, {Name: "Es dipisah", Available: true},
+		}})
+		if err != nil {
+			return err
+		}
+		groups["Level es"] = g.ID
+	}
+	if _, ok := groups["Tingkat pedas"]; !ok {
+		g, err := cat.SaveGroup(ctx, outletID, nil, catalog.GroupInput{Name: "Tingkat pedas", MinSelect: 1, MaxSelect: 1, Position: 3, Modifiers: []catalog.ModifierInput{
+			{Name: "Tidak pedas", Available: true}, {Name: "Sedang", Available: true}, {Name: "Pedas", Available: true}, {Name: "Extra pedas", Price: 2000, Available: true},
+		}})
+		if err != nil {
+			return err
+		}
+		groups["Tingkat pedas"] = g.ID
+	}
+	for i, name := range []string{"Kopi", "Non-kopi", "Makanan", "Teh", "Makanan berat", "Snack", "Dessert", "Bakery", "Minuman botol"} {
+		if _, ok := cats[name]; ok {
+			continue
+		}
+		k, err := cat.SaveCategory(ctx, outletID, nil, name, i)
+		if err != nil {
+			return err
+		}
+		cats[name] = k.ID
+	}
+	one := func(price int64) []catalog.VariantInput { return []catalog.VariantInput{{Price: price}} }
+	sizes := func(r, l int64) []catalog.VariantInput {
+		return []catalog.VariantInput{{Name: "Regular", Price: r}, {Name: "Large", Price: l}}
+	}
+	hotIce := func(hot, ice int64) []catalog.VariantInput {
+		return []catalog.VariantInput{{Name: "Panas", Price: hot}, {Name: "Dingin", Price: ice}}
+	}
+	cold := []uuid.UUID{groups["Level gula"], groups["Level es"]}
+	spicy := []uuid.UUID{groups["Tingkat pedas"]}
+	type row struct {
+		cat, name string
+		variants  []catalog.VariantInput
+		groups    []uuid.UUID
+		barcode   string
+		off       bool
+	}
+	rows := []row{
+		{"Kopi", "Kopi Susu Gula Aren", sizes(20000, 24000), cold, "", false},
+		{"Kopi", "Caffe Latte", hotIce(25000, 27000), cold, "", false},
+		{"Kopi", "Flat White", one(27000), nil, "", false},
+		{"Kopi", "Espresso", one(18000), nil, "", false},
+		{"Kopi", "Mocha", hotIce(28000, 30000), cold, "", false},
+		{"Kopi", "Caramel Macchiato", sizes(29000, 33000), cold, "", false},
+		{"Kopi", "Vietnam Drip", one(22000), nil, "", false},
+		{"Kopi", "Affogato", one(30000), nil, "", true},
+		{"Kopi", "Cold Brew", sizes(26000, 30000), nil, "", false},
+		{"Kopi", "Kopi Pandan", one(23000), cold, "", false},
+		{"Non-kopi", "Red Velvet Latte", sizes(25000, 29000), cold, "", false},
+		{"Non-kopi", "Taro Latte", sizes(25000, 29000), cold, "", false},
+		{"Non-kopi", "Susu Segar Madu", one(20000), cold, "", false},
+		{"Non-kopi", "Es Jeruk", one(15000), cold, "", false},
+		{"Non-kopi", "Jus Alpukat", one(24000), cold, "", false},
+		{"Non-kopi", "Soda Gembira", one(18000), nil, "", false},
+		{"Teh", "Es Teh Manis", one(8000), cold, "", false},
+		{"Teh", "Teh Lemon", hotIce(12000, 14000), cold, "", false},
+		{"Teh", "Lychee Tea", one(22000), cold, "", false},
+		{"Teh", "Thai Tea", sizes(18000, 22000), cold, "", false},
+		{"Teh", "Teh Melati Poci", one(25000), nil, "", false},
+		{"Teh", "Peach Tea", one(22000), cold, "", false},
+		{"Makanan berat", "Nasi Goreng Kampung", one(28000), spicy, "", false},
+		{"Makanan berat", "Mie Goreng Jawa", one(27000), spicy, "", false},
+		{"Makanan berat", "Ayam Geprek", one(25000), spicy, "", false},
+		{"Makanan berat", "Nasi Ayam Bakar Madu", one(35000), spicy, "", false},
+		{"Makanan berat", "Spaghetti Bolognese", one(38000), nil, "", false},
+		{"Makanan berat", "Chicken Katsu Curry", one(39000), nil, "", false},
+		{"Makanan berat", "Nasi Rendang", one(40000), nil, "", true},
+		{"Makanan berat", "Sop Buntut", one(55000), nil, "", false},
+		{"Snack", "Pisang Goreng Keju", one(18000), nil, "", false},
+		{"Snack", "Tahu Cabai Garam", one(17000), spicy, "", false},
+		{"Snack", "Onion Rings", one(20000), nil, "", false},
+		{"Snack", "Cireng Rujak", one(15000), nil, "", false},
+		{"Snack", "Chicken Wings", one(32000), spicy, "", false},
+		{"Snack", "Dimsum Ayam", one(22000), nil, "", false},
+		{"Snack", "Mix Platter", one(45000), nil, "", false},
+		{"Dessert", "Pancake Durian", one(30000), nil, "", false},
+		{"Dessert", "Es Krim Vanila", one(15000), nil, "", false},
+		{"Dessert", "Brownies Lumer", one(25000), nil, "", false},
+		{"Dessert", "Pudding Coklat", one(18000), nil, "", false},
+		{"Dessert", "Banana Split", one(32000), nil, "", false},
+		{"Bakery", "Croissant Almond", one(28000), nil, "", false},
+		{"Bakery", "Pain au Chocolat", one(27000), nil, "", false},
+		{"Bakery", "Cinnamon Roll", one(25000), nil, "", false},
+		{"Bakery", "Banana Bread", one(22000), nil, "", false},
+		{"Bakery", "Donat Gula", one(10000), nil, "", false},
+		{"Bakery", "Roti Sobek Pandan", one(20000), nil, "", false},
+		{"Minuman botol", "Air Mineral 600 ml", one(6000), nil, "8990000000017", false},
+		{"Minuman botol", "Teh Botol 350 ml", one(8000), nil, "8990000000024", false},
+		{"Minuman botol", "Soda Lemon 330 ml", one(12000), nil, "8990000000031", false},
+		{"Minuman botol", "Kopi Botol 250 ml", one(15000), nil, "8990000000048", false},
+	}
+	pos := map[string]int{}
+	for _, r := range rows {
+		pos[r.cat]++
+		if items[r.name] {
+			continue
+		}
+		id := cats[r.cat]
+		it, err := cat.SaveItem(ctx, outletID, nil, catalog.ItemInput{
+			CategoryID: &id, Name: r.name, Variants: r.variants, GroupIDs: r.groups, Barcode: r.barcode,
+			Position: 10 + pos[r.cat], Taxable: true, ServiceApplies: true,
+		})
+		if err != nil {
+			return err
+		}
+		if r.off {
 			if _, err := cat.SetAvailable(ctx, outletID, it.ID, false); err != nil {
 				return err
 			}
