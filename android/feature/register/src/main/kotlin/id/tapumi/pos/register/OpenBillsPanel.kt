@@ -43,6 +43,7 @@ import id.tapumi.pos.db.OrderLineEntity
 import id.tapumi.pos.designsystem.EmptyState
 import id.tapumi.pos.designsystem.PillTone
 import id.tapumi.pos.designsystem.PosColors
+import id.tapumi.pos.designsystem.PosIcons
 import id.tapumi.pos.designsystem.SoftButton
 import id.tapumi.pos.designsystem.StatusPill
 import id.tapumi.pos.money.formatRupiah
@@ -66,7 +67,7 @@ fun OpenBillsPanel(
     modifier: Modifier = Modifier
 ) {
     if (bills.isEmpty()) {
-        EmptyState(stringResource(R.string.bills_title), stringResource(R.string.bills_empty), modifier)
+        EmptyState(stringResource(R.string.bills_title), stringResource(R.string.bills_empty), modifier, PosIcons.Bills)
         return
     }
     var now by remember { mutableLongStateOf(nowMillis()) }

@@ -4,25 +4,24 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,14 +33,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.tapumi.pos.designsystem.ChoicePill
+import id.tapumi.pos.designsystem.IconBadge
+import id.tapumi.pos.designsystem.NoticeBar
+import id.tapumi.pos.designsystem.PageHeader
+import id.tapumi.pos.designsystem.PillTone
 import id.tapumi.pos.designsystem.PosAlertDialog
 import id.tapumi.pos.designsystem.PosColors
+import id.tapumi.pos.designsystem.PosIcons
+import id.tapumi.pos.designsystem.SectionCard
+import id.tapumi.pos.designsystem.SoftButton
+import id.tapumi.pos.designsystem.StatusPill
 import id.tapumi.pos.printer.TestPageRenderer
 import id.tapumi.pos.printing.KitchenTickets
 import id.tapumi.pos.printing.Permissions
@@ -78,48 +88,51 @@ fun PrinterSettingsScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.receipt_printer), style = MaterialTheme.typography.titleLarge)
-                PrinterRow(
-                    config = settings.receipt,
-                    result = testResult?.takeIf { it.first == Slot.Receipt }?.second,
-                    onChoose = { picking = Slot.Receipt },
-                    onTest = { settings.receipt?.let { test(Slot.Receipt, it) } },
-                    onRemove = { store.update { it.copy(receipt = null) } }
-                )
-                HorizontalDivider()
-                Toggle(stringResource(R.string.auto_print), settings.autoPrint) { v -> store.update { it.copy(autoPrint = v) } }
-                Toggle(stringResource(R.string.open_drawer), settings.openDrawerOnCash) { v ->
-                    store.update { it.copy(openDrawerOnCash = v) }
-                }
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        PageHeader(stringResource(R.string.tab_printer), subtitle = stringResource(R.string.settings_printer_sub))
+        SectionCard(title = stringResource(R.string.receipt_printer), icon = PosIcons.Printer) {
+            PrinterRow(
+                config = settings.receipt,
+                result = testResult?.takeIf { it.first == Slot.Receipt }?.second,
+                onChoose = { picking = Slot.Receipt },
+                onTest = { settings.receipt?.let { test(Slot.Receipt, it) } },
+                onRemove = { store.update { it.copy(receipt = null) } }
+            )
+            HorizontalDivider(color = PosColors.divider)
+            Toggle(stringResource(R.string.auto_print), settings.autoPrint) { v -> store.update { it.copy(autoPrint = v) } }
+            HorizontalDivider(color = PosColors.divider)
+            Toggle(stringResource(R.string.open_drawer), settings.openDrawerOnCash) { v ->
+                store.update { it.copy(openDrawerOnCash = v) }
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.kitchen_tickets), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.kitchen_help), style = MaterialTheme.typography.bodyMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        KitchenTickets.Off to R.string.kitchen_off,
-                        KitchenTickets.ReceiptPrinter to R.string.kitchen_same,
-                        KitchenTickets.OwnPrinter to R.string.kitchen_own
-                    ).forEach { (k, label) ->
-                        ChoicePill(selected = settings.kitchen == k, onClick = {
-                            store.update { it.copy(kitchen = k) }
-                        }, label = { Text(stringResource(label)) })
-                    }
+        SectionCard(
+            title = stringResource(R.string.kitchen_tickets),
+            subtitle = stringResource(R.string.kitchen_help),
+            icon = PosIcons.Orders
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    KitchenTickets.Off to R.string.kitchen_off,
+                    KitchenTickets.ReceiptPrinter to R.string.kitchen_same,
+                    KitchenTickets.OwnPrinter to R.string.kitchen_own
+                ).forEach { (k, label) ->
+                    ChoicePill(selected = settings.kitchen == k, onClick = {
+                        store.update { it.copy(kitchen = k) }
+                    }, label = { Text(stringResource(label)) })
                 }
-                if (settings.kitchen == KitchenTickets.OwnPrinter) {
-                    PrinterRow(
-                        config = settings.kitchenPrinter,
-                        result = testResult?.takeIf { it.first == Slot.Kitchen }?.second,
-                        onChoose = { picking = Slot.Kitchen },
-                        onTest = { settings.kitchenPrinter?.let { test(Slot.Kitchen, it) } },
-                        onRemove = { store.update { it.copy(kitchenPrinter = null) } }
-                    )
-                }
+            }
+            if (settings.kitchen == KitchenTickets.OwnPrinter) {
+                HorizontalDivider(color = PosColors.divider)
+                PrinterRow(
+                    config = settings.kitchenPrinter,
+                    result = testResult?.takeIf { it.first == Slot.Kitchen }?.second,
+                    onChoose = { picking = Slot.Kitchen },
+                    onTest = { settings.kitchenPrinter?.let { test(Slot.Kitchen, it) } },
+                    onRemove = { store.update { it.copy(kitchenPrinter = null) } }
+                )
             }
         }
     }
@@ -140,8 +153,8 @@ private fun Toggle(
     value: Boolean,
     onChange: (Boolean) -> Unit
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(label, Modifier.weight(1f), fontSize = 16.sp, color = PosColors.ink, lineHeight = 21.sp)
         Switch(checked = value, onCheckedChange = onChange)
     }
 }
@@ -154,31 +167,44 @@ private fun PrinterRow(
     onTest: () -> Unit,
     onRemove: () -> Unit
 ) {
-    if (config == null) {
-        Text(stringResource(R.string.no_printer), style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = onChoose) { Text(stringResource(R.string.choose_printer)) }
-        return
-    }
-    val detail =
-        when (config.connection) {
-            PrinterConfig.Connection.Bluetooth -> "Bluetooth · ${config.address}"
-            PrinterConfig.Connection.Lan -> "LAN · ${config.host}:${config.port}"
-            PrinterConfig.Connection.Usb -> "USB"
+    Row(
+        Modifier.fillMaxWidth().background(PosColors.surface, RoundedCornerShape(16.dp)).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        IconBadge(PosIcons.Printer, Color.White, if (config == null) PosColors.muted else PosColors.primary, 52.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (config == null) {
+                Text(stringResource(R.string.printer_none), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PosColors.ink)
+                Text(stringResource(R.string.no_printer), fontSize = 14.sp, color = PosColors.muted)
+            } else {
+                val detail =
+                    when (config.connection) {
+                        PrinterConfig.Connection.Bluetooth -> "Bluetooth · ${config.address}"
+                        PrinterConfig.Connection.Lan -> "LAN · ${config.host}:${config.port}"
+                        PrinterConfig.Connection.Usb -> "USB"
+                    }
+                val paper = stringResource(if (config.paper80) R.string.paper_80 else R.string.paper_58)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(config.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PosColors.ink)
+                    StatusPill(stringResource(R.string.printer_ready), PillTone.Ok, dot = true)
+                }
+                Text("$detail · $paper", fontSize = 14.sp, color = PosColors.muted)
+            }
         }
-    val paper = stringResource(if (config.paper80) R.string.paper_80 else R.string.paper_58)
-    Text(config.name, style = MaterialTheme.typography.titleMedium)
-    Text("$detail · $paper", style = MaterialTheme.typography.bodySmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onTest) { Text(stringResource(R.string.test_print)) }
-        OutlinedButton(onClick = onChoose) { Text(stringResource(R.string.change_printer)) }
-        TextButton(onClick = onRemove) { Text(stringResource(R.string.remove_printer)) }
+        if (config == null) {
+            Button(onClick = onChoose, shape = RoundedCornerShape(12.dp), modifier = Modifier.height(48.dp)) {
+                Text(stringResource(R.string.choose_printer), fontWeight = FontWeight.Bold)
+            }
+        } else {
+            SoftButton(stringResource(R.string.remove_printer), onRemove, danger = true)
+            SoftButton(stringResource(R.string.change_printer), onChoose)
+            Button(onClick = onTest, shape = RoundedCornerShape(12.dp), modifier = Modifier.height(48.dp)) {
+                Text(stringResource(R.string.test_print), fontWeight = FontWeight.Bold)
+            }
+        }
     }
-    result?.let {
-        Text(
-            stringResource(if (it) R.string.test_ok else R.string.test_failed),
-            color = if (it) PosColors.success else PosColors.unavailable
-        )
-    }
+    result?.let { NoticeBar(stringResource(if (it) R.string.test_ok else R.string.test_failed), if (it) PillTone.Ok else PillTone.Danger) }
 }
 
 /** Bluetooth (paired devices, incl. built-in terminal printers), LAN or USB, plus paper width and raster mode. */
@@ -213,9 +239,9 @@ private fun PrinterPicker(
         title = { Text(stringResource(R.string.choose_printer)) },
         text = {
             Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TabRow(selectedTabIndex = tab) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(R.string.tab_bluetooth, R.string.tab_lan, R.string.tab_usb).forEachIndexed { i, label ->
-                        Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(label)) })
+                        ChoicePill(selected = tab == i, onClick = { tab = i }, label = { Text(stringResource(label)) })
                     }
                 }
                 when (tab) {

@@ -4,14 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,8 +40,12 @@ import id.tapumi.pos.auth.SignedInStaff
 import id.tapumi.pos.db.DeviceIdentityEntity
 import id.tapumi.pos.db.OutletSettingsEntity
 import id.tapumi.pos.designsystem.EmptyState
+import id.tapumi.pos.designsystem.NoticeBar
+import id.tapumi.pos.designsystem.PillTone
 import id.tapumi.pos.designsystem.PosColors
+import id.tapumi.pos.designsystem.PosIcons
 import id.tapumi.pos.designsystem.PosTheme
+import id.tapumi.pos.designsystem.SoftButton
 import id.tapumi.pos.onboarding.PairingScreen
 import id.tapumi.pos.register.RegisterChrome
 import id.tapumi.pos.register.SyncBadge
@@ -211,18 +218,28 @@ private fun Revoked(
     val context = LocalContext.current
     LaunchedEffect(Unit) { SyncScheduler.syncNow(context) }
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
+        Modifier.fillMaxSize().background(PosColors.surface).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
     ) {
-        EmptyState(stringResource(R.string.revoked_title), stringResource(R.string.revoked_message), Modifier.weight(1f, fill = false))
+        EmptyState(
+            stringResource(R.string.revoked_title),
+            stringResource(R.string.revoked_message),
+            Modifier.weight(1f, fill = false),
+            PosIcons.Lock
+        )
         if (pending > 0) {
-            Text(stringResource(R.string.revoked_unsent, pending), color = PosColors.unavailable)
-            OutlinedButton(onClick = { SyncScheduler.syncNow(context) }, enabled = push != SyncState.Running) {
-                Text(stringResource(R.string.revoked_send))
+            NoticeBar(
+                stringResource(R.string.revoked_unsent, pending),
+                PillTone.Warn,
+                Modifier.widthIn(max = 560.dp)
+            ) {
+                SoftButton(stringResource(R.string.revoked_send), { SyncScheduler.syncNow(context) }, enabled = push != SyncState.Running)
             }
         }
-        Button(onClick = onReset, enabled = pending == 0) { Text(stringResource(R.string.revoked_action)) }
+        Button(onClick = onReset, enabled = pending == 0, modifier = Modifier.height(56.dp)) {
+            Text(stringResource(R.string.revoked_action), fontWeight = FontWeight.Bold)
+        }
     }
 }
 

@@ -5,8 +5,6 @@
     <string name="tab_orders">Orders</string>
     <string name="tab_shift">Shift</string>
     <string name="tab_receipts">Receipts</string>
-    <string name="receipts_empty">Belum ada struk di shift ini. Pesanan yang sudah dibayar atau di-void muncul di sini.</string>
-    <string name="receipts_void">Void</string>
     <string name="done_banner">Lunas %1$s · %2$s</string>
     <string name="bill_saved">Open bill %1$s disimpan.</string>
     <string name="shift_closed">Shift ditutup. Selisih %1$s.</string>

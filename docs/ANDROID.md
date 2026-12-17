@@ -66,6 +66,8 @@ Desain acuan: kanvas "Redesign kasir tablet" (6 layar, 1280×800). Warna dan kom
 - **Close shift (layar penuh):** langkah 1 Hitung kas per pecahan (100rb–100, tombol +/− atau ketik jumlah), 2 Lihat selisih (kas seharusnya baru tampil di sini bila blind close), 3 Tutup & cetak. Yang disimpan tetap total kas (`CashDrawer.counted`), rincian pecahan tidak disimpan.
 - Target sentuh ≥ 48 dp, angka uang ≥ 20 sp, kontras tinggi (tablet di bawah lampu/terik).
 
+- **Halaman lain** (Shift, Receipts, Settings, Pairing, buka shift) memakai komponen bersama di `core/designsystem/Page.kt`: `PageHeader` (judul besar + satu baris keterangan), `SectionCard`, `InfoRow`, `StatTile` (angka ringkas di atas), `ActionTile` (aksi dengan ikon dan bantuan, yang utama ungu penuh), `NoticeBar` (peringatan/galat, termasuk gagal cetak), dan `AmountBox`. Alasan kas masuk/keluar dan buka laci punya pilihan cepat yang mengisi kolom alasan; kasir tetap bisa mengetik sendiri.
+
 ## Kinerja
 
 - Tambah item ke keranjang < 100 ms; bayar → struk mulai cetak < 1 detik, offline.

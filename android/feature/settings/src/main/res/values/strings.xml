@@ -60,4 +60,9 @@
     <string name="raster">Cetak sebagai gambar (lebih lambat, untuk printer yang hurufnya berantakan)</string>
     <string name="settings_save">Save</string>
     <string name="settings_cancel">Cancel</string>
+    <string name="settings_printer_desc">Struk, tiket dapur, dan laci uang</string>
+    <string name="settings_sync_desc">Pengiriman penjualan ke server</string>
+    <string name="settings_printer_sub">Printer tersimpan di tablet ini saja. Tablet lain di outlet diatur sendiri.</string>
+    <string name="printer_ready">Terpasang</string>
+    <string name="printer_none">Belum diatur</string>
 </resources>

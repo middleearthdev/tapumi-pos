@@ -45,6 +45,7 @@ import id.tapumi.pos.db.OrderLineEntity
 import id.tapumi.pos.db.OrderLineModifierEntity
 import id.tapumi.pos.designsystem.EmptyState
 import id.tapumi.pos.designsystem.PosColors
+import id.tapumi.pos.designsystem.PosIcons
 import kotlinx.coroutines.delay
 
 /** Minutes since payment before a Diproses card turns yellow, then red. */
@@ -89,7 +90,12 @@ fun OrdersBoard(
                 Text(stringResource(R.string.board_summary, preparing.size, ready.size), fontSize = 12.sp, color = PosColors.muted)
             }
             if (queue.isEmpty()) {
-                EmptyState(stringResource(R.string.board_empty_title), stringResource(R.string.board_empty), Modifier.weight(1f))
+                EmptyState(
+                    stringResource(R.string.board_empty_title),
+                    stringResource(R.string.board_empty),
+                    Modifier.weight(1f),
+                    PosIcons.Orders
+                )
             } else {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val prepTitle = stringResource(R.string.board_preparing)

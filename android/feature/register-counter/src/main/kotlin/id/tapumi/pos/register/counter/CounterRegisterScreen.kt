@@ -1,15 +1,12 @@
 package id.tapumi.pos.register.counter
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,11 +25,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.tapumi.pos.db.CatalogDao
-import id.tapumi.pos.db.OrderEntity
 import id.tapumi.pos.db.OrderLineEntity
 import id.tapumi.pos.db.OutletSettingsEntity
+import id.tapumi.pos.designsystem.NoticeBar
+import id.tapumi.pos.designsystem.PillTone
 import id.tapumi.pos.designsystem.PosColors
 import id.tapumi.pos.designsystem.PosIcons
+import id.tapumi.pos.designsystem.SoftButton
 import id.tapumi.pos.money.Discount
 import id.tapumi.pos.money.DiscountKind
 import id.tapumi.pos.money.formatRupiah
@@ -53,6 +52,7 @@ import id.tapumi.pos.register.PaidScreen
 import id.tapumi.pos.register.PaymentScreen
 import id.tapumi.pos.register.R as SharedR
 import id.tapumi.pos.register.RailEntry
+import id.tapumi.pos.register.ReceiptsPanel
 import id.tapumi.pos.register.RegisterChrome
 import id.tapumi.pos.register.RegisterHeader
 import id.tapumi.pos.register.RegisterLayout
@@ -230,7 +230,7 @@ fun CounterRegisterScreen(
                     Tab.Receipts -> {
                         val closed by remember(current.id) { sales.observeClosedOrders(current.id) }
                             .collectAsStateWithLifecycle(initialValue = emptyList())
-                        ReceiptsPanel(closed, onPrint = { id -> scope.launch { printer.receipt(id, copy = true) } })
+                        ReceiptsPanel(closed, zone, onPrint = { id -> scope.launch { printer.receipt(id, copy = true) } })
                     }
                     Tab.Shift -> {
                         var refresh by remember { mutableStateOf(0) }
@@ -647,60 +647,19 @@ private fun Sell(
 
 private fun discountKind(code: String) = if (code == "percent") DiscountKind.Percent else DiscountKind.Amount
 
-/** Paid and voided orders of this shift, newest first; reprints say SALINAN (docs/ORDERS.md → Struk). */
-@Composable
-private fun ReceiptsPanel(
-    orders: List<id.tapumi.pos.db.OrderEntity>,
-    onPrint: (String) -> Unit
-) {
-    if (orders.isEmpty()) {
-        id.tapumi.pos.designsystem.EmptyState(stringResource(R.string.tab_receipts), stringResource(R.string.receipts_empty))
-        return
-    }
-    Column(
-        Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        orders.forEach { o ->
-            androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(o.receiptNo.orEmpty(), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            listOfNotNull(
-                                o.customerName.takeIf { it.isNotBlank() },
-                                stringResource(R.string.receipts_void).takeIf { o.status == OrderEntity.VOIDED }
-                            ).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    Text(formatRupiah(o.total + o.roundingAmount), style = MaterialTheme.typography.titleMedium)
-                    androidx.compose.material3.OutlinedButton(onClick = {
-                        onPrint(o.id)
-                    }) { Text(stringResource(SharedR.string.print_receipt)) }
-                }
-            }
-        }
-    }
-}
-
 /** Shown while a print failed; the sale itself is already saved. */
 @Composable
 private fun PrintFailureBanner(printer: RegisterPrinter) {
     val failure by printer.failure.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
     if (failure == null) return
-    Row(
-        Modifier.fillMaxWidth().background(PosColors.unavailable).padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    NoticeBar(
+        stringResource(SharedR.string.print_failed),
+        PillTone.Danger,
+        Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
+        icon = PosIcons.Printer
     ) {
-        Text(stringResource(SharedR.string.print_failed), color = MaterialTheme.colorScheme.onError, modifier = Modifier.weight(1f))
-        androidx.compose.material3.TextButton(onClick = { scope.launch { printer.retry() } }) {
-            Text(stringResource(SharedR.string.print_try_again), color = MaterialTheme.colorScheme.onError)
-        }
-        androidx.compose.material3.TextButton(onClick = printer::dismiss) {
-            Text(stringResource(SharedR.string.print_dismiss), color = MaterialTheme.colorScheme.onError)
-        }
+        SoftButton(stringResource(SharedR.string.print_try_again), { scope.launch { printer.retry() } }, height = 40.dp)
+        SoftButton(stringResource(SharedR.string.print_dismiss), printer::dismiss, height = 40.dp)
     }
 }
