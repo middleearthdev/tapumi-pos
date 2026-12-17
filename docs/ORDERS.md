@@ -61,7 +61,7 @@ Semua nilai `int64` rupiah. Default per outlet, dapat diubah owner di backoffice
 - Unik per outlet tanpa koordinasi server; constraint unique `(outlet_id, receipt_no)` di server sebagai pagar.
 - Nomor antrean/pesanan pendek untuk pelanggan (opsional, mis. "#42") = `seq` harian, dicetak besar di struk dan tiket dapur.
 - Nomor dibagikan saat order **keluar dari draft**: disimpan sebagai Open bill atau menerima pembayaran pertama. Keranjang yang dibuang tidak memakan nomor.
-- Preset **Dengan dapur**: order yang lunas masuk daftar Orders **Diproses → Siap → Diambil** (`prepStatus`), satu ketukan per langkah. Status ini boleh berubah setelah order `paid` karena bukan data uang. Preset **Cepat**: tanpa daftar, setelah bayar langsung kembali ke pesanan baru dengan banner kembalian.
+- Preset **Dengan dapur**: order yang lunas masuk daftar Orders **Diproses → Siap → Diambil** (`prepStatus`), satu ketukan per langkah; salah ketuk bisa dikembalikan (Back di kartu Siap, Undo 8 detik setelah Picked up). Kartu menampilkan item, Varian, Tambahan, catatan, dan lama tunggu (kuning ≥ 10 menit, merah ≥ 20 menit sejak bayar). Status ini boleh berubah setelah order `paid` karena bukan data uang. Preset **Cepat**: tanpa daftar, setelah bayar langsung kembali ke pesanan baru dengan banner kembalian.
 
 ## Struk
 

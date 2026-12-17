@@ -176,7 +176,7 @@ private fun BillCard(
                     Text(orderTypeLabel(bill.orderType), fontSize = 13.sp, color = PosColors.muted)
                 }
                 StatusPill(
-                    stringResource(R.string.bills_age, minutes),
+                    waitLabel(minutes),
                     when {
                         minutes >= BILL_WAIT_LATE_MINUTES -> PillTone.Danger
                         minutes >= BILL_WAIT_WARN_MINUTES -> PillTone.Warn

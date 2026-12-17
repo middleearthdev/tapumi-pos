@@ -16,6 +16,7 @@ import id.tapumi.pos.order.ModifierOption
 import id.tapumi.pos.order.PaymentMethod
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -126,6 +127,21 @@ class SalesDayTest {
             assertEquals(-250L, pay1.order.roundingAmount)
             assertEquals("A1-261213-0001", pay1.order.receiptNo)
             assertEquals("preparing", pay1.order.prepStatus)
+            // Orders list: Diproses → Siap → Diambil, and a mistaken tap can step back
+            assertEquals(2, sales.observeKitchenQueueLines().first().count { it.orderId == o1.id })
+            sales.advancePrep(o1.id)
+            assertEquals("ready", db.sales().order(o1.id)!!.prepStatus)
+            sales.revertPrep(o1.id)
+            assertEquals("preparing", db.sales().order(o1.id)!!.prepStatus)
+            sales.advancePrep(o1.id)
+            sales.advancePrep(o1.id)
+            assertEquals("picked_up", db.sales().order(o1.id)!!.prepStatus)
+            assertTrue(sales.observeKitchenQueue().first().none { it.id == o1.id })
+            sales.revertPrep(o1.id)
+            assertEquals("ready", db.sales().order(o1.id)!!.prepStatus)
+            sales.revertPrep(o1.id)
+            sales.revertPrep(o1.id)
+            assertEquals("preparing", db.sales().order(o1.id)!!.prepStatus)
             assertEquals(Sales.Reason.OrderFinal, sales.addItem(o1.id, "st1", roti(), emptyList()).reason())
 
             // order 2: split QRIS + cash

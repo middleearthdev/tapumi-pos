@@ -9,11 +9,5 @@
     <string name="receipts_void">Void</string>
     <string name="done_banner">Lunas %1$s · %2$s</string>
     <string name="bill_saved">Open bill %1$s disimpan.</string>
-    <string name="orders_title">Orders</string>
-    <string name="orders_empty">Belum ada pesanan yang diproses. Pesanan yang sudah dibayar muncul di sini sampai diambil.</string>
-    <string name="orders_preparing">Diproses</string>
-    <string name="orders_ready">Siap</string>
-    <string name="orders_mark_ready">Mark ready</string>
-    <string name="orders_picked_up">Picked up</string>
     <string name="shift_closed">Shift ditutup. Selisih %1$s.</string>
 </resources>

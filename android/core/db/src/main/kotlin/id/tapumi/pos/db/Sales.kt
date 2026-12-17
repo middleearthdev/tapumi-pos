@@ -258,6 +258,22 @@ interface SalesDao {
     )
     fun observeKitchenQueue(): Flow<List<OrderEntity>>
 
+    @Query(
+        """
+        SELECT l.* FROM order_lines l JOIN orders o ON o.id = l.orderId
+        WHERE o.status = 'paid' AND o.prepStatus IN ('preparing', 'ready') ORDER BY l.orderId, l.position
+        """
+    )
+    fun observeKitchenQueueLines(): Flow<List<OrderLineEntity>>
+
+    @Query(
+        """
+        SELECT m.* FROM order_line_modifiers m JOIN orders o ON o.id = m.orderId
+        WHERE o.status = 'paid' AND o.prepStatus IN ('preparing', 'ready') ORDER BY m.lineId, m.position
+        """
+    )
+    fun observeKitchenQueueModifiers(): Flow<List<OrderLineModifierEntity>>
+
     @Query("SELECT * FROM orders WHERE shiftId = :shiftId AND status IN ('paid', 'voided') ORDER BY closedAtMillis DESC")
     fun observeClosedOrders(shiftId: String): Flow<List<OrderEntity>>
 

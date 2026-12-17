@@ -47,6 +47,7 @@ import id.tapumi.pos.register.MenuSearchField
 import id.tapumi.pos.register.NavRail
 import id.tapumi.pos.register.OpenBillsPanel
 import id.tapumi.pos.register.OpenShiftScreen
+import id.tapumi.pos.register.OrdersBoard
 import id.tapumi.pos.register.PaidInfo
 import id.tapumi.pos.register.PaidScreen
 import id.tapumi.pos.register.PaymentScreen
@@ -214,7 +215,18 @@ fun CounterRegisterScreen(
                                 tab = Tab.Register
                             }
                         )
-                    Tab.Orders -> OrdersPanel(queue, onAdvance = { id -> scope.launch { sales.advancePrep(id) } })
+                    Tab.Orders -> {
+                        val queueLines by sales.observeKitchenQueueLines().collectAsStateWithLifecycle(initialValue = emptyList())
+                        val queueMods by sales.observeKitchenQueueModifiers().collectAsStateWithLifecycle(initialValue = emptyList())
+                        OrdersBoard(
+                            queue,
+                            queueLines,
+                            queueMods,
+                            nowMillis = sales::nowMillis,
+                            onAdvance = { id -> scope.launch { sales.advancePrep(id) } },
+                            onRevert = { id -> scope.launch { sales.revertPrep(id) } }
+                        )
+                    }
                     Tab.Receipts -> {
                         val closed by remember(current.id) { sales.observeClosedOrders(current.id) }
                             .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -634,39 +646,6 @@ private fun Sell(
 }
 
 private fun discountKind(code: String) = if (code == "percent") DiscountKind.Percent else DiscountKind.Amount
-
-/** Kitchen preset order list: Diproses → Siap → Diambil, readable from across the counter. */
-@Composable
-private fun OrdersPanel(
-    queue: List<id.tapumi.pos.db.OrderEntity>,
-    onAdvance: (String) -> Unit
-) {
-    if (queue.isEmpty()) {
-        id.tapumi.pos.designsystem.EmptyState(stringResource(R.string.orders_title), stringResource(R.string.orders_empty))
-        return
-    }
-    Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        listOf("preparing" to R.string.orders_preparing, "ready" to R.string.orders_ready).forEach { (status, title) ->
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
-                queue.filter { it.prepStatus == status }.forEach { o ->
-                    androidx.compose.material3.Card(onClick = { onAdvance(o.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Text("#${o.queueNo ?: 0}", style = MaterialTheme.typography.headlineMedium)
-                            Column(Modifier.weight(1f)) {
-                                Text(o.customerName.ifBlank { o.receiptNo.orEmpty() }, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    stringResource(if (status == "preparing") R.string.orders_mark_ready else R.string.orders_picked_up),
-                                    color = PosColors.primary
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 /** Paid and voided orders of this shift, newest first; reprints say SALINAN (docs/ORDERS.md → Struk). */
 @Composable

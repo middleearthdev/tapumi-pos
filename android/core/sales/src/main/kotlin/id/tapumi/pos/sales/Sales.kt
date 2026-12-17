@@ -150,6 +150,10 @@ class Sales(
 
     fun observeKitchenQueue(): Flow<List<OrderEntity>> = dao.observeKitchenQueue()
 
+    fun observeKitchenQueueLines(): Flow<List<OrderLineEntity>> = dao.observeKitchenQueueLines()
+
+    fun observeKitchenQueueModifiers(): Flow<List<OrderLineModifierEntity>> = dao.observeKitchenQueueModifiers()
+
     /** Wall clock for screens that show elapsed time, e.g. how long an Open bill has waited. */
     fun nowMillis(): Long = clock.nowMillis()
 
@@ -713,6 +717,18 @@ class Sales(
                 else -> return
             }
         dao.setPrepStatus(orderId, next, clock.nowMillis())
+    }
+
+    /** Undoes a mistaken tap on the Orders list: Siap → Diproses, Diambil → Siap. */
+    suspend fun revertPrep(orderId: String) {
+        val o = dao.order(orderId) ?: return
+        val previous =
+            when (o.prepStatus) {
+                "ready" -> "preparing"
+                "picked_up" -> "ready"
+                else -> return
+            }
+        dao.setPrepStatus(orderId, previous, clock.nowMillis())
     }
 
     // ---- internals ----

@@ -197,7 +197,6 @@
     <string name="close_dialog">Tutup</string>
     <string name="bills_summary">%1$d bill terbuka · %2$s belum dibayar · urut dari yang paling lama</string>
     <string name="bills_all">All</string>
-    <string name="bills_age">%1$d mnt</string>
     <string name="bills_kitchen_done">Semua item di dapur</string>
     <string name="bills_kitchen_pending">%1$d item belum ke dapur</string>
     <string name="bills_open">Open</string>
@@ -222,4 +221,20 @@
     <string name="close_over">Kas lebih %1$s</string>
     <string name="close_under">Kas kurang %1$s</string>
     <string name="close_back">Back</string>
+    <string name="board_title">Orders</string>
+    <string name="board_summary">%1$d diproses · %2$d siap diambil</string>
+    <string name="board_empty_title">Semua pesanan sudah diambil</string>
+    <string name="board_empty">Pesanan yang sudah dibayar muncul di sini sampai diambil pelanggan.</string>
+    <string name="board_preparing">Diproses</string>
+    <string name="board_ready">Siap</string>
+    <string name="board_ready_for">Siap %1$s</string>
+    <string name="board_note">Catatan: %1$s</string>
+    <string name="board_mark_ready">Mark ready</string>
+    <string name="board_picked_up_action">Picked up</string>
+    <string name="board_back">Back</string>
+    <string name="board_picked_up">Pesanan #%1$d sudah diambil.</string>
+    <string name="board_undo">Undo</string>
+    <string name="wait_minutes">%1$d mnt</string>
+    <string name="wait_hours">%1$d jam</string>
+    <string name="wait_days">%1$d hari</string>
 </resources>
