@@ -100,7 +100,35 @@ data class ShiftDoc(
     val methods: List<Triple<String, Long, Int>>,
     val paidOrders: Int,
     val voidedOrders: Int,
-    val note: String
+    val note: String,
+    val cashRefunds: Long = 0,
+    val refunds: Int = 0,
+    val refundTotal: Long = 0
+)
+
+data class RefundItem(
+    val qty: Long,
+    val name: String,
+    val variant: String,
+    val amount: Long
+)
+
+/** Proof of money given back; names the receipt of the sale it belongs to. */
+data class RefundDoc(
+    val header: ReceiptHeader,
+    val receiptNo: String,
+    val soldAtMillis: Long,
+    val atMillis: Long,
+    val zone: ZoneId,
+    val cashier: String,
+    val approvedBy: String,
+    val customerName: String,
+    /** Empty for a refund by amount. */
+    val items: List<RefundItem>,
+    val method: String,
+    val reference: String,
+    val amount: Long,
+    val reason: String
 )
 
 /** Indonesian labels printed on paper; codes come from the contract. */

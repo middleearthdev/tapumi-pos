@@ -22,6 +22,7 @@
     <string name="entity_order">Pesanan %1$s</string>
     <string name="entity_shift">Shift</string>
     <string name="entity_cash">Kas masuk/keluar atau buka laci</string>
+    <string name="entity_refund">Refund</string>
     <string name="entity_override">Persetujuan manajer</string>
     <string name="reason_validation">Data tidak lolos pemeriksaan server.</string>
     <string name="reason_receipt">Nomor struk sudah dipakai transaksi lain.</string>

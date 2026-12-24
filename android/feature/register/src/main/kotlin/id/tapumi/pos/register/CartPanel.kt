@@ -294,6 +294,12 @@ fun clockTime(
     zone: ZoneId
 ): String = DateTimeFormatter.ofPattern("HH.mm").format(Instant.ofEpochMilli(millis).atZone(zone))
 
+/** Day and month for lists that span several days, e.g. "13/12". */
+fun shortDate(
+    millis: Long,
+    zone: ZoneId
+): String = DateTimeFormatter.ofPattern("dd/MM").format(Instant.ofEpochMilli(millis).atZone(zone))
+
 /** 1000 basis points → "10%", 1050 → "10,5%". */
 fun percent(bp: Int): String {
     val whole = bp / 100

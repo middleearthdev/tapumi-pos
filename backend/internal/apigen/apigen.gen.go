@@ -286,22 +286,25 @@ func (e PushDiscountKind) Valid() bool {
 
 // Defines values for PushEntity.
 const (
-	CashMovement PushEntity = "cash_movement"
-	Order        PushEntity = "order"
-	Override     PushEntity = "override"
-	Shift        PushEntity = "shift"
+	PushEntityCashMovement PushEntity = "cash_movement"
+	PushEntityOrder        PushEntity = "order"
+	PushEntityOverride     PushEntity = "override"
+	PushEntityRefund       PushEntity = "refund"
+	PushEntityShift        PushEntity = "shift"
 )
 
 // Valid indicates whether the value is a known member of the PushEntity enum.
 func (e PushEntity) Valid() bool {
 	switch e {
-	case CashMovement:
+	case PushEntityCashMovement:
 		return true
-	case Order:
+	case PushEntityOrder:
 		return true
-	case Override:
+	case PushEntityOverride:
 		return true
-	case Shift:
+	case PushEntityRefund:
+		return true
+	case PushEntityShift:
 		return true
 	default:
 		return false
@@ -365,6 +368,27 @@ func (e StaffRole) Valid() bool {
 	case Manager:
 		return true
 	case Owner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VoidRefundKind.
+const (
+	VoidRefundKindRefund    VoidRefundKind = "refund"
+	VoidRefundKindVoidItem  VoidRefundKind = "void_item"
+	VoidRefundKindVoidOrder VoidRefundKind = "void_order"
+)
+
+// Valid indicates whether the value is a known member of the VoidRefundKind enum.
+func (e VoidRefundKind) Valid() bool {
+	switch e {
+	case VoidRefundKindRefund:
+		return true
+	case VoidRefundKindVoidItem:
+		return true
+	case VoidRefundKindVoidOrder:
 		return true
 	default:
 		return false
@@ -685,6 +709,14 @@ type CategoryInput struct {
 // CounterPreset Counter edition preset (docs/PRODUCT.md); quick = no queue number or kitchen, kitchen = queue number, kitchen ticket and order status list.
 type CounterPreset string
 
+// DaySales defines model for DaySales.
+type DaySales struct {
+	BusinessDate openapi_types.Date `json:"businessDate"`
+
+	// Totals Paid orders of the period; refunds count on the business date they were given back. received = total + rounding - refundAmount.
+	Totals SalesTotals `json:"totals"`
+}
+
 // Device defines model for Device.
 type Device struct {
 	DeviceCode string             `json:"deviceCode"`
@@ -737,6 +769,21 @@ type DevicePairingStatus struct {
 // DevicePairingStatusStatus defines model for DevicePairingStatus.Status.
 type DevicePairingStatusStatus string
 
+// DeviceSyncIssue defines model for DeviceSyncIssue.
+type DeviceSyncIssue struct {
+	DeviceCode string             `json:"deviceCode"`
+	DeviceId   openapi_types.UUID `json:"deviceId"`
+	DeviceName string             `json:"deviceName"`
+	LastSyncAt *time.Time         `json:"lastSyncAt,omitempty"`
+	OutletName string             `json:"outletName"`
+
+	// Rejected Transactions the server refused that still wait on the device.
+	Rejected int `json:"rejected"`
+
+	// Stale No sync for more than 24 hours.
+	Stale bool `json:"stale"`
+}
+
 // Edition Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
 type Edition string
 
@@ -751,6 +798,18 @@ type Health struct {
 
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
+
+// HourSales defines model for HourSales.
+type HourSales struct {
+	Hour   int   `json:"hour"`
+	Orders int   `json:"orders"`
+	Total  int64 `json:"total"`
+}
+
+// HourlySalesReport defines model for HourlySalesReport.
+type HourlySalesReport struct {
+	Items []HourSales `json:"items"`
+}
 
 // Item defines model for Item.
 type Item struct {
@@ -786,6 +845,23 @@ type ItemInput struct {
 	Sku              string               `json:"sku"`
 	Taxable          bool                 `json:"taxable"`
 	Variants         []VariantInput       `json:"variants"`
+}
+
+// ItemSales defines model for ItemSales.
+type ItemSales struct {
+	CategoryName string             `json:"categoryName"`
+	Gross        int64              `json:"gross"`
+	ItemId       openapi_types.UUID `json:"itemId"`
+	ItemName     string             `json:"itemName"`
+	Net          int64              `json:"net"`
+	Quantity     int64              `json:"quantity"`
+	VariantId    openapi_types.UUID `json:"variantId"`
+	VariantName  string             `json:"variantName"`
+}
+
+// ItemSalesReport defines model for ItemSalesReport.
+type ItemSalesReport struct {
+	Items []ItemSales `json:"items"`
 }
 
 // Modifier defines model for Modifier.
@@ -965,6 +1041,22 @@ type OwnerSession struct {
 
 // PaymentMethodCode defines model for PaymentMethodCode.
 type PaymentMethodCode string
+
+// PaymentTotal defines model for PaymentTotal.
+type PaymentTotal struct {
+	Amount       int64  `json:"amount"`
+	Method       string `json:"method"`
+	Payments     int    `json:"payments"`
+	RefundAmount int64  `json:"refundAmount"`
+	Refunds      int    `json:"refunds"`
+}
+
+// PaymentTotalsReport defines model for PaymentTotalsReport.
+type PaymentTotalsReport struct {
+	// CashDifference Sum of counted minus expected cash of the shifts closed in the period.
+	CashDifference int64          `json:"cashDifference"`
+	Items          []PaymentTotal `json:"items"`
+}
 
 // PinStatus defines model for PinStatus.
 type PinStatus string
@@ -1171,6 +1263,37 @@ type PushPayment struct {
 	Tendered Rupiah `json:"tendered"`
 }
 
+// PushRefund Money given back on a paid order; the order itself never changes (docs/ORDERS.md). lines is empty for a refund by amount. Always approved with a manager or owner PIN.
+type PushRefund struct {
+	// Amount Whole rupiah, never a float.
+	Amount            Rupiah             `json:"amount"`
+	ApprovedByStaffId openapi_types.UUID `json:"approvedByStaffId"`
+	BusinessDate      openapi_types.Date `json:"businessDate"`
+	DeviceId          openapi_types.UUID `json:"deviceId"`
+	Id                openapi_types.UUID `json:"id"`
+	Lines             []PushRefundLine   `json:"lines"`
+	Method            PaymentMethodCode  `json:"method"`
+
+	// OccurredAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	OccurredAtMillis EpochMillis        `json:"occurredAtMillis"`
+	OrderId          openapi_types.UUID `json:"orderId"`
+	OutletId         openapi_types.UUID `json:"outletId"`
+	Reason           string             `json:"reason"`
+	Reference        string             `json:"reference"`
+
+	// ShiftId The shift open when the money was given back, not the shift of the sale.
+	ShiftId openapi_types.UUID `json:"shiftId"`
+	StaffId openapi_types.UUID `json:"staffId"`
+}
+
+// PushRefundLine defines model for PushRefundLine.
+type PushRefundLine struct {
+	// Amount Whole rupiah, never a float.
+	Amount      Rupiah             `json:"amount"`
+	OrderLineId openapi_types.UUID `json:"orderLineId"`
+	Qty         int64              `json:"qty"`
+}
+
 // PushShift Sent when opened and again when closed; a closed shift is final.
 type PushShift struct {
 	BusinessDate openapi_types.Date `json:"businessDate"`
@@ -1203,6 +1326,61 @@ type PushStatus string
 
 // Rupiah Whole rupiah, never a float.
 type Rupiah = int64
+
+// SalesSummary defines model for SalesSummary.
+type SalesSummary struct {
+	// Current Paid orders of the period; refunds count on the business date they were given back. received = total + rounding - refundAmount.
+	Current SalesTotals `json:"current"`
+	Days    []DaySales  `json:"days"`
+
+	// Previous Paid orders of the period; refunds count on the business date they were given back. received = total + rounding - refundAmount.
+	Previous     SalesTotals        `json:"previous"`
+	PreviousFrom openapi_types.Date `json:"previousFrom"`
+	PreviousTo   openapi_types.Date `json:"previousTo"`
+	SyncIssues   []DeviceSyncIssue  `json:"syncIssues"`
+}
+
+// SalesTotals Paid orders of the period; refunds count on the business date they were given back. received = total + rounding - refundAmount.
+type SalesTotals struct {
+	// Average (total + rounding) per paid order, rounded to whole rupiah; 0 without orders.
+	Average      int64 `json:"average"`
+	Discounts    int64 `json:"discounts"`
+	Gross        int64 `json:"gross"`
+	Orders       int   `json:"orders"`
+	Received     int64 `json:"received"`
+	RefundAmount int64 `json:"refundAmount"`
+	Refunds      int   `json:"refunds"`
+	Rounding     int64 `json:"rounding"`
+	Service      int64 `json:"service"`
+
+	// Subtotal Net sales after discounts.
+	Subtotal int64 `json:"subtotal"`
+	Tax      int64 `json:"tax"`
+	Total    int64 `json:"total"`
+	Voids    int   `json:"voids"`
+}
+
+// ShiftReport defines model for ShiftReport.
+type ShiftReport struct {
+	Items []ShiftRow `json:"items"`
+}
+
+// ShiftRow defines model for ShiftRow.
+type ShiftRow struct {
+	BusinessDate openapi_types.Date `json:"businessDate"`
+	ClosedAt     *time.Time         `json:"closedAt,omitempty"`
+	ClosedBy     *string            `json:"closedBy,omitempty"`
+	CountedCash  *int64             `json:"countedCash,omitempty"`
+	DeviceCode   string             `json:"deviceCode"`
+	Difference   *int64             `json:"difference,omitempty"`
+	ExpectedCash *int64             `json:"expectedCash,omitempty"`
+	Id           openapi_types.UUID `json:"id"`
+	Note         string             `json:"note"`
+	OpenedAt     time.Time          `json:"openedAt"`
+	OpenedBy     string             `json:"openedBy"`
+	OpeningCash  int64              `json:"openingCash"`
+	OutletName   string             `json:"outletName"`
+}
 
 // StaffActivation defines model for StaffActivation.
 type StaffActivation struct {
@@ -1277,6 +1455,9 @@ type SyncPushItem struct {
 	// Override A manager or owner PIN approval (docs/AUTH.md).
 	Override *PushOverride `json:"override,omitempty"`
 
+	// Refund Money given back on a paid order; the order itself never changes (docs/ORDERS.md). lines is empty for a refund by amount. Always approved with a manager or owner PIN.
+	Refund *PushRefund `json:"refund,omitempty"`
+
 	// Shift Sent when opened and again when closed; a closed shift is final.
 	Shift *PushShift `json:"shift,omitempty"`
 }
@@ -1302,6 +1483,22 @@ type SyncPushResult struct {
 	ServerTime time.Time `json:"serverTime"`
 }
 
+// TaxMonth defines model for TaxMonth.
+type TaxMonth struct {
+	// Month YYYY-MM of the business date.
+	Month        string             `json:"month"`
+	OutletId     openapi_types.UUID `json:"outletId"`
+	OutletName   string             `json:"outletName"`
+	RefundAmount int64              `json:"refundAmount"`
+	Tax          int64              `json:"tax"`
+	TaxBase      int64              `json:"taxBase"`
+}
+
+// TaxReport defines model for TaxReport.
+type TaxReport struct {
+	Items []TaxMonth `json:"items"`
+}
+
 // Variant defines model for Variant.
 type Variant struct {
 	Id   openapi_types.UUID `json:"id"`
@@ -1323,8 +1520,43 @@ type VariantInput struct {
 	Price Rupiah `json:"price"`
 }
 
+// VoidRefundKind defines model for VoidRefundKind.
+type VoidRefundKind string
+
+// VoidRefundRow defines model for VoidRefundRow.
+type VoidRefundRow struct {
+	// Amount Order total or refunded amount; absent for void_item.
+	Amount       *int64             `json:"amount,omitempty"`
+	ApprovedBy   string             `json:"approvedBy"`
+	BusinessDate openapi_types.Date `json:"businessDate"`
+	Id           openapi_types.UUID `json:"id"`
+	Kind         VoidRefundKind     `json:"kind"`
+	Method       *string            `json:"method,omitempty"`
+	OccurredAt   time.Time          `json:"occurredAt"`
+	OutletName   string             `json:"outletName"`
+	Reason       string             `json:"reason"`
+
+	// ReceiptNo Empty for a voided kitchen item, whose line is gone from the order.
+	ReceiptNo string `json:"receiptNo"`
+	Staff     string `json:"staff"`
+}
+
+// VoidsRefundsReport defines model for VoidsRefundsReport.
+type VoidsRefundsReport struct {
+	Items []VoidRefundRow `json:"items"`
+}
+
 // ClientHeader defines model for ClientHeader.
 type ClientHeader string
+
+// ReportFrom defines model for ReportFrom.
+type ReportFrom = openapi_types.Date
+
+// ReportOutlet defines model for ReportOutlet.
+type ReportOutlet = openapi_types.UUID
+
+// ReportTo defines model for ReportTo.
+type ReportTo = openapi_types.Date
 
 // LogoutOwnerParams defines parameters for LogoutOwner.
 type LogoutOwnerParams struct {
@@ -1460,6 +1692,90 @@ type UpdateModifierGroupParams struct {
 
 // UpdateModifierGroupParamsXPosClient defines parameters for UpdateModifierGroup.
 type UpdateModifierGroupParamsXPosClient string
+
+// GetHourlySalesParams defines parameters for GetHourlySales.
+type GetHourlySalesParams struct {
+	// From First business date, inclusive.
+	From ReportFrom `form:"from" json:"from"`
+
+	// To Last business date, inclusive; at most 366 days after from.
+	To ReportTo `form:"to" json:"to"`
+
+	// OutletId One outlet; every outlet of the merchant when absent.
+	OutletId *ReportOutlet `form:"outletId,omitempty" json:"outletId,omitempty"`
+}
+
+// GetItemSalesParams defines parameters for GetItemSales.
+type GetItemSalesParams struct {
+	// From First business date, inclusive.
+	From ReportFrom `form:"from" json:"from"`
+
+	// To Last business date, inclusive; at most 366 days after from.
+	To ReportTo `form:"to" json:"to"`
+
+	// OutletId One outlet; every outlet of the merchant when absent.
+	OutletId *ReportOutlet `form:"outletId,omitempty" json:"outletId,omitempty"`
+}
+
+// GetPaymentTotalsParams defines parameters for GetPaymentTotals.
+type GetPaymentTotalsParams struct {
+	// From First business date, inclusive.
+	From ReportFrom `form:"from" json:"from"`
+
+	// To Last business date, inclusive; at most 366 days after from.
+	To ReportTo `form:"to" json:"to"`
+
+	// OutletId One outlet; every outlet of the merchant when absent.
+	OutletId *ReportOutlet `form:"outletId,omitempty" json:"outletId,omitempty"`
+}
+
+// GetShiftReportParams defines parameters for GetShiftReport.
+type GetShiftReportParams struct {
+	// From First business date, inclusive.
+	From ReportFrom `form:"from" json:"from"`
+
+	// To Last business date, inclusive; at most 366 days after from.
+	To ReportTo `form:"to" json:"to"`
+
+	// OutletId One outlet; every outlet of the merchant when absent.
+	OutletId *ReportOutlet `form:"outletId,omitempty" json:"outletId,omitempty"`
+}
+
+// GetSalesSummaryParams defines parameters for GetSalesSummary.
+type GetSalesSummaryParams struct {
+	// From First business date, inclusive.
+	From ReportFrom `form:"from" json:"from"`
+
+	// To Last business date, inclusive; at most 366 days after from.
+	To ReportTo `form:"to" json:"to"`
+
+	// OutletId One outlet; every outlet of the merchant when absent.
+	OutletId *ReportOutlet `form:"outletId,omitempty" json:"outletId,omitempty"`
+}
+
+// GetTaxReportParams defines parameters for GetTaxReport.
+type GetTaxReportParams struct {
+	// From First business date, inclusive.
+	From ReportFrom `form:"from" json:"from"`
+
+	// To Last business date, inclusive; at most 366 days after from.
+	To ReportTo `form:"to" json:"to"`
+
+	// OutletId One outlet; every outlet of the merchant when absent.
+	OutletId *ReportOutlet `form:"outletId,omitempty" json:"outletId,omitempty"`
+}
+
+// GetVoidsRefundsParams defines parameters for GetVoidsRefunds.
+type GetVoidsRefundsParams struct {
+	// From First business date, inclusive.
+	From ReportFrom `form:"from" json:"from"`
+
+	// To Last business date, inclusive; at most 366 days after from.
+	To ReportTo `form:"to" json:"to"`
+
+	// OutletId One outlet; every outlet of the merchant when absent.
+	OutletId *ReportOutlet `form:"outletId,omitempty" json:"outletId,omitempty"`
+}
 
 // CreateStaffParams defines parameters for CreateStaff.
 type CreateStaffParams struct {
@@ -1601,6 +1917,27 @@ type ServerInterface interface {
 	// UpdateModifierGroup Replace a Tambahan group and its options
 	// (PUT /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
 	UpdateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, groupId openapi_types.UUID, params UpdateModifierGroupParams)
+	// GetHourlySales Paid orders per local hour of the outlet
+	// (GET /v1/backoffice/reports/hourly)
+	GetHourlySales(w http.ResponseWriter, r *http.Request, params GetHourlySalesParams)
+	// GetItemSales Sales per item and Varian
+	// (GET /v1/backoffice/reports/items)
+	GetItemSales(w http.ResponseWriter, r *http.Request, params GetItemSalesParams)
+	// GetPaymentTotals Totals per payment method
+	// (GET /v1/backoffice/reports/payments)
+	GetPaymentTotals(w http.ResponseWriter, r *http.Request, params GetPaymentTotalsParams)
+	// GetShiftReport Closed and open shifts with their cash difference
+	// (GET /v1/backoffice/reports/shifts)
+	GetShiftReport(w http.ResponseWriter, r *http.Request, params GetShiftReportParams)
+	// GetSalesSummary Sales totals per business date, compared with the period before
+	// (GET /v1/backoffice/reports/summary)
+	GetSalesSummary(w http.ResponseWriter, r *http.Request, params GetSalesSummaryParams)
+	// GetTaxReport Tax base and tax per calendar month of the business date and outlet
+	// (GET /v1/backoffice/reports/tax)
+	GetTaxReport(w http.ResponseWriter, r *http.Request, params GetTaxReportParams)
+	// GetVoidsRefunds Voided orders, voided kitchen items and refunds
+	// (GET /v1/backoffice/reports/voids-refunds)
+	GetVoidsRefunds(w http.ResponseWriter, r *http.Request, params GetVoidsRefundsParams)
 	// ListStaff Owner, managers and cashiers of the merchant
 	// (GET /v1/backoffice/staff)
 	ListStaff(w http.ResponseWriter, r *http.Request)
@@ -1760,6 +2097,48 @@ func (_ Unimplemented) DeleteModifierGroup(w http.ResponseWriter, r *http.Reques
 // UpdateModifierGroup Replace a Tambahan group and its options
 // (PUT /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
 func (_ Unimplemented) UpdateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, groupId openapi_types.UUID, params UpdateModifierGroupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHourlySales Paid orders per local hour of the outlet
+// (GET /v1/backoffice/reports/hourly)
+func (_ Unimplemented) GetHourlySales(w http.ResponseWriter, r *http.Request, params GetHourlySalesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetItemSales Sales per item and Varian
+// (GET /v1/backoffice/reports/items)
+func (_ Unimplemented) GetItemSales(w http.ResponseWriter, r *http.Request, params GetItemSalesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPaymentTotals Totals per payment method
+// (GET /v1/backoffice/reports/payments)
+func (_ Unimplemented) GetPaymentTotals(w http.ResponseWriter, r *http.Request, params GetPaymentTotalsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetShiftReport Closed and open shifts with their cash difference
+// (GET /v1/backoffice/reports/shifts)
+func (_ Unimplemented) GetShiftReport(w http.ResponseWriter, r *http.Request, params GetShiftReportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSalesSummary Sales totals per business date, compared with the period before
+// (GET /v1/backoffice/reports/summary)
+func (_ Unimplemented) GetSalesSummary(w http.ResponseWriter, r *http.Request, params GetSalesSummaryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetTaxReport Tax base and tax per calendar month of the business date and outlet
+// (GET /v1/backoffice/reports/tax)
+func (_ Unimplemented) GetTaxReport(w http.ResponseWriter, r *http.Request, params GetTaxReportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVoidsRefunds Voided orders, voided kitchen items and refunds
+// (GET /v1/backoffice/reports/voids-refunds)
+func (_ Unimplemented) GetVoidsRefunds(w http.ResponseWriter, r *http.Request, params GetVoidsRefundsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2855,6 +3234,419 @@ func (siw *ServerInterfaceWrapper) UpdateModifierGroup(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// GetHourlySales operation middleware
+func (siw *ServerInterfaceWrapper) GetHourlySales(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHourlySalesParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outletId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outletId", r.URL.Query(), &params.OutletId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outletId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHourlySales(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetItemSales operation middleware
+func (siw *ServerInterfaceWrapper) GetItemSales(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetItemSalesParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outletId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outletId", r.URL.Query(), &params.OutletId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outletId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetItemSales(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPaymentTotals operation middleware
+func (siw *ServerInterfaceWrapper) GetPaymentTotals(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPaymentTotalsParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outletId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outletId", r.URL.Query(), &params.OutletId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outletId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPaymentTotals(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetShiftReport operation middleware
+func (siw *ServerInterfaceWrapper) GetShiftReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetShiftReportParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outletId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outletId", r.URL.Query(), &params.OutletId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outletId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetShiftReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSalesSummary operation middleware
+func (siw *ServerInterfaceWrapper) GetSalesSummary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSalesSummaryParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outletId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outletId", r.URL.Query(), &params.OutletId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outletId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSalesSummary(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTaxReport operation middleware
+func (siw *ServerInterfaceWrapper) GetTaxReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTaxReportParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outletId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outletId", r.URL.Query(), &params.OutletId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outletId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTaxReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVoidsRefunds operation middleware
+func (siw *ServerInterfaceWrapper) GetVoidsRefunds(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetVoidsRefundsParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outletId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outletId", r.URL.Query(), &params.OutletId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outletId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVoidsRefunds(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListStaff operation middleware
 func (siw *ServerInterfaceWrapper) ListStaff(w http.ResponseWriter, r *http.Request) {
 
@@ -3330,6 +4122,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/backoffice/outlets/{outletId}/device-pairings/{pairingId}", wrapper.GetDevicePairing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/reports/summary", wrapper.GetSalesSummary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/reports/items", wrapper.GetItemSales)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/reports/payments", wrapper.GetPaymentTotals)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/reports/shifts", wrapper.GetShiftReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/reports/voids-refunds", wrapper.GetVoidsRefunds)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/reports/hourly", wrapper.GetHourlySales)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/reports/tax", wrapper.GetTaxReport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/device/pairing", wrapper.ClaimDevicePairing)
@@ -4738,6 +5551,468 @@ func (response UpdateModifierGroup404ApplicationProblemPlusJSONResponse) VisitUp
 	return err
 }
 
+type GetHourlySalesRequestObject struct {
+	Params GetHourlySalesParams
+}
+
+type GetHourlySalesResponseObject interface {
+	VisitGetHourlySalesResponse(w http.ResponseWriter) error
+}
+
+type GetHourlySales200JSONResponse HourlySalesReport
+
+func (response GetHourlySales200JSONResponse) VisitGetHourlySalesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHourlySales400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetHourlySales400ApplicationProblemPlusJSONResponse) VisitGetHourlySalesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHourlySales401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetHourlySales401ApplicationProblemPlusJSONResponse) VisitGetHourlySalesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHourlySales404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetHourlySales404ApplicationProblemPlusJSONResponse) VisitGetHourlySalesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemSalesRequestObject struct {
+	Params GetItemSalesParams
+}
+
+type GetItemSalesResponseObject interface {
+	VisitGetItemSalesResponse(w http.ResponseWriter) error
+}
+
+type GetItemSales200JSONResponse ItemSalesReport
+
+func (response GetItemSales200JSONResponse) VisitGetItemSalesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemSales400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetItemSales400ApplicationProblemPlusJSONResponse) VisitGetItemSalesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemSales401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetItemSales401ApplicationProblemPlusJSONResponse) VisitGetItemSalesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemSales404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetItemSales404ApplicationProblemPlusJSONResponse) VisitGetItemSalesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentTotalsRequestObject struct {
+	Params GetPaymentTotalsParams
+}
+
+type GetPaymentTotalsResponseObject interface {
+	VisitGetPaymentTotalsResponse(w http.ResponseWriter) error
+}
+
+type GetPaymentTotals200JSONResponse PaymentTotalsReport
+
+func (response GetPaymentTotals200JSONResponse) VisitGetPaymentTotalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentTotals400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetPaymentTotals400ApplicationProblemPlusJSONResponse) VisitGetPaymentTotalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentTotals401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPaymentTotals401ApplicationProblemPlusJSONResponse) VisitGetPaymentTotalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentTotals404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPaymentTotals404ApplicationProblemPlusJSONResponse) VisitGetPaymentTotalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftReportRequestObject struct {
+	Params GetShiftReportParams
+}
+
+type GetShiftReportResponseObject interface {
+	VisitGetShiftReportResponse(w http.ResponseWriter) error
+}
+
+type GetShiftReport200JSONResponse ShiftReport
+
+func (response GetShiftReport200JSONResponse) VisitGetShiftReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftReport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetShiftReport400ApplicationProblemPlusJSONResponse) VisitGetShiftReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftReport401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetShiftReport401ApplicationProblemPlusJSONResponse) VisitGetShiftReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftReport404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetShiftReport404ApplicationProblemPlusJSONResponse) VisitGetShiftReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSalesSummaryRequestObject struct {
+	Params GetSalesSummaryParams
+}
+
+type GetSalesSummaryResponseObject interface {
+	VisitGetSalesSummaryResponse(w http.ResponseWriter) error
+}
+
+type GetSalesSummary200JSONResponse SalesSummary
+
+func (response GetSalesSummary200JSONResponse) VisitGetSalesSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSalesSummary400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetSalesSummary400ApplicationProblemPlusJSONResponse) VisitGetSalesSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSalesSummary401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSalesSummary401ApplicationProblemPlusJSONResponse) VisitGetSalesSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSalesSummary404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetSalesSummary404ApplicationProblemPlusJSONResponse) VisitGetSalesSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaxReportRequestObject struct {
+	Params GetTaxReportParams
+}
+
+type GetTaxReportResponseObject interface {
+	VisitGetTaxReportResponse(w http.ResponseWriter) error
+}
+
+type GetTaxReport200JSONResponse TaxReport
+
+func (response GetTaxReport200JSONResponse) VisitGetTaxReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaxReport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetTaxReport400ApplicationProblemPlusJSONResponse) VisitGetTaxReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaxReport401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetTaxReport401ApplicationProblemPlusJSONResponse) VisitGetTaxReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaxReport404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetTaxReport404ApplicationProblemPlusJSONResponse) VisitGetTaxReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVoidsRefundsRequestObject struct {
+	Params GetVoidsRefundsParams
+}
+
+type GetVoidsRefundsResponseObject interface {
+	VisitGetVoidsRefundsResponse(w http.ResponseWriter) error
+}
+
+type GetVoidsRefunds200JSONResponse VoidsRefundsReport
+
+func (response GetVoidsRefunds200JSONResponse) VisitGetVoidsRefundsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVoidsRefunds400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetVoidsRefunds400ApplicationProblemPlusJSONResponse) VisitGetVoidsRefundsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVoidsRefunds401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetVoidsRefunds401ApplicationProblemPlusJSONResponse) VisitGetVoidsRefundsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVoidsRefunds404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetVoidsRefunds404ApplicationProblemPlusJSONResponse) VisitGetVoidsRefundsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListStaffRequestObject struct {
 }
 
@@ -5445,6 +6720,27 @@ type StrictServerInterface interface {
 	// UpdateModifierGroup Replace a Tambahan group and its options
 	// (PUT /v1/backoffice/outlets/{outletId}/modifier-groups/{groupId})
 	UpdateModifierGroup(ctx context.Context, request UpdateModifierGroupRequestObject) (UpdateModifierGroupResponseObject, error)
+	// GetHourlySales Paid orders per local hour of the outlet
+	// (GET /v1/backoffice/reports/hourly)
+	GetHourlySales(ctx context.Context, request GetHourlySalesRequestObject) (GetHourlySalesResponseObject, error)
+	// GetItemSales Sales per item and Varian
+	// (GET /v1/backoffice/reports/items)
+	GetItemSales(ctx context.Context, request GetItemSalesRequestObject) (GetItemSalesResponseObject, error)
+	// GetPaymentTotals Totals per payment method
+	// (GET /v1/backoffice/reports/payments)
+	GetPaymentTotals(ctx context.Context, request GetPaymentTotalsRequestObject) (GetPaymentTotalsResponseObject, error)
+	// GetShiftReport Closed and open shifts with their cash difference
+	// (GET /v1/backoffice/reports/shifts)
+	GetShiftReport(ctx context.Context, request GetShiftReportRequestObject) (GetShiftReportResponseObject, error)
+	// GetSalesSummary Sales totals per business date, compared with the period before
+	// (GET /v1/backoffice/reports/summary)
+	GetSalesSummary(ctx context.Context, request GetSalesSummaryRequestObject) (GetSalesSummaryResponseObject, error)
+	// GetTaxReport Tax base and tax per calendar month of the business date and outlet
+	// (GET /v1/backoffice/reports/tax)
+	GetTaxReport(ctx context.Context, request GetTaxReportRequestObject) (GetTaxReportResponseObject, error)
+	// GetVoidsRefunds Voided orders, voided kitchen items and refunds
+	// (GET /v1/backoffice/reports/voids-refunds)
+	GetVoidsRefunds(ctx context.Context, request GetVoidsRefundsRequestObject) (GetVoidsRefundsResponseObject, error)
 	// ListStaff Owner, managers and cashiers of the merchant
 	// (GET /v1/backoffice/staff)
 	ListStaff(ctx context.Context, request ListStaffRequestObject) (ListStaffResponseObject, error)
@@ -6138,6 +7434,188 @@ func (sh *strictHandler) UpdateModifierGroup(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateModifierGroupResponseObject); ok {
 		if err := validResponse.VisitUpdateModifierGroupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHourlySales operation middleware
+func (sh *strictHandler) GetHourlySales(w http.ResponseWriter, r *http.Request, params GetHourlySalesParams) {
+	var request GetHourlySalesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetHourlySales(ctx, request.(GetHourlySalesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHourlySales")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHourlySalesResponseObject); ok {
+		if err := validResponse.VisitGetHourlySalesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetItemSales operation middleware
+func (sh *strictHandler) GetItemSales(w http.ResponseWriter, r *http.Request, params GetItemSalesParams) {
+	var request GetItemSalesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetItemSales(ctx, request.(GetItemSalesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetItemSales")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetItemSalesResponseObject); ok {
+		if err := validResponse.VisitGetItemSalesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPaymentTotals operation middleware
+func (sh *strictHandler) GetPaymentTotals(w http.ResponseWriter, r *http.Request, params GetPaymentTotalsParams) {
+	var request GetPaymentTotalsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPaymentTotals(ctx, request.(GetPaymentTotalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPaymentTotals")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPaymentTotalsResponseObject); ok {
+		if err := validResponse.VisitGetPaymentTotalsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetShiftReport operation middleware
+func (sh *strictHandler) GetShiftReport(w http.ResponseWriter, r *http.Request, params GetShiftReportParams) {
+	var request GetShiftReportRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetShiftReport(ctx, request.(GetShiftReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetShiftReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetShiftReportResponseObject); ok {
+		if err := validResponse.VisitGetShiftReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSalesSummary operation middleware
+func (sh *strictHandler) GetSalesSummary(w http.ResponseWriter, r *http.Request, params GetSalesSummaryParams) {
+	var request GetSalesSummaryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSalesSummary(ctx, request.(GetSalesSummaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSalesSummary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSalesSummaryResponseObject); ok {
+		if err := validResponse.VisitGetSalesSummaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTaxReport operation middleware
+func (sh *strictHandler) GetTaxReport(w http.ResponseWriter, r *http.Request, params GetTaxReportParams) {
+	var request GetTaxReportRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTaxReport(ctx, request.(GetTaxReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTaxReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTaxReportResponseObject); ok {
+		if err := validResponse.VisitGetTaxReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVoidsRefunds operation middleware
+func (sh *strictHandler) GetVoidsRefunds(w http.ResponseWriter, r *http.Request, params GetVoidsRefundsParams) {
+	var request GetVoidsRefundsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetVoidsRefunds(ctx, request.(GetVoidsRefundsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVoidsRefunds")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVoidsRefundsResponseObject); ok {
+		if err := validResponse.VisitGetVoidsRefundsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

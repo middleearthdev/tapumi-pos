@@ -17,6 +17,12 @@ paid ──► refund (sebagian/penuh, event terpisah, PIN manajer)
   - Order bernomor wajib alasan (pilihan cepat: Pelanggan batal, Salah input, Pesanan uji, atau teks bebas). PIN manajer tidak wajib untuk void order yang belum ke dapur; order yang sudah ke dapur **wajib** PIN manajer (dibangun P3) dan dapur menerima tiket "BATAL" untuk semua yang sudah dicetak. Persetujuannya dicatat di `voidApprovedBy`.
   - Order yang sudah dibayar sebagian (split tender) **tidak bisa** di-void; selesaikan pembayarannya lalu refund (P4).
 - **Refund** tidak mengubah order: membuat `refunds` + `refund_lines` (item & jumlah, atau nominal), metode pengembalian, alasan, staf, manajer yang menyetujui. Refund tunai mengurangi kas laci shift yang sedang berjalan, bukan shift asal.
+  - Bisa **per item** (jumlah per baris) atau **nominal**, boleh bertahap; total refund tidak pernah melebihi yang dibayar (total + pembulatan tunai).
+  - Nilai per item: jumlah yang dibayar dibagi ke baris menurut harga bersih plus service dan pajak baris itu sendiri, dijumlah tepat sampai rupiah terakhir (`Refunds.shares`). Mengembalikan 3 buah satu per satu sama nilainya dengan sekaligus.
+  - Refund nominal lebih dulu mengurangi sisa: refund item berikutnya dibatasi sisa itu.
+  - Refund tunai **tidak** dibulatkan ke pecahan tunai; nilainya persis bagian yang dibayar.
+  - Selalu butuh shift terbuka, alasan, dan PIN manajer/owner (tercatat sebagai override `refund`), semuanya jalan offline. Refund masuk `business_date` dan shift saat uang dikembalikan.
+  - Hanya untuk struk yang ada di tablet itu; refund dari perangkat lain belum didukung.
 
 ## Baris pesanan
 

@@ -26,5 +26,7 @@ fun reasonText(reason: Sales.Reason): String =
             Sales.Reason.ModifiersInvalid -> R.string.reason_modifiers
             Sales.Reason.PartlyPaid -> R.string.reason_partly_paid
             Sales.Reason.SentToKitchen -> R.string.reason_sent_to_kitchen
+            Sales.Reason.NotPaid -> R.string.reason_not_paid
+            Sales.Reason.MoreThanRefundable -> R.string.reason_more_than_refundable
         }
     )

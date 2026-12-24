@@ -11,6 +11,7 @@ import id.tapumi.pos.db.SalesGuards
 import id.tapumi.pos.db.SyncStates
 import id.tapumi.pos.order.PaymentMethod
 import id.tapumi.pos.sales.CartItem
+import id.tapumi.pos.sales.RefundWhat
 import id.tapumi.pos.sales.Sales
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -27,6 +28,7 @@ import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -179,6 +181,20 @@ class OutboxPusherTest {
             // nothing left: a second run sends nothing
             assertEquals(SyncState.Idle, pusher.push())
             assertEquals(3, fake.received.size)
+        }
+
+    @Test
+    fun refundFollowsItsSaleAndIsMarkedSynced() =
+        runBlocking {
+            sales.openShift(staff, 100_000).ok()
+            val o = sales.addItem(null, staff, kopi(), emptyList()).ok()
+            sales.pay(o.id, PaymentMethod.Cash, 27_500, "", staff).ok()
+            val refund = sales.refund(o.id, RefundWhat.Amount(5_000), PaymentMethod.Cash, "", "Salah pesanan", staff, staff).ok()
+
+            assertEquals(SyncState.Idle, pusher.push())
+            assertTrue(fake.received.toString(), fake.received.indexOf("order") < fake.received.indexOf("refund"))
+            assertEquals(0, pusher.pending.first())
+            assertEquals(SyncStates.SYNCED, db.sales().refund(refund.id)!!.syncState)
         }
 
     @Test

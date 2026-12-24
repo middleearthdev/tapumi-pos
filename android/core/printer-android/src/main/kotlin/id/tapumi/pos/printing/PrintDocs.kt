@@ -9,6 +9,8 @@ import id.tapumi.pos.printer.ReceiptHeader
 import id.tapumi.pos.printer.ReceiptItem
 import id.tapumi.pos.printer.ReceiptKind
 import id.tapumi.pos.printer.ReceiptPayment
+import id.tapumi.pos.printer.RefundDoc
+import id.tapumi.pos.printer.RefundItem
 import id.tapumi.pos.printer.ShiftDoc
 import id.tapumi.pos.printer.TicketKind
 import java.time.ZoneId
@@ -65,6 +67,30 @@ class PrintDocs(
         )
     }
 
+    suspend fun refund(refundId: String): RefundDoc? {
+        val r = db.sales().refund(refundId) ?: return null
+        val o = db.sales().order(r.orderId) ?: return null
+        val outlet = db.outletSettings().get() ?: return null
+        val lines = db.sales().lines(o.id).associateBy { it.id }
+        return RefundDoc(
+            header = ReceiptHeader(outlet.name, outlet.address, outlet.taxNumber, outlet.receiptHeader, outlet.receiptFooter),
+            receiptNo = o.receiptNo.orEmpty(),
+            soldAtMillis = o.closedAtMillis ?: o.updatedAtMillis,
+            atMillis = r.occurredAtMillis,
+            zone = ZoneId.of(outlet.timezone),
+            cashier = staffName(r.staffId),
+            approvedBy = staffName(r.approvedByStaffId),
+            customerName = o.customerName,
+            items = db.sales().refundLines(refundId).mapNotNull { rl ->
+                lines[rl.orderLineId]?.let { RefundItem(rl.qty, it.itemName, it.variantName, rl.amount) }
+            },
+            method = r.method,
+            reference = r.reference,
+            amount = r.amount,
+            reason = r.reason
+        )
+    }
+
     /** Whole order by default; an add-on or BATAL ticket passes just its items. */
     suspend fun kitchenTicket(
         orderId: String,
@@ -112,7 +138,10 @@ class PrintDocs(
             methods = db.sales().methodTotals(shiftId).map { Triple(it.method, it.amount, it.count) },
             paidOrders = t.paidOrders,
             voidedOrders = t.voidedOrders,
-            note = s.closeNote
+            note = s.closeNote,
+            cashRefunds = t.cashRefunds,
+            refunds = t.refunds,
+            refundTotal = t.refundTotal
         )
     }
 }

@@ -92,6 +92,26 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate4To5KeepsUnsentSalesAndGuardsRefunds() {
+        helper.createDatabase(dbName, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO sync_outbox (id, entity, entityId, payloadJson, createdAtMillis, attempts, lastError) " +
+                    "VALUES ('x1', 'order', 'o1', '{}', 1, 0, '')"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 5, true, Migrations.MIGRATION_4_5).use { db ->
+            db.query("SELECT COUNT(*) FROM sync_outbox").use { c ->
+                c.moveToFirst()
+                assertEquals(1, c.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'refund%'").use { c ->
+                c.moveToFirst()
+                assertEquals(SalesGuards.REFUND_SQL.size, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
     fun everyVersionOpensWithAllMigrations() {
         helper.createDatabase(dbName, 1).close()
         helper.runMigrationsAndValidate(

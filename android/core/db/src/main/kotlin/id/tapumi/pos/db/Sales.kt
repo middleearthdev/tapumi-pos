@@ -138,6 +138,40 @@ data class PaymentEntity(
     val occurredAtMillis: Long
 )
 
+/** Money given back on a paid order, from the drawer of the shift open at that time; the order never changes (CLAUDE.md rule 2). */
+@Entity(tableName = "refunds", indices = [Index("orderId"), Index("shiftId")])
+data class RefundEntity(
+    @PrimaryKey val id: String,
+    val orderId: String,
+    val shiftId: String,
+    val outletId: String,
+    val deviceId: String,
+    val businessDate: String,
+    val method: String,
+    val amount: Long,
+    val reference: String = "",
+    val reason: String,
+    val staffId: String,
+    val approvedByStaffId: String,
+    val occurredAtMillis: Long,
+    val syncState: String = SyncStates.PENDING
+)
+
+/** Items that came back; none for a refund by amount. */
+@Entity(tableName = "refund_lines", primaryKeys = ["refundId", "orderLineId"], indices = [Index("orderLineId")])
+data class RefundLineEntity(
+    val refundId: String,
+    val orderLineId: String,
+    val qty: Long,
+    val amount: Long
+)
+
+/** Total already given back per order, for the receipts list. */
+data class OrderRefunded(
+    val orderId: String,
+    val amount: Long
+)
+
 /** Cash in/out of the drawer during a shift. */
 @Entity(tableName = "cash_movements", indices = [Index("shiftId")])
 data class CashMovementEntity(
@@ -201,7 +235,10 @@ data class ShiftTotals(
     val cashIn: Long,
     val cashOut: Long,
     val paidOrders: Int,
-    val voidedOrders: Int
+    val voidedOrders: Int,
+    val cashRefunds: Long,
+    val refunds: Int,
+    val refundTotal: Long
 )
 
 data class MethodTotal(
@@ -276,6 +313,40 @@ interface SalesDao {
 
     @Query("SELECT * FROM orders WHERE shiftId = :shiftId AND status IN ('paid', 'voided') ORDER BY closedAtMillis DESC")
     fun observeClosedOrders(shiftId: String): Flow<List<OrderEntity>>
+
+    /** Every closed order still on the device, found by receipt number or name; instr has no wildcards to escape. */
+    @Query(
+        """
+        SELECT * FROM orders WHERE status IN ('paid', 'voided')
+          AND (:query = '' OR instr(lower(COALESCE(receiptNo, '')), lower(:query)) > 0 OR instr(lower(customerName), lower(:query)) > 0)
+        ORDER BY closedAtMillis DESC LIMIT :limit
+        """
+    )
+    fun observeHistory(
+        query: String,
+        limit: Int
+    ): Flow<List<OrderEntity>>
+
+    @Insert
+    suspend fun insertRefund(refund: RefundEntity)
+
+    @Insert
+    suspend fun insertRefundLines(lines: List<RefundLineEntity>)
+
+    @Query("SELECT * FROM refunds WHERE id = :id")
+    suspend fun refund(id: String): RefundEntity?
+
+    @Query("SELECT * FROM refunds WHERE orderId = :orderId ORDER BY occurredAtMillis")
+    suspend fun refundsOf(orderId: String): List<RefundEntity>
+
+    @Query("SELECT * FROM refund_lines WHERE refundId = :refundId")
+    suspend fun refundLines(refundId: String): List<RefundLineEntity>
+
+    @Query("SELECT l.* FROM refund_lines l JOIN refunds r ON r.id = l.refundId WHERE r.orderId = :orderId")
+    suspend fun refundLinesOfOrder(orderId: String): List<RefundLineEntity>
+
+    @Query("SELECT orderId, SUM(amount) AS amount FROM refunds GROUP BY orderId")
+    fun observeRefunded(): Flow<List<OrderRefunded>>
 
     @Insert
     suspend fun insertOrder(order: OrderEntity)
@@ -352,7 +423,10 @@ interface SalesDao {
           COALESCE((SELECT SUM(amount) FROM cash_movements WHERE shiftId = :shiftId AND kind = 'in'), 0) AS cashIn,
           COALESCE((SELECT SUM(amount) FROM cash_movements WHERE shiftId = :shiftId AND kind = 'out'), 0) AS cashOut,
           (SELECT COUNT(*) FROM orders WHERE shiftId = :shiftId AND status = 'paid') AS paidOrders,
-          (SELECT COUNT(*) FROM orders WHERE shiftId = :shiftId AND status = 'voided') AS voidedOrders
+          (SELECT COUNT(*) FROM orders WHERE shiftId = :shiftId AND status = 'voided') AS voidedOrders,
+          COALESCE((SELECT SUM(amount) FROM refunds WHERE shiftId = :shiftId AND method = 'cash'), 0) AS cashRefunds,
+          (SELECT COUNT(*) FROM refunds WHERE shiftId = :shiftId) AS refunds,
+          COALESCE((SELECT SUM(amount) FROM refunds WHERE shiftId = :shiftId), 0) AS refundTotal
         """
     )
     suspend fun shiftTotals(shiftId: String): ShiftTotals
@@ -448,6 +522,12 @@ interface OutboxDao {
 
     @Query("UPDATE overrides SET syncState = :state WHERE id = :id")
     suspend fun setOverrideState(
+        id: String,
+        state: String
+    )
+
+    @Query("UPDATE refunds SET syncState = :state WHERE id = :id")
+    suspend fun setRefundState(
         id: String,
         state: String
     )

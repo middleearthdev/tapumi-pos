@@ -51,7 +51,7 @@ func shiftItem(f fixture, id, staff uuid.UUID, closed bool) apigen.SyncPushItem 
 		s.ClosedByStaffId, s.ClosedAtMillis, s.CountedCash, s.ExpectedCash, s.Difference = &staff, &at, &counted, &expected, &diff
 		s.CloseNote = "kurang seribu"
 	}
-	return apigen.SyncPushItem{Id: ids.New(), Entity: apigen.Shift, Shift: &s}
+	return apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityShift, Shift: &s}
 }
 
 // orderItem is two coffees at 25.000 with 10% tax on top: 55.000.
@@ -80,7 +80,7 @@ func orderItem(f fixture, id, shift, staff uuid.UUID, receipt string, status api
 		closed := ms(saleTime.Add(2 * time.Minute))
 		o.ClosedAtMillis, o.VoidReason, o.VoidedByStaffId = &closed, "Salah input", &staff
 	}
-	return apigen.SyncPushItem{Id: ids.New(), Entity: apigen.Order, Order: &o}
+	return apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityOrder, Order: &o}
 }
 
 func push(t *testing.T, base string, f fixture, items ...apigen.SyncPushItem) []apigen.SyncPushItemResult {
@@ -130,10 +130,10 @@ func TestPushIsIdempotentAndFinalRowsStay(t *testing.T) {
 	// Open bill snapshot, then paid, then the same paid event retried after a lost reply
 	open := orderItem(f, order, shift, staff, "K1-261201-001", apigen.Open)
 	paid := orderItem(f, order, shift, staff, "K1-261201-001", apigen.Paid)
-	cash := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.CashMovement, CashMovement: &apigen.PushCashMovement{
+	cash := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityCashMovement, CashMovement: &apigen.PushCashMovement{
 		Id: ids.New(), ShiftId: shift, Kind: apigen.Out, Amount: 20000, Reason: "Beli es batu", StaffId: staff, OccurredAtMillis: ms(saleTime),
 	}}
-	override := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.Override, Override: &apigen.PushOverride{
+	override := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityOverride, Override: &apigen.PushOverride{
 		Id: ids.New(), Action: "discount", EntityId: order, RequestedByStaffId: staff, ApprovedByStaffId: ids.New(), OccurredAtMillis: ms(saleTime),
 	}}
 	wantStatus(t, push(t, srv.URL, f, open, paid, cash, override), apigen.Accepted, apigen.Accepted, apigen.Accepted, apigen.Accepted)
@@ -247,7 +247,7 @@ func TestRevokedDeviceStillDeliversEarlierSales(t *testing.T) {
 	// opened before the revoke but paid after it: the payment happened on a removed device
 	paidLate := orderItem(f, ids.New(), shift, staff, "K1-261201-003", apigen.Paid)
 	paidLate.Order.Payments[0].OccurredAtMillis = closed
-	cashAfter := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.CashMovement, CashMovement: &apigen.PushCashMovement{
+	cashAfter := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityCashMovement, CashMovement: &apigen.PushCashMovement{
 		Id: ids.New(), ShiftId: shift, Kind: apigen.NoSale, Reason: "Cek laci", StaffId: staff, OccurredAtMillis: closed,
 	}}
 

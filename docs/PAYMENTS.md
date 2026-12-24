@@ -39,6 +39,7 @@
 - Shift yang lupa ditutup melewati `business_date` tetap terbuka; aplikasi mengingatkan, laporan memakai `business_date` tiap transaksi.
 - Open bill yang belum dibayar saat tutup shift: dipindah ke shift berikutnya di perangkat yang sama saat shift baru dibuka (peringatan di layar tutup shift: backlog).
 - Di P2 tunai masuk dihitung bersih (`payments.amount` tunai = bagian tagihan yang dibayar tunai, kembalian sudah dikurangkan), jadi `expected_cash = opening_cash + tunai bersih - refund tunai + kas masuk - kas keluar`. Vektor bersama: `testdata/cash_vectors.json`.
+- Refund (P4) dicatat dengan metode pengembaliannya sendiri; hanya refund **tunai** yang mengurangi `expected_cash`, di shift tempat uangnya keluar. Refund non-tunai dikembalikan staf lewat EDC/transfer lalu dicatat; aplikasi tidak memindahkan uang.
 - Persetujuan manajer: pilih nama manajer/owner yang punya PIN di perangkat, masukkan PIN, diverifikasi **offline** dengan hash yang sama seperti login staf (kunci 15 menit setelah 5 salah). Setiap persetujuan tercatat di `overrides` (aksi, entitas, peminta, penyetuju).
 
 ## Setoran (backlog)

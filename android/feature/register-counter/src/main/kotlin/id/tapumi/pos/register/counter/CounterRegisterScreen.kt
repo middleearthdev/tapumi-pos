@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import id.tapumi.pos.designsystem.SoftButton
 import id.tapumi.pos.money.Discount
 import id.tapumi.pos.money.DiscountKind
 import id.tapumi.pos.money.formatRupiah
+import id.tapumi.pos.order.PaymentMethod
 import id.tapumi.pos.register.CartPanel
 import id.tapumi.pos.register.CatalogGrid
 import id.tapumi.pos.register.DiscountDialog
@@ -53,6 +55,7 @@ import id.tapumi.pos.register.PaymentScreen
 import id.tapumi.pos.register.R as SharedR
 import id.tapumi.pos.register.RailEntry
 import id.tapumi.pos.register.ReceiptsPanel
+import id.tapumi.pos.register.RefundSheet
 import id.tapumi.pos.register.RegisterChrome
 import id.tapumi.pos.register.RegisterHeader
 import id.tapumi.pos.register.RegisterLayout
@@ -65,6 +68,8 @@ import id.tapumi.pos.register.orderTypeLabel
 import id.tapumi.pos.register.reasonText
 import id.tapumi.pos.sales.CartItem
 import id.tapumi.pos.sales.ItemDetail
+import id.tapumi.pos.sales.RefundWhat
+import id.tapumi.pos.sales.Refundable
 import id.tapumi.pos.sales.Sales
 import id.tapumi.pos.sales.ShiftSummary
 import java.time.ZoneId
@@ -140,6 +145,7 @@ fun CounterRegisterScreen(
     var tab by rememberSaveable { mutableStateOf(Tab.Register) }
     var orderId by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var receiptQuery by rememberSaveable { mutableStateOf("") }
     var scanned by remember { mutableStateOf<String?>(null) }
     var chargeNow by remember { mutableStateOf(false) }
     LaunchedEffect(current.id) { if (orderId == null) orderId = sales.currentDraft()?.id }
@@ -170,6 +176,15 @@ fun CounterRegisterScreen(
                 search =
                 if (tab == Tab.Register) {
                     { MenuSearchField(query, { query = it }, onSubmit = { scanned = it }) }
+                } else if (tab == Tab.Receipts) {
+                    {
+                        MenuSearchField(
+                            receiptQuery,
+                            { receiptQuery = it },
+                            onSubmit = {},
+                            hint = stringResource(SharedR.string.receipts_search)
+                        )
+                    }
                 } else {
                     null
                 }
@@ -227,11 +242,8 @@ fun CounterRegisterScreen(
                             onRevert = { id -> scope.launch { sales.revertPrep(id) } }
                         )
                     }
-                    Tab.Receipts -> {
-                        val closed by remember(current.id) { sales.observeClosedOrders(current.id) }
-                            .collectAsStateWithLifecycle(initialValue = emptyList())
-                        ReceiptsPanel(closed, zone, onPrint = { id -> scope.launch { printer.receipt(id, copy = true) } })
-                    }
+                    Tab.Receipts ->
+                        Receipts(sales, policy, zone, current.id, receiptQuery, staffId, verifier, printer, onMessage = { message = it })
                     Tab.Shift -> {
                         var refresh by remember { mutableStateOf(0) }
                         val live by produceState<ShiftSummary?>(null, current.id, bills.size, refresh) {
@@ -309,6 +321,88 @@ fun CounterRegisterScreen(
                 }
             }
         }
+    }
+}
+
+/** Receipts tab: this shift or the whole tablet, reprint, and refund with a manager PIN (docs/ORDERS.md → Refund). */
+@Composable
+private fun Receipts(
+    sales: Sales,
+    policy: id.tapumi.pos.order.RegisterPolicy,
+    zone: ZoneId,
+    shiftId: String,
+    query: String,
+    staffId: String,
+    verifier: ManagerVerifier,
+    printer: RegisterPrinter,
+    onMessage: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var allShifts by rememberSaveable { mutableStateOf(false) }
+    // a search looks through every shift: the customer rarely knows which one it was
+    val history = allShifts || query.isNotBlank()
+    val orders by remember(shiftId, history, query) {
+        if (history) sales.observeHistory(query) else sales.observeClosedOrders(shiftId)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val refunded by remember { sales.observeRefunded() }.collectAsStateWithLifecycle(initialValue = emptyMap())
+    var refunding by remember { mutableStateOf<Refundable?>(null) }
+    var error by remember { mutableStateOf<Sales.Reason?>(null) }
+    var approval by remember { mutableStateOf<PendingApproval?>(null) }
+    val doneText = stringResource(SharedR.string.refund_done, "%1\$s", "%2\$s")
+    val approvalText = stringResource(SharedR.string.refund_approval, "%s")
+    ReceiptsPanel(
+        orders,
+        refunded,
+        zone,
+        allShifts = history,
+        onAllShifts = { allShifts = it },
+        searching = query.isNotBlank(),
+        onPrint = { id -> scope.launch { printer.receipt(id, copy = true) } },
+        onRefund = { id ->
+            scope.launch {
+                error = null
+                refunding = sales.refundable(id)
+            }
+        }
+    )
+    refunding?.let { r ->
+        RefundSheet(
+            refundable = r,
+            methods = policy.paymentMethods,
+            error = error?.let { reasonText(it) },
+            onRefund = { what, method, reference, reason ->
+                fun run(approver: String?) {
+                    scope.launch {
+                        when (val res = sales.refund(r.order.id, what, method, reference, reason, staffId, approver)) {
+                            is Sales.Result.Ok -> {
+                                refunding = null
+                                onMessage(doneText.format(formatRupiah(res.value.amount), r.order.receiptNo.orEmpty()))
+                                scope.launch { printer.refund(res.value.id, cash = method == PaymentMethod.Cash) }
+                            }
+                            is Sales.Result.Refused ->
+                                if (res.reason == Sales.Reason.NotManager) {
+                                    val amount =
+                                        when (what) {
+                                            is RefundWhat.Amount -> what.amount
+                                            is RefundWhat.Items -> r.amountFor(what.qtys)
+                                        }
+                                    approval = PendingApproval(approvalText.format(formatRupiah(amount))) { run(it) }
+                                } else {
+                                    error = res.reason
+                                }
+                        }
+                    }
+                }
+                run(null)
+            },
+            onDismiss = { refunding = null }
+        )
+    }
+    approval?.let { p ->
+        ManagerApprovalDialog(p.action, verifier, onApproved = {
+            approval = null
+            p.retry(it.id)
+        }, onDismiss = { approval = null })
     }
 }
 
@@ -474,7 +568,8 @@ private fun Sell(
     )
 
     detail?.takeIf { it.variants.size > 1 || it.groups.isNotEmpty() }?.let { d ->
-        ItemDialog(d, onAdd = ::add, onDismiss = { detail = null })
+        // two quick taps swap the item under an open dialog; its choices must not carry over
+        key(d.itemId) { ItemDialog(d, onAdd = ::add, onDismiss = { detail = null }) }
     }
     editing?.let { line ->
         LineDialog(

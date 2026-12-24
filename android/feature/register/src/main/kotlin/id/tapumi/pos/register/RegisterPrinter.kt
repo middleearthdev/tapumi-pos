@@ -29,6 +29,12 @@ interface RegisterPrinter {
 
     suspend fun shiftClosed(shiftId: String)
 
+    /** Refund slip, always printed; a cash refund also opens the drawer. */
+    suspend fun refund(
+        refundId: String,
+        cash: Boolean
+    )
+
     /** Cash in/out opens the drawer when the outlet setting allows; No sale always does. */
     suspend fun openDrawer(noSale: Boolean)
 
@@ -55,6 +61,11 @@ interface RegisterPrinter {
         override suspend fun kitchen(send: Sales.KitchenSend) = Unit
 
         override suspend fun shiftClosed(shiftId: String) = Unit
+
+        override suspend fun refund(
+            refundId: String,
+            cash: Boolean
+        ) = Unit
 
         override suspend fun openDrawer(noSale: Boolean) = Unit
 

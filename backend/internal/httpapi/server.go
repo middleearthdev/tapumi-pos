@@ -19,6 +19,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/problem"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
+	"github.com/middleearthdev/tapumi-pos/internal/report"
 	"github.com/middleearthdev/tapumi-pos/internal/staff"
 	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
 	"github.com/middleearthdev/tapumi-pos/internal/tenant"
@@ -44,6 +45,7 @@ type Deps struct {
 	Pairer    *device.Pairer
 	Sync      *possync.Service
 	Pusher    *possync.Pusher
+	Reports   *report.Service
 	Limiter   *ratelimit.Limiter
 	// TrustProxy reads the client IP from the last X-Forwarded-For hop (Caddy in front).
 	TrustProxy bool

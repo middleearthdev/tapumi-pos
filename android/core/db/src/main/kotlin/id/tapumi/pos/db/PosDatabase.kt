@@ -23,6 +23,8 @@ import androidx.room.RoomDatabase
         OrderLineEntity::class,
         OrderLineModifierEntity::class,
         PaymentEntity::class,
+        RefundEntity::class,
+        RefundLineEntity::class,
         CashMovementEntity::class,
         OverrideEntity::class,
         ReceiptCounterEntity::class,
@@ -46,7 +48,7 @@ abstract class PosDatabase : RoomDatabase() {
 
     companion object {
         const val FILE_NAME = "pos.db"
-        const val VERSION = 4
+        const val VERSION = 5
 
         // no fallbackToDestructiveMigration: unsynced sales must survive every upgrade (CLAUDE.md)
         fun open(context: Context): PosDatabase =

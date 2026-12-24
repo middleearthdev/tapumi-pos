@@ -39,6 +39,8 @@ const (
 	FlagPriceMismatch   = "price_mismatch"
 	FlagClockSkew       = "clock_skew"
 	FlagBusinessDateFix = "business_date_mismatch"
+	FlagOrderMissing    = "order_missing"
+	FlagRefundExceeds   = "refund_exceeds_paid"
 )
 
 // MaxSkew is how far ahead of the server a device clock may run before the row is flagged.
@@ -93,9 +95,32 @@ func (p *Pusher) Push(ctx context.Context, d device.Device, items []apigen.SyncP
 		}
 	}
 	err = db.InMerchantTx(ctx, p.Pool, func(q *dbq.Queries) error {
+		if err := p.trackRejections(ctx, q, d, items, out); err != nil {
+			return err
+		}
 		return q.MarkDeviceSynced(ctx, dbq.MarkDeviceSyncedParams{SyncedAt: p.Clock.Now(), ID: d.ID})
 	})
 	return out, err
+}
+
+// trackRejections keeps what the device still holds as refused, so the owner sees it in the reports.
+func (p *Pusher) trackRejections(ctx context.Context, q *dbq.Queries, d device.Device, items []apigen.SyncPushItem, results []apigen.SyncPushItemResult) error {
+	var stored []uuid.UUID
+	for i, r := range results {
+		if r.Status != apigen.Rejected {
+			stored = append(stored, r.Id)
+			continue
+		}
+		if err := q.UpsertPushRejection(ctx, dbq.UpsertPushRejectionParams{
+			OutboxID: r.Id, OutletID: d.OutletID, DeviceID: d.ID, Entity: string(items[i].Entity), Code: *r.Code, ReceivedAt: p.Clock.Now(),
+		}); err != nil {
+			return fmt.Errorf("sync: track rejection: %w", err)
+		}
+	}
+	if len(stored) == 0 {
+		return nil
+	}
+	return q.DeletePushRejections(ctx, dbq.DeletePushRejectionsParams{DeviceID: d.ID, OutboxIds: stored})
 }
 
 func (p *Pusher) outletRule(ctx context.Context, d device.Device) (outletRule, error) {
@@ -140,6 +165,8 @@ func lastOccurred(it apigen.SyncPushItem) *int64 {
 		return &it.CashMovement.OccurredAtMillis
 	case it.Override != nil:
 		return &it.Override.OccurredAtMillis
+	case it.Refund != nil:
+		return &it.Refund.OccurredAtMillis
 	}
 	return nil
 }
@@ -153,26 +180,31 @@ func (p *Pusher) store(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d device.
 	}
 	var err error
 	switch it.Entity {
-	case apigen.Order:
+	case apigen.PushEntityOrder:
 		if it.Order == nil {
 			return reject(CodeValidation, "order missing")
 		}
 		err = p.storeOrder(ctx, tx, q, d, r, *it.Order)
-	case apigen.Shift:
+	case apigen.PushEntityShift:
 		if it.Shift == nil {
 			return reject(CodeValidation, "shift missing")
 		}
 		err = p.storeShift(ctx, q, d, r, *it.Shift)
-	case apigen.CashMovement:
+	case apigen.PushEntityCashMovement:
 		if it.CashMovement == nil {
 			return reject(CodeValidation, "cashMovement missing")
 		}
 		err = p.storeCash(ctx, q, d, *it.CashMovement)
-	case apigen.Override:
+	case apigen.PushEntityOverride:
 		if it.Override == nil {
 			return reject(CodeValidation, "override missing")
 		}
 		err = p.storeOverride(ctx, q, d, *it.Override)
+	case apigen.PushEntityRefund:
+		if it.Refund == nil {
+			return reject(CodeValidation, "refund missing")
+		}
+		err = p.storeRefund(ctx, tx, q, d, r, *it.Refund)
 	default:
 		return reject(CodeValidation, "unknown entity %q", it.Entity)
 	}
@@ -458,4 +490,52 @@ func (p *Pusher) storeOverride(ctx context.Context, q *dbq.Queries, d device.Dev
 		return errDuplicate
 	}
 	return err
+}
+
+// storeRefund keeps every refund the device recorded: the money is already back with the customer, so doubts become flags.
+func (p *Pusher) storeRefund(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d device.Device, r outletRule, f apigen.PushRefund) error {
+	if f.OutletId != d.OutletID || f.DeviceId != d.ID {
+		return reject(CodeValidation, "refund of another device")
+	}
+	if f.Amount <= 0 || strings.TrimSpace(f.Reason) == "" {
+		return reject(CodeValidation, "amount or reason missing")
+	}
+	now := p.Clock.Now()
+	at := millis(f.OccurredAtMillis)
+	flags := []string{}
+	date := bizday.Date(at, r.rule.Loc, r.rule.StartsAt)
+	if !date.Equal(f.BusinessDate.Time) {
+		flags = append(flags, FlagBusinessDateFix)
+	}
+	if p.skewed(at, now) {
+		flags = append(flags, FlagClockSkew)
+	}
+	sale, err := q.GetOrderForRefund(ctx, dbq.GetOrderForRefundParams{ID: f.OrderId, OutletID: d.OutletID})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		flags = append(flags, FlagOrderMissing)
+	case err != nil:
+		return err
+	case sale.Status != string(apigen.Paid) || sale.Refunded+f.Amount > sale.Paid:
+		flags = append(flags, FlagRefundExceeds)
+	}
+	n, err := q.InsertRefund(ctx, dbq.InsertRefundParams{
+		ID: f.Id, OutletID: d.OutletID, DeviceID: d.ID, OrderID: f.OrderId, ShiftID: f.ShiftId, BusinessDate: pgDate(date),
+		MethodCode: string(f.Method), Amount: f.Amount, Reference: f.Reference, Reason: f.Reason, StaffID: f.StaffId,
+		ApprovedBy: f.ApprovedByStaffId, Flags: flags, OccurredAt: at, ReceivedAt: now,
+	})
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return errDuplicate
+	}
+	for _, l := range f.Lines {
+		if err := q.InsertRefundLine(ctx, dbq.InsertRefundLineParams{
+			RefundID: f.Id, OrderLineID: l.OrderLineId, Quantity: l.Qty, Amount: l.Amount,
+		}); err != nil {
+			return err
+		}
+	}
+	return p.enqueueRollup(ctx, tx, r.merchantID, d.OutletID, date)
 }

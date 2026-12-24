@@ -24,6 +24,7 @@ type Querier interface {
 	DeleteModifierGroup(ctx context.Context, arg DeleteModifierGroupParams) (int64, error)
 	DeleteModifiersExcept(ctx context.Context, arg DeleteModifiersExceptParams) error
 	DeleteOrderLines(ctx context.Context, orderID uuid.UUID) error
+	DeletePushRejections(ctx context.Context, arg DeletePushRejectionsParams) error
 	DeleteStaffOutlets(ctx context.Context, staffID uuid.UUID) error
 	DeleteVariantsExcept(ctx context.Context, arg DeleteVariantsExceptParams) error
 	GetDailySales(ctx context.Context, arg GetDailySalesParams) (DailySale, error)
@@ -31,6 +32,7 @@ type Querier interface {
 	GetItem(ctx context.Context, arg GetItemParams) (Item, error)
 	GetModifierGroup(ctx context.Context, arg GetModifierGroupParams) (ModifierGroup, error)
 	GetOrderForPush(ctx context.Context, id uuid.UUID) (GetOrderForPushRow, error)
+	GetOrderForRefund(ctx context.Context, arg GetOrderForRefundParams) (GetOrderForRefundRow, error)
 	GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error)
 	GetOutletDevice(ctx context.Context, arg GetOutletDeviceParams) (Device, error)
 	GetOutletIfChanged(ctx context.Context, arg GetOutletIfChangedParams) ([]Outlet, error)
@@ -48,6 +50,8 @@ type Querier interface {
 	InsertOrderLine(ctx context.Context, arg InsertOrderLineParams) error
 	InsertOverride(ctx context.Context, arg InsertOverrideParams) (int64, error)
 	InsertPayment(ctx context.Context, arg InsertPaymentParams) error
+	InsertRefund(ctx context.Context, arg InsertRefundParams) (int64, error)
+	InsertRefundLine(ctx context.Context, arg InsertRefundLineParams) error
 	InsertShift(ctx context.Context, arg InsertShiftParams) error
 	InsertStaff(ctx context.Context, arg InsertStaffParams) error
 	InsertStaffOutlet(ctx context.Context, arg InsertStaffOutletParams) error
@@ -67,6 +71,17 @@ type Querier interface {
 	PullItems(ctx context.Context, arg PullItemsParams) ([]Item, error)
 	PullModifierGroups(ctx context.Context, arg PullModifierGroupsParams) ([]ModifierGroup, error)
 	PullStaff(ctx context.Context, arg PullStaffParams) ([]PullStaffRow, error)
+	// every report is filtered by RLS to the merchant; a null outlet means all of its outlets
+	ReportDays(ctx context.Context, arg ReportDaysParams) ([]ReportDaysRow, error)
+	ReportHours(ctx context.Context, arg ReportHoursParams) ([]ReportHoursRow, error)
+	ReportItems(ctx context.Context, arg ReportItemsParams) ([]ReportItemsRow, error)
+	ReportPayments(ctx context.Context, arg ReportPaymentsParams) ([]ReportPaymentsRow, error)
+	ReportRefunds(ctx context.Context, arg ReportRefundsParams) ([]ReportRefundsRow, error)
+	ReportShifts(ctx context.Context, arg ReportShiftsParams) ([]ReportShiftsRow, error)
+	ReportSyncIssues(ctx context.Context, arg ReportSyncIssuesParams) ([]ReportSyncIssuesRow, error)
+	ReportTax(ctx context.Context, arg ReportTaxParams) ([]ReportTaxRow, error)
+	ReportVoidedItems(ctx context.Context, arg ReportVoidedItemsParams) ([]ReportVoidedItemsRow, error)
+	ReportVoidedOrders(ctx context.Context, arg ReportVoidedOrdersParams) ([]ReportVoidedOrdersRow, error)
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (int64, error)
 	RevokeOwnerSession(ctx context.Context, arg RevokeOwnerSessionParams) error
 	RollupDailyItemSales(ctx context.Context, arg RollupDailyItemSalesParams) error
@@ -94,6 +109,7 @@ type Querier interface {
 	UpsertModifier(ctx context.Context, arg UpsertModifierParams) error
 	UpsertOutlet(ctx context.Context, arg UpsertOutletParams) error
 	UpsertOwner(ctx context.Context, arg UpsertOwnerParams) error
+	UpsertPushRejection(ctx context.Context, arg UpsertPushRejectionParams) error
 	UpsertVariant(ctx context.Context, arg UpsertVariantParams) error
 	UsedDeviceCodes(ctx context.Context, outletID uuid.UUID) ([]string, error)
 }

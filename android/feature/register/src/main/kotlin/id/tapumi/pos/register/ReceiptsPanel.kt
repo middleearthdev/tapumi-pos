@@ -43,17 +43,22 @@ import id.tapumi.pos.designsystem.StatusPill
 import id.tapumi.pos.money.formatRupiah
 import java.time.ZoneId
 
-private enum class ReceiptFilter { All, Paid, Voided }
+private enum class ReceiptFilter { All, Paid, Voided, Refunded }
 
-/** Paid and voided orders of this shift, newest first; reprints say SALINAN (docs/ORDERS.md → Struk). */
+/** Paid and voided orders, newest first, of this shift or of every shift on the tablet; reprints say SALINAN (docs/ORDERS.md). */
 @Composable
 fun ReceiptsPanel(
     orders: List<OrderEntity>,
+    refunded: Map<String, Long>,
     zone: ZoneId,
+    allShifts: Boolean,
+    onAllShifts: (Boolean) -> Unit,
+    searching: Boolean,
     onPrint: (String) -> Unit,
+    onRefund: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (orders.isEmpty()) {
+    if (orders.isEmpty() && allShifts && !searching) {
         EmptyState(stringResource(R.string.receipts_title), stringResource(R.string.receipts_empty), modifier, PosIcons.Receipts)
         return
     }
@@ -64,21 +69,38 @@ fun ReceiptsPanel(
             ReceiptFilter.All -> orders
             ReceiptFilter.Paid -> paid
             ReceiptFilter.Voided -> orders.filter { it.status == OrderEntity.VOIDED }
+            ReceiptFilter.Refunded -> orders.filter { it.id in refunded }
         }
     Column(modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         PageHeader(
             stringResource(R.string.receipts_title),
-            subtitle = stringResource(R.string.receipts_summary, paid.size, formatRupiah(paid.sumOf { it.total + it.roundingAmount }))
+            subtitle =
+            if (allShifts) {
+                stringResource(R.string.receipts_history)
+            } else {
+                stringResource(R.string.receipts_summary, paid.size, formatRupiah(paid.sumOf { it.total + it.roundingAmount }))
+            }
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     ReceiptFilter.All to R.string.bills_all,
                     ReceiptFilter.Paid to R.string.receipts_paid,
-                    ReceiptFilter.Voided to R.string.receipts_voided
+                    ReceiptFilter.Voided to R.string.receipts_voided,
+                    ReceiptFilter.Refunded to R.string.receipts_refunded
                 ).forEach { (f, label) ->
                     ChoicePill(selected = filter == f, onClick = { filter = f }, label = { Text(stringResource(label)) })
                 }
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoicePill(
+                selected = !allShifts,
+                onClick = { onAllShifts(false) },
+                label = { Text(stringResource(R.string.receipts_this_shift)) }
+            )
+            ChoicePill(selected = allShifts, onClick = {
+                onAllShifts(true)
+            }, label = { Text(stringResource(R.string.receipts_all_shifts)) })
         }
         Column(
             Modifier.weight(
@@ -89,14 +111,22 @@ fun ReceiptsPanel(
                 HeaderCell(stringResource(R.string.receipts_col_time), Modifier.width(80.dp))
                 HeaderCell(stringResource(R.string.receipts_col_no), Modifier.weight(1.4f))
                 HeaderCell(stringResource(R.string.receipts_col_customer), Modifier.weight(1.4f))
-                HeaderCell(stringResource(R.string.receipts_col_status), Modifier.width(110.dp))
+                HeaderCell(stringResource(R.string.receipts_col_status), Modifier.width(150.dp))
                 HeaderCell(stringResource(R.string.receipts_col_total), Modifier.width(140.dp), end = true)
-                Box(Modifier.width(176.dp))
+                Box(Modifier.width(260.dp))
             }
             HorizontalDivider(color = PosColors.line)
+            if (shown.isEmpty()) {
+                Text(
+                    stringResource(R.string.receipts_no_match),
+                    fontSize = 16.sp,
+                    color = PosColors.muted,
+                    modifier = Modifier.padding(24.dp)
+                )
+            }
             LazyColumn(contentPadding = PaddingValues(bottom = 8.dp)) {
                 items(shown, key = { it.id }) { o ->
-                    ReceiptRow(o, zone, onPrint)
+                    ReceiptRow(o, refunded[o.id] ?: 0, zone, allShifts, onPrint, onRefund)
                     HorizontalDivider(color = PosColors.divider)
                 }
             }
@@ -124,22 +154,23 @@ private fun HeaderCell(
 @Composable
 private fun ReceiptRow(
     o: OrderEntity,
+    refunded: Long,
     zone: ZoneId,
-    onPrint: (String) -> Unit
+    showDate: Boolean,
+    onPrint: (String) -> Unit,
+    onRefund: (String) -> Unit
 ) {
     val voided = o.status == OrderEntity.VOIDED
     Row(
         Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 24.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            o.closedAtMillis?.let {
-                clockTime(it, zone)
-            }.orEmpty(),
-            fontSize = 16.sp,
-            color = PosColors.muted,
-            modifier = Modifier.width(80.dp)
-        )
+        Column(Modifier.width(80.dp)) {
+            Text(o.closedAtMillis?.let { clockTime(it, zone) }.orEmpty(), fontSize = 16.sp, color = PosColors.muted)
+            if (showDate) {
+                Text(o.closedAtMillis?.let { shortDate(it, zone) }.orEmpty(), fontSize = 13.sp, color = PosColors.muted)
+            }
+        }
         Column(Modifier.weight(1.4f)) {
             Text(o.receiptNo.orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PosColors.ink)
             Text(
@@ -156,11 +187,12 @@ private fun ReceiptRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1.4f)
         )
-        Box(Modifier.width(110.dp)) {
-            StatusPill(
-                stringResource(if (voided) R.string.receipts_voided else R.string.receipts_paid),
-                if (voided) PillTone.Danger else PillTone.Ok
-            )
+        Box(Modifier.width(150.dp)) {
+            when {
+                voided -> StatusPill(stringResource(R.string.receipts_voided), PillTone.Danger)
+                refunded > 0 -> StatusPill(stringResource(R.string.receipts_refunded_amount, formatRupiah(refunded)), PillTone.Warn)
+                else -> StatusPill(stringResource(R.string.receipts_paid), PillTone.Ok)
+            }
         }
         Text(
             formatRupiah(o.total + o.roundingAmount),
@@ -171,8 +203,11 @@ private fun ReceiptRow(
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
             modifier = Modifier.width(140.dp)
         )
-        Box(Modifier.width(176.dp), contentAlignment = Alignment.CenterEnd) {
-            SoftButton(stringResource(R.string.print_receipt), { onPrint(o.id) }, height = 44.dp)
+        Row(Modifier.width(260.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            if (!voided && refunded < o.total + o.roundingAmount) {
+                SoftButton(stringResource(R.string.refund_action), { onRefund(o.id) }, height = 48.dp, danger = true)
+            }
+            SoftButton(stringResource(R.string.print_receipt), { onPrint(o.id) }, height = 48.dp)
         }
     }
 }

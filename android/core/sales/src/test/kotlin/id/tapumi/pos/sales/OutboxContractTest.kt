@@ -9,6 +9,7 @@ import id.tapumi.pos.api.generated.models.PushDiscountKind
 import id.tapumi.pos.api.generated.models.PushOrder
 import id.tapumi.pos.api.generated.models.PushOrderStatus
 import id.tapumi.pos.api.generated.models.PushOverride
+import id.tapumi.pos.api.generated.models.PushRefund
 import id.tapumi.pos.api.generated.models.PushShift
 import id.tapumi.pos.db.CashMovementEntity
 import id.tapumi.pos.db.OrderEntity
@@ -16,6 +17,8 @@ import id.tapumi.pos.db.OrderLineEntity
 import id.tapumi.pos.db.OrderLineModifierEntity
 import id.tapumi.pos.db.OverrideEntity
 import id.tapumi.pos.db.PaymentEntity
+import id.tapumi.pos.db.RefundEntity
+import id.tapumi.pos.db.RefundLineEntity
 import id.tapumi.pos.db.ShiftEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -73,5 +76,15 @@ class OutboxContractTest {
 
         val ov = OverrideEntity(id, "void_order", id, id, id, "Salah input", 4_000)
         assertEquals("void_order", json.decodeFromString(PushOverride.serializer(), Outbox.override(ov)).action)
+    }
+
+    @Test
+    fun refundDecodesAsPushRefund() {
+        val refund = RefundEntity(id, id, id, id, id, "2026-12-02", "cash", 27_500, "", "Salah pesanan", id, id, 5_000)
+        val dto = json.decodeFromString(PushRefund.serializer(), Outbox.refund(refund, listOf(RefundLineEntity(id, id, 1, 27_500))))
+        assertEquals(27_500L, dto.amount)
+        assertEquals(PaymentMethodCode.cash, dto.method)
+        assertEquals("2026-12-02", dto.businessDate.toString())
+        assertEquals(1L, dto.lines.single().qty)
     }
 }

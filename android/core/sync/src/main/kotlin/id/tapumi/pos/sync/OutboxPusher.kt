@@ -6,6 +6,7 @@ import id.tapumi.pos.api.generated.models.PushCashMovement
 import id.tapumi.pos.api.generated.models.PushEntity
 import id.tapumi.pos.api.generated.models.PushOrder
 import id.tapumi.pos.api.generated.models.PushOverride
+import id.tapumi.pos.api.generated.models.PushRefund
 import id.tapumi.pos.api.generated.models.PushShift
 import id.tapumi.pos.api.generated.models.PushStatus
 import id.tapumi.pos.api.generated.models.SyncPushItem
@@ -141,6 +142,7 @@ class OutboxPusher(
                 SHIFT -> dao.setShiftState(row.entityId, s)
                 CASH_MOVEMENT -> dao.setCashMovementState(row.entityId, s)
                 OVERRIDE -> dao.setOverrideState(row.entityId, s)
+                REFUND -> dao.setRefundState(row.entityId, s)
             }
         }
     }
@@ -158,6 +160,7 @@ class OutboxPusher(
         const val SHIFT = "shift"
         const val CASH_MOVEMENT = "cash_movement"
         const val OVERRIDE = "override"
+        const val REFUND = "refund"
         const val KEY_CLOCK_SKEW = "clock_skew_millis"
         const val KEY_LAST_PUSH = "last_push_millis"
 
@@ -191,6 +194,7 @@ class OutboxPusher(
                         PushEntity.`override`,
                         `override` = json.decodeFromString(PushOverride.serializer(), row.payloadJson)
                     )
+                REFUND -> SyncPushItem(row.id, PushEntity.refund, refund = json.decodeFromString(PushRefund.serializer(), row.payloadJson))
                 else -> null
             }
     }

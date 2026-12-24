@@ -40,7 +40,8 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 - `daily_sales(outlet_id, business_date, orders, gross, discounts, service, tax, net, refunds, voids)`
 - `daily_item_sales(outlet_id, business_date, item_id, variant_id, name, qty, net)`
 - `daily_payment_totals(outlet_id, business_date, method_code, amount)`
-- **Dibangun (P3):** ketiganya plus `merchant_id`; `daily_sales` berisi `orders`, `voids`, `gross`, `discounts`, `subtotal`, `service`, `tax`, `total`, `rounding` (hanya order `paid`, void dihitung jumlahnya); `daily_item_sales` per `(item_id, variant_id)` dengan `quantity`, `gross`, `net`; `daily_payment_totals` dengan `payments` (jumlah). Dibangun ulang utuh per outlet dan hari bisnis oleh job `report.rollup_day` (`internal/report`), aman diulang. Kolom refund menyusul di P4.
+- **Dibangun (P3):** ketiganya plus `merchant_id`; `daily_sales` berisi `orders`, `voids`, `gross`, `discounts`, `subtotal`, `service`, `tax`, `total`, `rounding` (hanya order `paid`, void dihitung jumlahnya); `daily_item_sales` per `(item_id, variant_id)` dengan `quantity`, `gross`, `net`; `daily_payment_totals` dengan `payments` (jumlah). Dibangun ulang utuh per outlet dan hari bisnis oleh job `report.rollup_day` (`internal/report`), aman diulang. Kolom refund ditambah di P4.
+- **Dibangun (P4), migrasi `00008_refunds_reports`:** `refunds` (`approved_by`, `reference`, `flags`, tanpa `override_id`), `refund_lines`, keduanya append-only; `push_rejections` (baris push yang ditolak per perangkat); `daily_sales.tax_base`/`refunds`/`refund_amount`, `daily_item_sales.category_name`, `daily_payment_totals.refunds`/`refund_amount`.
 
 ## Room (perangkat)
 

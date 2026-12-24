@@ -100,6 +100,7 @@ type DailyItemSale struct {
 	Quantity     int64
 	Gross        int64
 	Net          int64
+	CategoryName string
 }
 
 type DailyPaymentTotal struct {
@@ -109,6 +110,8 @@ type DailyPaymentTotal struct {
 	MethodCode   string
 	Payments     int32
 	Amount       int64
+	Refunds      int32
+	RefundAmount int64
 }
 
 type DailySale struct {
@@ -125,6 +128,9 @@ type DailySale struct {
 	Total        int64
 	Rounding     int64
 	UpdatedAt    time.Time
+	TaxBase      int64
+	Refunds      int32
+	RefundAmount int64
 }
 
 type Device struct {
@@ -333,6 +339,43 @@ type Payment struct {
 	Reference  string
 	StaffID    uuid.UUID
 	OccurredAt time.Time
+}
+
+type PushRejection struct {
+	OutboxID   uuid.UUID
+	MerchantID uuid.UUID
+	OutletID   uuid.UUID
+	DeviceID   uuid.UUID
+	Entity     string
+	Code       string
+	ReceivedAt time.Time
+}
+
+type Refund struct {
+	ID           uuid.UUID
+	MerchantID   uuid.UUID
+	OutletID     uuid.UUID
+	DeviceID     uuid.UUID
+	OrderID      uuid.UUID
+	ShiftID      uuid.UUID
+	BusinessDate pgtype.Date
+	MethodCode   string
+	Amount       int64
+	Reference    string
+	Reason       string
+	StaffID      uuid.UUID
+	ApprovedBy   uuid.UUID
+	Flags        []string
+	OccurredAt   time.Time
+	ReceivedAt   time.Time
+}
+
+type RefundLine struct {
+	RefundID    uuid.UUID
+	MerchantID  uuid.UUID
+	OrderLineID uuid.UUID
+	Quantity    int64
+	Amount      int64
 }
 
 type RiverJob struct {

@@ -153,6 +153,7 @@ fun CloseShiftScreen(
                             Text(stringResource(R.string.close_this_shift), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             CountRow(stringResource(R.string.close_paid), summary.paidOrders.toString())
                             CountRow(stringResource(R.string.close_voided), summary.voidedOrders.toString())
+                            CountRow(stringResource(R.string.close_refunds), summary.refunds.toString())
                             CountRow(stringResource(R.string.close_open_bills), summary.openBills.toString(), warn = summary.openBills > 0)
                             if (!blind) CountRow(stringResource(R.string.shift_expected), formatRupiah(summary.expectedCash))
                         }

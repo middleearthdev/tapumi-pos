@@ -13,6 +13,8 @@ import id.tapumi.pos.db.OverrideEntity
 import id.tapumi.pos.db.PaymentEntity
 import id.tapumi.pos.db.PosDatabase
 import id.tapumi.pos.db.ReceiptCounterEntity
+import id.tapumi.pos.db.RefundEntity
+import id.tapumi.pos.db.RefundLineEntity
 import id.tapumi.pos.db.ShiftEntity
 import id.tapumi.pos.money.BusinessDay
 import id.tapumi.pos.money.Discount
@@ -20,6 +22,8 @@ import id.tapumi.pos.money.DiscountKind
 import id.tapumi.pos.money.PriceLine
 import id.tapumi.pos.money.PriceSettings
 import id.tapumi.pos.money.Pricing
+import id.tapumi.pos.money.RefundBase
+import id.tapumi.pos.money.Refunds
 import id.tapumi.pos.order.CashDrawer
 import id.tapumi.pos.order.ModifierGroup
 import id.tapumi.pos.order.Modifiers
@@ -28,6 +32,7 @@ import id.tapumi.pos.order.RegisterPolicy
 import id.tapumi.pos.order.Tender
 import id.tapumi.pos.order.Uuid7
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** A chosen Tambahan with its group, copied into the order line. */
 data class ChosenModifier(
@@ -80,8 +85,47 @@ data class ShiftSummary(
     val methods: List<MethodTotal>,
     val paidOrders: Int,
     val voidedOrders: Int,
-    val openBills: Int
+    val openBills: Int,
+    val cashRefunds: Long = 0,
+    val refunds: Int = 0,
+    val refundTotal: Long = 0
 )
+
+/** One sold line and how much of it can still come back. */
+data class RefundableLine(
+    val line: OrderLineEntity,
+    val refundedQty: Long,
+    /** The line's part of what the customer paid, service and tax included. */
+    val share: Long
+) {
+    val leftQty: Long get() = line.qty - refundedQty
+
+    fun amountFor(qty: Long): Long = Refunds.amount(share, line.qty, refundedQty, qty)
+}
+
+/** What a paid order can still give back (docs/ORDERS.md → Refund). */
+data class Refundable(
+    val order: OrderEntity,
+    val paid: Long,
+    val refunded: Long,
+    val lines: List<RefundableLine>
+) {
+    val left: Long get() = paid - refunded
+
+    /** Amount for the chosen quantities per line id; an earlier refund by amount can leave less than the items' worth. */
+    fun amountFor(qtys: Map<String, Long>): Long = lines.sumOf { it.amountFor(qtys[it.line.id] ?: 0) }.coerceAtMost(left)
+}
+
+/** Items with their quantities, or a plain amount. */
+sealed interface RefundWhat {
+    data class Items(
+        val qtys: Map<String, Long>
+    ) : RefundWhat
+
+    data class Amount(
+        val amount: Long
+    ) : RefundWhat
+}
 
 /** Register transactions on the device: every write and its outbox row share one Room transaction. */
 class Sales(
@@ -118,7 +162,9 @@ class Sales(
         MethodDisabled,
         ModifiersInvalid,
         PartlyPaid,
-        SentToKitchen
+        SentToKitchen,
+        NotPaid,
+        MoreThanRefundable
     }
 
     /** One kitchen ticket's content; a snapshot, so a removed line still prints on its BATAL ticket. */
@@ -158,6 +204,11 @@ class Sales(
     fun nowMillis(): Long = clock.nowMillis()
 
     fun observeClosedOrders(shiftId: String): Flow<List<OrderEntity>> = dao.observeClosedOrders(shiftId)
+
+    /** Closed orders of every shift on this device, newest first, by receipt number or name. */
+    fun observeHistory(query: String): Flow<List<OrderEntity>> = dao.observeHistory(query.trim(), HISTORY_LIMIT)
+
+    fun observeRefunded(): Flow<Map<String, Long>> = dao.observeRefunded().map { rows -> rows.associate { it.orderId to it.amount } }
 
     fun observeOrder(id: String): Flow<OrderEntity?> = dao.observeOrder(id)
 
@@ -288,7 +339,7 @@ class Sales(
     suspend fun shiftSummary(shiftId: String): ShiftSummary? {
         val shift = dao.shift(shiftId) ?: return null
         val t = dao.shiftTotals(shiftId)
-        val expected = CashDrawer.expected(CashDrawer.Movements(shift.openingCash, t.cashSales, 0, t.cashIn, t.cashOut))
+        val expected = CashDrawer.expected(CashDrawer.Movements(shift.openingCash, t.cashSales, t.cashRefunds, t.cashIn, t.cashOut))
         return ShiftSummary(
             shift,
             t.cashSales,
@@ -298,7 +349,10 @@ class Sales(
             dao.methodTotals(shiftId),
             t.paidOrders,
             t.voidedOrders,
-            dao.openBills().size
+            dao.openBills().size,
+            t.cashRefunds,
+            t.refunds,
+            t.refundTotal
         )
     }
 
@@ -707,6 +761,100 @@ class Sales(
         return KitchenSend(orderId, KitchenSend.Kind.Void, sent.map { kitchenLine(it, it.kitchenQty, mods) })
     }
 
+    // ---- Refund ----
+
+    /** What can still be given back on a paid order; null when the order is not on this device or not paid. */
+    suspend fun refundable(orderId: String): Refundable? {
+        val order = dao.order(orderId)?.takeIf { it.status == OrderEntity.PAID } ?: return null
+        val paid = order.total + order.roundingAmount
+        val lines = dao.lines(orderId)
+        val shares =
+            Refunds.shares(
+                PriceSettings(order.taxRateBp.toLong(), order.taxInclusive, order.serviceRateBp.toLong(), order.serviceTaxable),
+                paid,
+                lines.map { RefundBase(it.net, it.qty, it.taxable, it.serviceApplies) }
+            )
+        val back = dao.refundLinesOfOrder(orderId).groupBy { it.orderLineId }.mapValues { (_, l) -> l.sumOf { it.qty } }
+        return Refundable(
+            order,
+            paid,
+            dao.refundsOf(orderId).sumOf { it.amount },
+            lines.mapIndexed { i, l -> RefundableLine(l, back[l.id] ?: 0, shares[i]) }
+        )
+    }
+
+    /**
+     * Gives money back on a paid order as a new event: reason and manager approval always, taken from the shift open now
+     * (docs/ORDERS.md → Refund). The order, its lines and its payments stay as they are.
+     */
+    suspend fun refund(
+        orderId: String,
+        what: RefundWhat,
+        method: PaymentMethod,
+        reference: String,
+        reason: String,
+        staffId: String,
+        approvedBy: String?
+    ): Result<RefundEntity> {
+        if (reason.isBlank()) return refused(Reason.ReasonRequired)
+        val settings = settings() ?: return refused(Reason.NotPaired)
+        val device = db.device().get() ?: return refused(Reason.NotPaired)
+        if (method !in policy(settings).paymentMethods) return refused(Reason.MethodDisabled)
+        return db.withTransaction {
+            val shift = dao.openShift() ?: return@withTransaction refused(Reason.NoOpenShift)
+            val r =
+                refundable(orderId)
+                    ?: return@withTransaction refused(if (dao.order(orderId) == null) Reason.OrderNotFound else Reason.NotPaid)
+            val picked = (what as? RefundWhat.Items)?.qtys.orEmpty().filterValues { it != 0L }
+            val amount =
+                when (what) {
+                    is RefundWhat.Amount -> what.amount
+                    is RefundWhat.Items -> {
+                        if (picked.values.any { it < 0 }) return@withTransaction refused(Reason.InvalidAmount)
+                        val left = r.lines.associate { it.line.id to it.leftQty }
+                        if (picked.any { (id, qty) -> qty > (left[id] ?: 0) }) {
+                            return@withTransaction refused(Reason.MoreThanRefundable)
+                        }
+                        r.amountFor(picked)
+                    }
+                }
+            if (amount <= 0) return@withTransaction refused(Reason.InvalidAmount)
+            if (amount > r.left) return@withTransaction refused(Reason.MoreThanRefundable)
+            if (approvedBy == null) return@withTransaction refused(Reason.NotManager)
+            val now = clock.nowMillis()
+            val refund =
+                RefundEntity(
+                    id = ids.next(),
+                    orderId = orderId,
+                    shiftId = shift.id,
+                    outletId = settings.outletId,
+                    deviceId = device.deviceId,
+                    businessDate = businessDate(settings, now).toString(),
+                    method = method.code,
+                    amount = amount,
+                    reference = reference.trim().take(40),
+                    reason = reason.trim(),
+                    staffId = staffId,
+                    approvedByStaffId = approvedBy,
+                    occurredAtMillis = now
+                )
+            var rest = amount
+            val lines =
+                r.lines.mapNotNull { l ->
+                    val qty = picked[l.line.id] ?: return@mapNotNull null
+                    // an earlier refund by amount may leave less than the items' worth; the lines still add up to the refund
+                    val part = l.amountFor(qty).coerceAtMost(rest)
+                    rest -= part
+                    RefundLineEntity(refund.id, l.line.id, qty, part)
+                }
+            dao.insertRefund(refund)
+            dao.insertRefundLines(lines)
+            recordOverride("refund", refund.id, staffId, approvedBy, reason)
+            dao.insertOutbox(outbox(Outbox.REFUND, refund.id, Outbox.refund(refund, lines)))
+            ok(refund)
+        }
+    }
+
     /** Kitchen preset order list: Diproses → Siap → Diambil. */
     suspend fun advancePrep(orderId: String) {
         val o = dao.order(orderId) ?: return
@@ -861,4 +1009,9 @@ class Sales(
         }
 
     private fun DiscountKind.code() = if (this == DiscountKind.Percent) "percent" else "amount"
+
+    private companion object {
+        /** Rows shown in the receipts history; the search narrows it down. */
+        const val HISTORY_LIMIT = 200
+    }
 }

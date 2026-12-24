@@ -215,7 +215,8 @@ fun MenuSearchField(
     query: String,
     onQuery: (String) -> Unit,
     onSubmit: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hint: String = stringResource(R.string.search_hint)
 ) {
     fun submit() {
         val q = query.trim()
@@ -246,7 +247,7 @@ fun MenuSearchField(
             ) {
                 Icon(PosIcons.Search, contentDescription = null, tint = PosColors.muted, modifier = Modifier.size(20.dp))
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text(stringResource(R.string.search_hint), color = PosColors.muted, fontSize = 16.sp)
+                    if (query.isEmpty()) Text(hint, color = PosColors.muted, fontSize = 16.sp)
                     inner()
                 }
                 if (query.isNotEmpty()) {

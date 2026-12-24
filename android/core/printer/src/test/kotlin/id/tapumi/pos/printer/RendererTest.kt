@@ -144,6 +144,44 @@ class RendererTest {
     }
 
     @Test
+    fun refund32() {
+        val doc =
+            RefundDoc(
+                ReceiptHeader("Kopi Senja"), "A1-261201-007", at, at + 86_400_000, jakarta, "Sari", "Dewi", "Budi",
+                listOf(RefundItem(1, "Es Kopi Susu Gula Aren Spesial", "Large", 27_500)), "cash", "", 27_500, "Salah pesanan"
+            )
+        assertEquals(
+            """
+            |   Kopi Senja
+            |     REFUND
+            |--------------------------------
+            |Struk asal         A1-261201-007
+            |Dibayar         01/12/2026 10:05
+            |Refund          02/12/2026 10:05
+            |Kasir                       Sari
+            |Disetujui                   Dewi
+            |Nama                        Budi
+            |--------------------------------
+            |1x Es Kopi Susu Gula    Rp27.500
+            |Aren Spesial
+            |   Large
+            |--------------------------------
+            |TOTAL REFUND            Rp27.500
+            |Dikembalikan               Tunai
+            |Alasan: Salah pesanan
+            |--------------------------------
+            |       Powered by Tapumi
+            |
+            |--8<--
+            """.trimMargin(),
+            RefundRenderer.render(doc, Paper.Mm58).preview()
+        )
+        val byAmount = RefundRenderer.render(doc.copy(items = emptyList(), method = "transfer", reference = "8812"), Paper.Mm80)
+        assertTrue(byAmount.preview().contains("Ref: 8812"))
+        byAmount.preview().lines().forEach { assertTrue("too wide: $it", it.length <= 48) }
+    }
+
+    @Test
     fun kitchenTicketHasNoPrices() {
         val text =
             KitchenTicketRenderer

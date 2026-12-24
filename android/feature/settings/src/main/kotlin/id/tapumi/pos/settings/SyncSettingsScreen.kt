@@ -157,6 +157,7 @@ private fun entityLabel(r: RejectedOutboxRow): String =
         "order" -> stringResource(R.string.entity_order, r.receiptNo.orEmpty())
         "shift" -> stringResource(R.string.entity_shift)
         "cash_movement" -> stringResource(R.string.entity_cash)
+        "refund" -> stringResource(R.string.entity_refund)
         else -> stringResource(R.string.entity_override)
     }
 

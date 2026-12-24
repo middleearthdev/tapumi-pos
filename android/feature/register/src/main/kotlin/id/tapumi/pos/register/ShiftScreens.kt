@@ -149,7 +149,7 @@ fun ShiftPanel(
                         stringResource(R.string.shift_stat_orders),
                         summary.paidOrders.toString(),
                         Modifier.weight(1f).fillMaxHeight(),
-                        hint = stringResource(R.string.shift_stat_voids, summary.voidedOrders)
+                        hint = stringResource(R.string.shift_stat_voids_refunds, summary.voidedOrders, summary.refunds)
                     )
                     StatTile(
                         stringResource(R.string.shift_stat_bills),
@@ -163,6 +163,9 @@ fun ShiftPanel(
                 SectionCard(title = stringResource(R.string.shift_drawer_title), icon = PosIcons.Cash) {
                     InfoRow(stringResource(R.string.shift_opening), formatRupiah(summary.shift.openingCash))
                     InfoRow(stringResource(R.string.shift_cash_sales), formatRupiah(summary.cashSales))
+                    if (summary.cashRefunds > 0) {
+                        InfoRow(stringResource(R.string.shift_cash_refunds), formatRupiah(-summary.cashRefunds))
+                    }
                     InfoRow(stringResource(R.string.shift_cash_in), formatRupiah(summary.cashIn))
                     InfoRow(stringResource(R.string.shift_cash_out), formatRupiah(-summary.cashOut))
                     HorizontalDivider(color = PosColors.divider)

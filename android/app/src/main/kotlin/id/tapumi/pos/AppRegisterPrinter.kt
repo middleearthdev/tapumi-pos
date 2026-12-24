@@ -5,6 +5,7 @@ import id.tapumi.pos.printer.KitchenTicketRenderer
 import id.tapumi.pos.printer.PrintJob
 import id.tapumi.pos.printer.ReceiptKind
 import id.tapumi.pos.printer.ReceiptRenderer
+import id.tapumi.pos.printer.RefundRenderer
 import id.tapumi.pos.printer.ShiftSummaryRenderer
 import id.tapumi.pos.printer.TicketKind
 import id.tapumi.pos.printing.PrintDocs
@@ -76,6 +77,16 @@ class AppRegisterPrinter(
         val config = store.current().receipt ?: return
         val doc = docs.shift(shiftId) ?: return
         printers.print(PrintKind.Shift, config, ShiftSummaryRenderer.render(doc, config.paper))
+    }
+
+    override suspend fun refund(
+        refundId: String,
+        cash: Boolean
+    ) {
+        val s = store.current()
+        val config = s.receipt ?: return
+        val doc = docs.refund(refundId) ?: return
+        printers.print(PrintKind.Receipt, config, RefundRenderer.render(doc, config.paper, cash && s.openDrawerOnCash))
     }
 
     override suspend fun openDrawer(noSale: Boolean) {

@@ -17,9 +17,11 @@ import id.tapumi.pos.printer.Paper
 import id.tapumi.pos.printer.PrintLine
 import id.tapumi.pos.printer.ReceiptKind
 import id.tapumi.pos.printer.ReceiptRenderer
+import id.tapumi.pos.printer.RefundRenderer
 import id.tapumi.pos.printer.ShiftSummaryRenderer
 import id.tapumi.pos.sales.CartItem
 import id.tapumi.pos.sales.ChosenModifier
+import id.tapumi.pos.sales.RefundWhat
 import id.tapumi.pos.sales.Sales
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -98,9 +100,18 @@ class PrintDocsTest {
             assertTrue(ticket, ticket.contains("#1"))
             assertTrue(ticket, ticket.contains("! Es dipisah"))
 
-            sales.closeShift("st1", 155_000, "").ok()
+            val line = db.sales().lines(o.id).single().id
+            val back =
+                sales.refund(o.id, RefundWhat.Items(mapOf(line to 1L)), PaymentMethod.Cash, "", "Salah pesanan", "st1", "st1").ok()
+            val slip = RefundRenderer.render(docs.refund(back.id)!!, Paper.Mm58, openDrawer = true)
+            assertTrue(slip.preview(), slip.preview().contains("1x Kopi Susu            Rp27.500"))
+            assertEquals(PrintLine.OpenDrawer, slip.lines.first())
+
+            sales.closeShift("st1", 127_500, "").ok()
             val summary = ShiftSummaryRenderer.render(docs.shift(shift.id)!!, Paper.Mm58).preview()
-            assertTrue(summary, summary.contains("Seharusnya             Rp155.000"))
+            assertTrue(summary, summary.contains("Seharusnya             Rp127.500"))
+            assertTrue(summary, summary.contains("Refund (1)             -Rp27.500"))
+            assertTrue(summary, summary.contains("Refund tunai           -Rp27.500"))
             assertTrue(summary, summary.contains("Selisih                      Rp0"))
         }
 

@@ -421,6 +421,183 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/backoffice/reports/summary": {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales totals per business date, compared with the period before
+         * @description Only synced data; syncIssues names devices whose sales may still be missing (docs/REPORTS.md).
+         */
+        get: operations["getSalesSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/reports/items": {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales per item and Varian
+         * @description Refunds are not deducted here; they are listed in voids-refunds.
+         */
+        get: operations["getItemSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/reports/payments": {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Totals per payment method */
+        get: operations["getPaymentTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/reports/shifts": {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Closed and open shifts with their cash difference */
+        get: operations["getShiftReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/reports/voids-refunds": {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Voided orders, voided kitchen items and refunds */
+        get: operations["getVoidsRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/reports/hourly": {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paid orders per local hour of the outlet */
+        get: operations["getHourlySales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/reports/tax": {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tax base and tax per calendar month of the business date and outlet
+         * @description Refunds are listed next to the tax and do not reduce it.
+         */
+        get: operations["getTaxReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/device/pairing": {
         parameters: {
             query?: never;
@@ -993,8 +1170,43 @@ export interface components {
             reason: string;
             occurredAtMillis: components["schemas"]["EpochMillis"];
         };
+        PushRefundLine: {
+            /** Format: uuid */
+            orderLineId: string;
+            /** Format: int64 */
+            qty: number;
+            amount: components["schemas"]["Rupiah"];
+        };
+        /** @description Money given back on a paid order; the order itself never changes (docs/ORDERS.md). lines is empty for a refund by amount. Always approved with a manager or owner PIN. */
+        PushRefund: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            /**
+             * Format: uuid
+             * @description The shift open when the money was given back, not the shift of the sale.
+             */
+            shiftId: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: uuid */
+            deviceId: string;
+            /** Format: date */
+            businessDate: string;
+            method: components["schemas"]["PaymentMethodCode"];
+            amount: components["schemas"]["Rupiah"];
+            reference: string;
+            reason: string;
+            /** Format: uuid */
+            staffId: string;
+            /** Format: uuid */
+            approvedByStaffId: string;
+            occurredAtMillis: components["schemas"]["EpochMillis"];
+            lines: components["schemas"]["PushRefundLine"][];
+        };
         /** @enum {string} */
-        PushEntity: "order" | "shift" | "cash_movement" | "override";
+        PushEntity: "order" | "shift" | "cash_movement" | "override" | "refund";
         /** @description One outbox row; exactly the field named by entity is set. */
         SyncPushItem: {
             /**
@@ -1007,6 +1219,7 @@ export interface components {
             shift?: components["schemas"]["PushShift"];
             cashMovement?: components["schemas"]["PushCashMovement"];
             override?: components["schemas"]["PushOverride"];
+            refund?: components["schemas"]["PushRefund"];
         };
         SyncPushRequest: {
             items: components["schemas"]["SyncPushItem"][];
@@ -1028,6 +1241,178 @@ export interface components {
              */
             serverTime: string;
         };
+        /** @description Paid orders of the period; refunds count on the business date they were given back. received = total + rounding - refundAmount. */
+        SalesTotals: {
+            orders: number;
+            voids: number;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            discounts: number;
+            /**
+             * Format: int64
+             * @description Net sales after discounts.
+             */
+            subtotal: number;
+            /** Format: int64 */
+            service: number;
+            /** Format: int64 */
+            tax: number;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            rounding: number;
+            refunds: number;
+            /** Format: int64 */
+            refundAmount: number;
+            /** Format: int64 */
+            received: number;
+            /**
+             * Format: int64
+             * @description (total + rounding) per paid order, rounded to whole rupiah; 0 without orders.
+             */
+            average: number;
+        };
+        DaySales: {
+            /** Format: date */
+            businessDate: string;
+            totals: components["schemas"]["SalesTotals"];
+        };
+        DeviceSyncIssue: {
+            /** Format: uuid */
+            deviceId: string;
+            deviceName: string;
+            deviceCode: string;
+            outletName: string;
+            /** Format: date-time */
+            lastSyncAt?: string;
+            /** @description No sync for more than 24 hours. */
+            stale: boolean;
+            /** @description Transactions the server refused that still wait on the device. */
+            rejected: number;
+        };
+        SalesSummary: {
+            current: components["schemas"]["SalesTotals"];
+            previous: components["schemas"]["SalesTotals"];
+            /** Format: date */
+            previousFrom: string;
+            /** Format: date */
+            previousTo: string;
+            days: components["schemas"]["DaySales"][];
+            syncIssues: components["schemas"]["DeviceSyncIssue"][];
+        };
+        ItemSales: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            variantId: string;
+            itemName: string;
+            variantName: string;
+            categoryName: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            net: number;
+        };
+        ItemSalesReport: {
+            items: components["schemas"]["ItemSales"][];
+        };
+        PaymentTotal: {
+            method: string;
+            payments: number;
+            /** Format: int64 */
+            amount: number;
+            refunds: number;
+            /** Format: int64 */
+            refundAmount: number;
+        };
+        PaymentTotalsReport: {
+            items: components["schemas"]["PaymentTotal"][];
+            /**
+             * Format: int64
+             * @description Sum of counted minus expected cash of the shifts closed in the period.
+             */
+            cashDifference: number;
+        };
+        ShiftRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            businessDate: string;
+            outletName: string;
+            deviceCode: string;
+            openedBy: string;
+            /** Format: date-time */
+            openedAt: string;
+            closedBy?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: int64 */
+            openingCash: number;
+            /** Format: int64 */
+            expectedCash?: number;
+            /** Format: int64 */
+            countedCash?: number;
+            /** Format: int64 */
+            difference?: number;
+            note: string;
+        };
+        ShiftReport: {
+            items: components["schemas"]["ShiftRow"][];
+        };
+        /** @enum {string} */
+        VoidRefundKind: "void_order" | "void_item" | "refund";
+        VoidRefundRow: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["VoidRefundKind"];
+            /** Format: date */
+            businessDate: string;
+            /** Format: date-time */
+            occurredAt: string;
+            outletName: string;
+            /** @description Empty for a voided kitchen item, whose line is gone from the order. */
+            receiptNo: string;
+            /**
+             * Format: int64
+             * @description Order total or refunded amount; absent for void_item.
+             */
+            amount?: number;
+            method?: string;
+            reason: string;
+            staff: string;
+            approvedBy: string;
+        };
+        VoidsRefundsReport: {
+            items: components["schemas"]["VoidRefundRow"][];
+        };
+        HourSales: {
+            hour: number;
+            orders: number;
+            /** Format: int64 */
+            total: number;
+        };
+        HourlySalesReport: {
+            items: components["schemas"]["HourSales"][];
+        };
+        TaxMonth: {
+            /** @description YYYY-MM of the business date. */
+            month: string;
+            /** Format: uuid */
+            outletId: string;
+            outletName: string;
+            /** Format: int64 */
+            taxBase: number;
+            /** Format: int64 */
+            tax: number;
+            /** Format: int64 */
+            refundAmount: number;
+        };
+        TaxReport: {
+            items: components["schemas"]["TaxMonth"][];
+        };
     };
     responses: {
         /** @description RFC 9457 problem */
@@ -1041,6 +1426,12 @@ export interface components {
         };
     };
     parameters: {
+        /** @description First business date, inclusive. */
+        ReportFrom: string;
+        /** @description Last business date, inclusive; at most 366 days after from. */
+        ReportTo: string;
+        /** @description One outlet; every outlet of the merchant when absent. */
+        ReportOutlet: string;
         /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
         ClientHeader: "web";
     };
@@ -1802,6 +2193,216 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getSalesSummary: {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesSummary"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getItemSales: {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSalesReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getPaymentTotals: {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentTotalsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getShiftReport: {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getVoidsRefunds: {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoidsRefundsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getHourlySales: {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourlySalesReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getTaxReport: {
+        parameters: {
+            query: {
+                /** @description First business date, inclusive. */
+                from: components["parameters"]["ReportFrom"];
+                /** @description Last business date, inclusive; at most 366 days after from. */
+                to: components["parameters"]["ReportTo"];
+                /** @description One outlet; every outlet of the merchant when absent. */
+                outletId?: components["parameters"]["ReportOutlet"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };

@@ -70,6 +70,42 @@ object ReceiptRenderer {
     }
 }
 
+/** Refund slip for the customer and the drawer (docs/ORDERS.md → Struk). */
+object RefundRenderer {
+    fun render(
+        d: RefundDoc,
+        paper: Paper,
+        openDrawer: Boolean = false
+    ): PrintJob {
+        val l = Layout(paper)
+        if (openDrawer) l.drawer()
+        l.text(d.header.outletName, Align.Center, bold = true, large = true)
+        if (d.header.address.isNotBlank()) l.text(d.header.address, Align.Center)
+        l.text("REFUND", Align.Center, bold = true, large = true)
+        l.divider()
+        l.row("Struk asal", d.receiptNo)
+        l.row("Dibayar", Labels.time(d.soldAtMillis, d.zone))
+        l.row("Refund", Labels.time(d.atMillis, d.zone))
+        l.row("Kasir", d.cashier)
+        l.row("Disetujui", d.approvedBy)
+        if (d.customerName.isNotBlank()) l.row("Nama", d.customerName)
+        l.divider()
+        d.items.forEach { item ->
+            l.row("${item.qty}x ${item.name}", formatRupiah(item.amount))
+            if (item.variant.isNotBlank()) l.text(item.variant, indent = 3)
+        }
+        if (d.items.isNotEmpty()) l.divider()
+        l.row("TOTAL REFUND", formatRupiah(d.amount), bold = true)
+        l.row("Dikembalikan", Labels.method(d.method))
+        if (d.reference.isNotBlank()) l.text("Ref: ${d.reference}", indent = 3)
+        l.text("Alasan: ${d.reason}")
+        l.divider()
+        l.text(ReceiptRenderer.POWERED_BY, Align.Center)
+        l.cut()
+        return l.build()
+    }
+}
+
 /** Kitchen or bar ticket: what to make, never prices (docs/PRINTING.md → Printer per perangkat). */
 object KitchenTicketRenderer {
     fun render(
@@ -119,9 +155,11 @@ object ShiftSummaryRenderer {
         l.row("Pesanan lunas", d.paidOrders.toString())
         l.row("Pesanan void", d.voidedOrders.toString())
         d.methods.forEach { (code, amount, count) -> l.row("${Labels.method(code)} ($count)", formatRupiah(amount)) }
+        if (d.refunds > 0) l.row("Refund (${d.refunds})", "-" + formatRupiah(d.refundTotal))
         l.divider()
         l.row("Modal awal", formatRupiah(d.openingCash))
         l.row("Penjualan tunai", formatRupiah(d.cashSales))
+        if (d.cashRefunds > 0) l.row("Refund tunai", "-" + formatRupiah(d.cashRefunds))
         l.row("Kas masuk", formatRupiah(d.cashIn))
         l.row("Kas keluar", "-" + formatRupiah(d.cashOut))
         l.row("Seharusnya", formatRupiah(d.expectedCash), bold = true)

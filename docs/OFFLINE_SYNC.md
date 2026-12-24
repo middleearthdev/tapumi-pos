@@ -17,6 +17,9 @@
 - Database lokal dienkripsi? **Keputusan terbuka** (SQLCipher menambah ukuran & kerumitan; data tidak berisi PII pelanggan). Default: tidak, tetapi dikecualikan dari backup Android.
 - Migrasi Room bernomor dan dites (`MigrationTestHelper`). Dilarang `fallbackToDestructiveMigration`.
 - Room v3 (P2) menambah `shifts`, `orders`, `order_lines`, `order_line_modifiers`, `payments`, `cash_movements`, `overrides`, `receipt_counters`, `sync_outbox`. Aturan append-only dijaga **trigger SQLite** (`SalesGuards`), bukan hanya kode: order `paid`/`voided` tidak bisa diubah kecuali `prepStatus`, baris order final dan pembayaran tidak bisa diubah/dihapus, shift tertutup tidak bisa diubah, satu shift terbuka per perangkat.
+- Room v5 (P4) menambah `refunds` dan `refund_lines` (append-only lewat `SalesGuards.REFUND_SQL`; hanya order `paid` yang bisa di-refund). Daftar trigger per versi dipisah supaya migrasi lama tidak menyebut tabel yang belum ada.
+- Refund dikirim sebagai entitas `refund`, idempoten per ID. Uangnya sudah keluar, jadi server tidak menolak refund yang janggal; ia menyimpannya dengan flag `refund_exceeds_paid`, `order_missing`, atau `business_date_mismatch`.
+- Baris yang ditolak server dicatat di `push_rejections` dan muncul di banner Reports; catatannya hilang begitu baris itu diterima.
 - Payload outbox P2 = agregat utuh (`order` dengan baris, Tambahan, pembayaran; `shift`; `cash_movement`; `override`), ditulis setiap order keluar dari draft dan setiap perubahan setelahnya. Sejak P3 baris outbox dihapus begitu server membalas `accepted`/`duplicate`; baris `rejected` tetap ada dengan `lastError` = kode penolakan dan tidak dikirim ulang.
 - Data `synced` lebih tua dari 30 hari boleh dipangkas dari perangkat; data `pending` **tidak pernah** dihapus otomatis.
 
