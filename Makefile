@@ -15,7 +15,7 @@ GRADLE := cd android && ./gradlew --no-daemon -q
 # docs/ANDROID.md → Edisi & ukuran aplikasi
 APK_MAX_BYTES := 20971520
 
-.PHONY: help up down dev migrate migrate-down migrate-status seed sqlc openapi openapi-go openapi-ts \
+.PHONY: help up down dev migrate migrate-down migrate-status seed admin sqlc openapi openapi-go openapi-ts \
 	test test-go test-android test-web test-int lint lint-go lint-android lint-web \
 	build build-go build-web build-android build-android-release apk-size web-install
 
@@ -46,6 +46,9 @@ migrate-status: ## Show migration status
 
 seed: ## Dev merchant, outlet and device; prints a device token
 	cd backend && go run ./cmd/seed
+
+admin: ## Add a platform admin: make admin EMAIL=me@example.com NAME="My Name"
+	cd backend && go run ./cmd/admin add "$(EMAIL)" "$(NAME)"
 
 sqlc: ## Generate Go from db/queries
 	cd backend && $(SQLC) generate
@@ -89,7 +92,7 @@ lint-web: web-install
 
 ## --- Builds
 
-build: build-go build-web build-android ## Go binaries, static backoffice, debug APK
+build: build-go build-web build-android ## Go binaries, static backoffice + admin, debug APK
 
 build-go:
 	cd backend && go build ./...

@@ -34,3 +34,10 @@ Mengikuti `../cafely/docs/CONVENTIONS.md` (Go, SQL, TypeScript, git) dengan tamb
 - Alur kasir yang disentuh dites dalam **mode pesawat**.
 - Aturan di `PRODUCT.md`, `ORDERS.md`, `PAYMENTS.md`, `OFFLINE_SYNC.md` tidak dilanggar dan punya test.
 - Tanpa PII di log.
+
+## Tampilan web backoffice
+
+- Mengikuti web owner Tapumi (`../cafely/web/merchant`): token warna terang/gelap, Plus Jakarta Sans, sidebar, kartu, badge, dan tab. Token ada di `web/ui/src/styles.css`; jangan menulis warna langsung di halaman.
+- Komponen dasar di `web/ui` (dipakai backoffice dan admin) (`PageHeader`, `Tabs`, `Kpi`, `Badge`, `Dialog`, `ConfirmButton`, `SwitchRow`, `Empty`). Form panjang memakai `Dialog drawer`, form pendek `Dialog` biasa.
+- Halaman owner ada di `app/(owner)/`; outlet terpilih dibaca lewat `useOutletSelection` dan disimpan per merchant di browser.
+- Kartu "Tapumi POS for Android" di Cashiers & Devices hanya tampil bila `NEXT_PUBLIC_ANDROID_APP_URL` (halaman unduh aplikasi) diisi saat build.

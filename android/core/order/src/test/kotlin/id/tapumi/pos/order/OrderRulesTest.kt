@@ -121,19 +121,15 @@ class OrderRulesTest {
     fun cashGivesChangeAndRoundsOnlyTheFinalCashAmount() {
         val r = Tender.apply(45_550, PaymentMethod.Cash, 50_000, 500, "down") as Tender.Result.Ok
         assertEquals(Tender.Applied(PaymentMethod.Cash, 45_500, 50_000, 4_500, -50), r.payment)
-        assertTrue(r.settled)
-        val partial = Tender.apply(45_550, PaymentMethod.Cash, 20_000, 500, "down") as Tender.Result.Ok
-        assertEquals(Tender.Applied(PaymentMethod.Cash, 20_000, 20_000, 0, 0), partial.payment)
-        assertFalse(partial.settled)
+        assertEquals(Tender.Result.NotEnough, Tender.apply(45_550, PaymentMethod.Cash, 45_499, 500, "down"))
     }
 
     @Test
-    fun splitTenderNonCashCannotExceedDue() {
-        assertEquals(Tender.Result.MoreThanDue, Tender.apply(30_000, PaymentMethod.QrisStatic, 30_001))
-        val qris = Tender.apply(30_000, PaymentMethod.QrisStatic, 20_000) as Tender.Result.Ok
-        assertFalse(qris.settled)
-        val rest = Tender.apply(10_000, PaymentMethod.Cash, 10_000) as Tender.Result.Ok
-        assertTrue(rest.settled)
+    fun aBillIsPaidInFullWithOneMethod() {
+        assertEquals(Tender.Result.NotEnough, Tender.apply(30_000, PaymentMethod.QrisStatic, 20_000))
+        assertEquals(Tender.Result.InvalidAmount, Tender.apply(30_000, PaymentMethod.QrisStatic, 30_001))
+        val qris = Tender.apply(30_000, PaymentMethod.QrisStatic, 30_000) as Tender.Result.Ok
+        assertEquals(Tender.Applied(PaymentMethod.QrisStatic, 30_000, 30_000, 0, 0), qris.payment)
         assertEquals(Tender.Result.NothingDue, Tender.apply(0, PaymentMethod.Cash, 1_000))
         assertEquals(Tender.Result.InvalidAmount, Tender.apply(1_000, PaymentMethod.Cash, 0))
     }

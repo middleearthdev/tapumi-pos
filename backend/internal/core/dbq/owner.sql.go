@@ -61,7 +61,7 @@ func (q *Queries) CreateOwnerSession(ctx context.Context, arg CreateOwnerSession
 const getOwnerSessionByTokenHash = `-- name: GetOwnerSessionByTokenHash :one
 SELECT os.id, os.staff_id, os.merchant_id, os.expires_at, os.revoked_at, os.last_seen_at,
   s.name AS owner_name, s.email AS owner_email, s.active AS owner_active, s.role AS owner_role,
-  m.name AS merchant_name
+  m.name AS merchant_name, m.disabled_at AS merchant_disabled_at
 FROM owner_sessions os
 JOIN staff s ON s.id = os.staff_id
 JOIN merchants m ON m.id = os.merchant_id
@@ -69,17 +69,18 @@ WHERE os.token_hash = $1
 `
 
 type GetOwnerSessionByTokenHashRow struct {
-	ID           uuid.UUID
-	StaffID      uuid.UUID
-	MerchantID   uuid.UUID
-	ExpiresAt    time.Time
-	RevokedAt    *time.Time
-	LastSeenAt   *time.Time
-	OwnerName    string
-	OwnerEmail   *string
-	OwnerActive  bool
-	OwnerRole    string
-	MerchantName string
+	ID                 uuid.UUID
+	StaffID            uuid.UUID
+	MerchantID         uuid.UUID
+	ExpiresAt          time.Time
+	RevokedAt          *time.Time
+	LastSeenAt         *time.Time
+	OwnerName          string
+	OwnerEmail         *string
+	OwnerActive        bool
+	OwnerRole          string
+	MerchantName       string
+	MerchantDisabledAt *time.Time
 }
 
 func (q *Queries) GetOwnerSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetOwnerSessionByTokenHashRow, error) {
@@ -97,6 +98,7 @@ func (q *Queries) GetOwnerSessionByTokenHash(ctx context.Context, tokenHash []by
 		&i.OwnerActive,
 		&i.OwnerRole,
 		&i.MerchantName,
+		&i.MerchantDisabledAt,
 	)
 	return i, err
 }
@@ -104,7 +106,7 @@ func (q *Queries) GetOwnerSessionByTokenHash(ctx context.Context, tokenHash []by
 const listActiveOwnersByEmail = `-- name: ListActiveOwnersByEmail :many
 SELECT s.id, s.merchant_id, s.name, s.role, s.email, s.google_sub, s.active, s.created_at, s.updated_at, s.pin_hash, s.activation_code_hash, s.activation_expires_at, s.change_seq, m.name AS merchant_name FROM staff s
 JOIN merchants m ON m.id = s.merchant_id
-WHERE s.email = $1 AND s.role = 'owner' AND s.active
+WHERE s.email = $1 AND s.role = 'owner' AND s.active AND m.disabled_at IS NULL
 ORDER BY s.created_at, s.id
 `
 

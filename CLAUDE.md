@@ -2,7 +2,7 @@
 
 Panduan kerja untuk Claude Code (dan developer) di repo **Tapumi POS**.
 
-> **Status (2026-12-24): P0–P2 selesai dan sudah di-merge ke `development`; P3 sinkron (push + rollup) sudah di-merge; P3 cetak dibangun** (branch `feat/p3-printing`) dan celah P3 ditutup (branch `feat/p3-gaps`: tiket TAMBAHAN/BATAL, push perangkat dicabut, Settings → Sync), menunggu uji di printer fisik; redesign UI kasir (rel kiri, Payment/Lunas/Close shift layar penuh, sheet Void item, kartu Open Bills) di branch `feat/ui-redesign`; **P4 Laporan & refund dibangun** (branch `feat/p4-reports-refunds`); berikutnya P5 Integrasi Tapumi atau P6 Rilis. Keputusan awal (2026-12-13): aplikasi kasir **Android tablet**, **offline-first**, backend **repo, service, server, dan database terpisah** dari Tapumi (integrasi menu & loyalti lewat API resmi, nanti; **fokus sekarang membangun POS**), pembayaran rilis pertama **tunai + QRIS statis/EDC dicatat manual** (tanpa payment gateway). Keputusan yang masih terbuka ada di `docs/ROADMAP.md` → Keputusan terbuka. Lihat `docs/ROADMAP.md`.
+> **Status (2026-12-24): P0–P2 selesai dan sudah di-merge ke `development`; P3 sinkron (push + rollup) sudah di-merge; P3 cetak dibangun** (branch `feat/p3-printing`) dan celah P3 ditutup (branch `feat/p3-gaps`: tiket TAMBAHAN/BATAL, push perangkat dicabut, Settings → Sync), menunggu uji di printer fisik; redesign UI kasir (rel kiri, Payment/Lunas/Close shift layar penuh, sheet Void item, kartu Open Bills) di branch `feat/ui-redesign`; **P4 Laporan & refund dibangun** dan sudah di-merge; **preset diskon, koreksi shift, refund struk tablet lain, pindah meja, dan split bill dibangun** (branch `feat/register-advanced`; open bill bersama antar tablet ditunda); berikutnya P5 Integrasi Tapumi atau P6 Rilis. Keputusan awal (2026-12-13): aplikasi kasir **Android tablet**, **offline-first**, backend **repo, service, server, dan database terpisah** dari Tapumi (integrasi menu & loyalti lewat API resmi, nanti; **fokus sekarang membangun POS**), pembayaran rilis pertama **tunai + QRIS statis/EDC dicatat manual** (tanpa payment gateway). Keputusan yang masih terbuka ada di `docs/ROADMAP.md` → Keputusan terbuka. Lihat `docs/ROADMAP.md`.
 
 Baca dokumen ini dulu, lalu dokumen di `docs/` yang relevan dengan tugas:
 
@@ -16,6 +16,7 @@ Baca dokumen ini dulu, lalu dokumen di `docs/` yang relevan dengan tugas:
 | `docs/DATA_MODEL.md` | Skema Postgres + Room, constraint, aturan multi-tenant |
 | `docs/API.md` | Konvensi API, permukaan endpoint, error |
 | `docs/AUTH.md` | Login owner (web), perangkat kasir (pairing + PIN), izin manajer (PIN override) |
+| `docs/ADMIN.md` | Admin platform untuk tim Tapumi (merchant, kesehatan tablet, audit) |
 | `docs/PRINTING.md` | Printer thermal ESC/POS, struk, tiket dapur, laci uang |
 | `docs/ANDROID.md` | Aplikasi kasir Android tablet: stack, struktur, layout, design system, hardware |
 | `docs/REPORTS.md` | Laporan penjualan, tutup hari, export |
@@ -44,7 +45,7 @@ Ke depan Tapumi POS terhubung ke Tapumi: kasir memberi **stempel** Tapumi dari t
 ## Bahasa UI
 
 Sama dengan Tapumi (`../cafely/CLAUDE.md` → Bahasa UI):
-- **Inggris Title Case** untuk judul halaman, navigasi, tab: Orders, Menu, Shift, Reports, Settings, Devices, Team.
+- **Inggris Title Case** untuk judul halaman, navigasi, tab: Orders, Menu, Shift, Reports, Settings, Cashiers & Devices, Team.
 - **Inggris sentence case** untuk tombol: Charge, Pay, Save changes, Open shift, Close shift, Print receipt, Void item, Try again.
 - **Indonesia** (sapaan "kamu", singkat, pakai "tidak") untuk deskripsi, helper, validasi, notifikasi, empty state, error, dan isi struk.
 - Istilah wajib: **Varian** (bukan "ukuran"), **Tambahan** (modifier/add-on), **Tidak tersedia** (bukan "Habis"), **stempel** (bukan poin), **owner** untuk pemilik bisnis di UI staf.
@@ -70,12 +71,15 @@ Bahasa hanya **Go, Kotlin, TypeScript**. Tidak memakai Rust/C++ lewat JNI, Flutt
   /cmd/worker       worker River
   /cmd/migrate      migrasi goose ter-embed
   /cmd/seed         data dev
-  /internal/<modul> auth, tenant, device, catalog, order, payment, shift, sync, report, tapumi, billing
+  /cmd/admin        tambah admin platform pertama
+  /internal/<modul> auth, tenant, device, catalog, order, payment, shift, sync, report, tapumi, billing, platform (admin)
   /internal/core    config, clock, bizday, ids, money, db, dbq (sqlc), httpx, problem, logging, ratelimit, jobs
   /db/migrations    goose SQL
   /db/queries       sqlc .sql
 /android            aplikasi kasir: /app, /core/{api,db,sync,printer,designsystem,auth}, /feature/{register,orders,shift,settings}
 /web/backoffice     web owner (Next.js)
+/web/admin          web admin platform untuk tim Tapumi (Next.js)
+/web/ui             komponen dan gaya bersama backoffice + admin
 /web/api-client     client TS hasil generate
 /api/openapi.yaml   kontrak API
 /docs               dokumen produk & teknis

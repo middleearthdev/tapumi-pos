@@ -18,7 +18,7 @@ enum class PaymentMethod(
     }
 }
 
-/** Paying the remaining amount of an order, possibly in several tenders (split). */
+/** Paying an order in full with one method; a bill is never divided over methods (docs/PAYMENTS.md → Metode). */
 object Tender {
     /** One recorded payment: amount applied to the order, cash handed over, change given. */
     data class Applied(
@@ -31,12 +31,11 @@ object Tender {
 
     sealed interface Result {
         data class Ok(
-            val payment: Applied,
-            val settled: Boolean
+            val payment: Applied
         ) : Result
 
-        /** Non-cash cannot exceed what is still due; cash may, the rest is change. */
-        data object MoreThanDue : Result
+        /** Less money than the bill; there are no partial payments. */
+        data object NotEnough : Result
 
         data object NothingDue : Result
 
@@ -50,10 +49,7 @@ object Tender {
         roundingMode: String
     ): Long = Pricing.cashRound(remaining, roundingUnit, roundingMode)
 
-    /**
-     * Applies one tender to what is still due. Cash covering the rest is rounded; a partial cash
-     * payment is not rounded because rounding only happens once on the final cash amount.
-     */
+    /** Settles what is due. Only cash may be more than the bill, the rest is change; non-cash is exactly the bill. */
     fun apply(
         remaining: Long,
         method: PaymentMethod,
@@ -64,14 +60,15 @@ object Tender {
         if (remaining <= 0) return Result.NothingDue
         if (tendered <= 0) return Result.InvalidAmount
         if (method != PaymentMethod.Cash) {
-            if (tendered > remaining) return Result.MoreThanDue
-            return Result.Ok(Applied(method, tendered, tendered, 0, 0), tendered == remaining)
+            return when {
+                tendered < remaining -> Result.NotEnough
+                tendered > remaining -> Result.InvalidAmount
+                else -> Result.Ok(Applied(method, tendered, tendered, 0, 0))
+            }
         }
         val due = cashDue(remaining, roundingUnit, roundingMode)
-        if (tendered >= due) {
-            return Result.Ok(Applied(method, due, tendered, tendered - due, due - remaining), true)
-        }
-        return Result.Ok(Applied(method, tendered, tendered, 0, 0), false)
+        if (tendered < due) return Result.NotEnough
+        return Result.Ok(Applied(method, due, tendered, tendered - due, due - remaining))
     }
 
     /** Quick cash buttons: exact amount, then the next common banknote totals above it. */

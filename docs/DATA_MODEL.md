@@ -11,13 +11,17 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 - `owner_sessions(id, token_hash unique, staff_id, merchant_id, auth_method ('google','dev'), expires_at, revoked_at, last_seen_at)`: dicari dari token sebelum tenant diketahui, jadi tanpa RLS dan tanpa grant ke role merchant.
 - Outlet: `timezone` hanya `Asia/Jakarta|Asia/Makassar|Asia/Jayapura`; pembulatan tunai `none` + unit 0, atau `down|nearest` + unit 100/500/1000.
 
+## Admin platform
+
+`merchants.disabled_at` (nonaktif), `merchants.owner_phone` (kontak), `platform_admins`, `admin_sessions`, `admin_audit_log` (append-only). Tanpa `merchant_id` scope dan tanpa grant ke `tapumipos_merchant`; lihat `ADMIN.md`.
+
 ## Katalog (master, server → perangkat)
 
 - `categories(id, merchant_id, outlet_id, name, position, change_seq, deleted_at)`
 - `items(id, merchant_id, outlet_id, category_id null, name, description, sku, barcode, taxable, service_applies, position, available, change_seq, deleted_at)`; `available=false` = **Tidak tersedia**. Batas waktu otomatis ("sampai besok") belum dibangun.
 - `variants(id, merchant_id, item_id, name, price bigint ≥ 0, position)`; setiap item minimal satu Varian. ID Varian dipertahankan saat item disimpan ulang bila memang milik item itu.
 - `modifier_groups(id, merchant_id, outlet_id, name, min_select, max_select, position, change_seq, deleted_at)`, `modifiers(id, merchant_id, group_id, name, price, available, position)`, `item_modifier_groups(merchant_id, item_id, group_id, position)`
-- `discount_presets(id, merchant_id, outlet_id, name, kind ('percent','amount'), value, scope ('line','order'))`
+- `discount_presets(id, merchant_id, outlet_id, name, kind ('percent','amount'), value, scope ('line','order'), position, change_seq, deleted_at)`; `value` dalam basis poin untuk persen
 - `payment_methods(id, merchant_id, outlet_id, code, label, enabled, position)`
 - Satu katalog per outlet (sama dengan "satu menu per outlet" Tapumi); salin antar outlet = salinan independen.
 - `change_seq bigint` dari satu sequence `change_seq`, diisi trigger `bump_change_seq` pada setiap insert/update (hapus = soft delete `deleted_at`) di `outlets`, `categories`, `items`, `modifier_groups`, `staff`, dengan advisory lock per merchant supaya urutan nomor = urutan commit. Varian, pilihan Tambahan, dan tautan item–grup ditulis ulang bersama induknya. Detail pull: `OFFLINE_SYNC.md` → Pull.
@@ -42,6 +46,7 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 - `daily_payment_totals(outlet_id, business_date, method_code, amount)`
 - **Dibangun (P3):** ketiganya plus `merchant_id`; `daily_sales` berisi `orders`, `voids`, `gross`, `discounts`, `subtotal`, `service`, `tax`, `total`, `rounding` (hanya order `paid`, void dihitung jumlahnya); `daily_item_sales` per `(item_id, variant_id)` dengan `quantity`, `gross`, `net`; `daily_payment_totals` dengan `payments` (jumlah). Dibangun ulang utuh per outlet dan hari bisnis oleh job `report.rollup_day` (`internal/report`), aman diulang. Kolom refund ditambah di P4.
 - **Dibangun (P4), migrasi `00008_refunds_reports`:** `refunds` (`approved_by`, `reference`, `flags`, tanpa `override_id`), `refund_lines`, keduanya append-only; `push_rejections` (baris push yang ditolak per perangkat); `daily_sales.tax_base`/`refunds`/`refund_amount`, `daily_item_sales.category_name`, `daily_payment_totals.refunds`/`refund_amount`.
+- **Migrasi `00009_register_advanced`:** `discount_presets`, `shift_adjustments(id, merchant_id, outlet_id, device_id, shift_id, amount, reason, staff_id, approved_by, occurred_at, received_at)` (append-only, `amount` bertanda dan tidak pernah 0), `orders.order_discount_name`, `order_lines.discount_name`.
 
 ## Room (perangkat)
 

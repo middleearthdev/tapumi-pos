@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/middleearthdev/tapumi-pos/internal/apigen"
@@ -13,6 +14,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/problem"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
+	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
 )
 
 var pairingRule = ratelimit.Rule{Scope: "device_pairing_ip", Limit: 10, Window: 10 * time.Minute}
@@ -134,6 +136,7 @@ func (s *Server) PullChanges(ctx context.Context, req apigen.PullChangesRequestO
 	out := apigen.PullChanges200JSONResponse{
 		NextCursor: p.NextCursor, HasMore: p.HasMore,
 		Categories: []apigen.PullCategory{}, Items: []apigen.PullItem{}, ModifierGroups: []apigen.PullModifierGroup{}, Staff: []apigen.PullStaff{},
+		DiscountPresets: []apigen.PullDiscountPreset{},
 	}
 	if p.Outlet != nil {
 		o := outletSettings(*p.Outlet)
@@ -149,6 +152,12 @@ func (s *Server) PullChanges(ctx context.Context, req apigen.PullChangesRequestO
 		x := groupOut(g)
 		out.ModifierGroups = append(out.ModifierGroups, apigen.PullModifierGroup{
 			Id: x.Id, Name: x.Name, MinSelect: x.MinSelect, MaxSelect: x.MaxSelect, Position: x.Position, Modifiers: x.Modifiers, Deleted: g.Deleted,
+		})
+	}
+	for _, x := range p.Presets {
+		out.DiscountPresets = append(out.DiscountPresets, apigen.PullDiscountPreset{
+			Id: x.ID, Name: x.Name, Kind: apigen.PushDiscountKind(x.Kind), Value: x.Value, Scope: apigen.DiscountScope(x.Scope),
+			Position: x.Position, Deleted: x.Deleted,
 		})
 	}
 	for _, m := range p.Staff {
@@ -185,3 +194,23 @@ func (s *Server) PushChanges(ctx context.Context, req apigen.PushChangesRequestO
 }
 
 const maxPushItems = 100
+
+// FindDeviceSale returns a paid sale of the outlet, so a tablet can refund what another one sold.
+func (s *Server) FindDeviceSale(ctx context.Context, req apigen.FindDeviceSaleRequestObject) (apigen.FindDeviceSaleResponseObject, error) {
+	d, ok := device.From(ctx)
+	if !ok {
+		return nil, problem.Unauthorized()
+	}
+	no := strings.TrimSpace(req.Params.ReceiptNo)
+	if no == "" || len(no) > 20 {
+		return nil, problem.BadRequest("receiptNo tidak valid.")
+	}
+	sale, err := s.d.Sync.FindSale(ctx, d, no)
+	if errors.Is(err, possync.ErrSaleNotFound) {
+		return nil, problem.NotFound()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return apigen.FindDeviceSale200JSONResponse(sale), nil
+}

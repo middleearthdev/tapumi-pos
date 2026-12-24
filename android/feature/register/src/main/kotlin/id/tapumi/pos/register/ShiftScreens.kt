@@ -64,6 +64,7 @@ fun OpenShiftScreen(
     staffName: String,
     error: String?,
     onOpen: (Long) -> Unit,
+    onPastShifts: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var cash by remember { mutableLongStateOf(0L) }
@@ -113,6 +114,7 @@ fun OpenShiftScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = PosColors.primary),
                     modifier = Modifier.fillMaxWidth().height(64.dp)
                 ) { Text(stringResource(R.string.shift_open_action), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                SoftButton(stringResource(R.string.past_shifts_title), onPastShifts, Modifier.fillMaxWidth())
             }
         }
     }
@@ -128,6 +130,7 @@ fun ShiftPanel(
     onCashMovement: (kind: String, amount: Long, reason: String) -> Unit,
     onNoSale: (reason: String) -> Unit,
     onClose: (counted: Long, note: String) -> Unit,
+    onPastShifts: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var movement by remember { mutableStateOf<String?>(null) }
@@ -202,6 +205,12 @@ fun ShiftPanel(
                     noSale =
                         true
                 })
+                ActionTile(
+                    PosIcons.Receipts,
+                    stringResource(R.string.past_shifts_title),
+                    stringResource(R.string.past_shifts_help),
+                    onPastShifts
+                )
                 Box(Modifier.height(4.dp))
                 ActionTile(
                     PosIcons.Lock,

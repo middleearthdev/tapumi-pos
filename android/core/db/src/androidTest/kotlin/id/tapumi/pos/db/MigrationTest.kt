@@ -112,6 +112,32 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate5To6PullsMasterDataAgainAndGuardsCorrections() {
+        helper.createDatabase(dbName, 5).use { db ->
+            db.execSQL("INSERT INTO sync_state (`key`, value) VALUES ('pull_cursor', '42'), ('last_push_millis', '7')")
+            db.execSQL(
+                "INSERT INTO sync_outbox (id, entity, entityId, payloadJson, createdAtMillis, attempts, lastError) " +
+                    "VALUES ('x1', 'order', 'o1', '{}', 1, 0, '')"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 6, true, Migrations.MIGRATION_5_6).use { db ->
+            db.query("SELECT `key` FROM sync_state").use { c ->
+                assertEquals(1, c.count)
+                c.moveToFirst()
+                assertEquals("last_push_millis", c.getString(0))
+            }
+            db.query("SELECT COUNT(*) FROM sync_outbox").use { c ->
+                c.moveToFirst()
+                assertEquals(1, c.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'shift_adjustments%'").use { c ->
+                c.moveToFirst()
+                assertEquals(SalesGuards.ADJUSTMENT_SQL.size, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
     fun everyVersionOpensWithAllMigrations() {
         helper.createDatabase(dbName, 1).close()
         helper.runMigrationsAndValidate(

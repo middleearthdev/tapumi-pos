@@ -16,6 +16,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/config"
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
+	"github.com/middleearthdev/tapumi-pos/internal/core/ids"
 	"github.com/middleearthdev/tapumi-pos/internal/core/pin"
 	"github.com/middleearthdev/tapumi-pos/internal/core/tenantctx"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
@@ -37,6 +38,9 @@ const devCashierPin = "246810"
 
 // ownerEmail signs in through POST /v1/auth/dev-login (backoffice → Dev sign-in).
 const ownerEmail = "owner@kopisenja.test"
+
+// adminEmail signs in through POST /v1/admin/auth/dev-login (platform admin → Dev sign-in).
+const adminEmail = "admin@tapumi.test"
 
 func main() {
 	if err := run(); err != nil {
@@ -68,7 +72,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("seeded merchant Kopi Senja, outlet Senja Kemang (counter), device Kasir 1 (code K1), owner", ownerEmail)
+	fmt.Println("seeded merchant Kopi Senja, outlet Senja Kemang (counter), device Kasir 1 (code K1), owner", ownerEmail, "and platform admin", adminEmail)
 	fmt.Println("staff: Sari (owner), Budi (cashier, PIN " + devCashierPin + "), Rina (manager, activation code " + code + ")")
 	fmt.Println("device token (dev only, rotates on every seed):", token)
 	return nil
@@ -88,6 +92,9 @@ func seed(ctx context.Context, pool *pgxpool.Pool) (string, error) {
 		}
 		email := ownerEmail
 		if err := q.UpsertOwner(ctx, dbq.UpsertOwnerParams{ID: ownerID, MerchantID: merchantID, Name: "Sari", Email: &email}); err != nil {
+			return err
+		}
+		if _, err := q.UpsertPlatformAdmin(ctx, dbq.UpsertPlatformAdminParams{ID: ids.New(), Email: adminEmail, Name: "Admin Dev"}); err != nil {
 			return err
 		}
 		return q.UpsertDevice(ctx, dbq.UpsertDeviceParams{
@@ -248,6 +255,18 @@ func seedFullMenu(ctx context.Context, cat *catalog.Service) error {
 			return err
 		}
 		groups["Tingkat pedas"] = g.ID
+	}
+	if len(c.Presets) == 0 {
+		for i, p := range []catalog.Preset{
+			{Name: "Promo Senin", Kind: "percent", Value: 1000, Scope: "order"},
+			{Name: "Diskon karyawan", Kind: "percent", Value: 2000, Scope: "order"},
+			{Name: "Bawa tumbler", Kind: "amount", Value: 3000, Scope: "line"},
+		} {
+			p.Position = i
+			if _, err := cat.SavePreset(ctx, outletID, nil, p); err != nil {
+				return err
+			}
+		}
 	}
 	for i, name := range []string{"Kopi", "Non-kopi", "Makanan", "Teh", "Makanan berat", "Snack", "Dessert", "Bakery", "Minuman botol"} {
 		if _, ok := cats[name]; ok {

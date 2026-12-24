@@ -174,6 +174,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/backoffice/outlets/{outletId}/discount-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a discount preset */
+        post: operations["createDiscountPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/discount-presets/{presetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                presetId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a discount preset */
+        put: operations["updateDiscountPreset"];
+        post?: never;
+        /** Delete a discount preset; sales that used it keep their discount */
+        delete: operations["deleteDiscountPreset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/backoffice/outlets/{outletId}/items": {
         parameters: {
             query?: never;
@@ -598,6 +638,231 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in platform admin
+         * @description Google sign-in (`/v1/admin/auth/google/login`, `/callback`) and the development login live outside this contract, like the owner's.
+         */
+        get: operations["getAdminSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the admin session and clear the cookie */
+        post: operations["logoutAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What needs attention across active merchants
+         * @description Counts and states only; no sales figures.
+         */
+        get: operations["adminDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Setup checklist of every outlet of an active merchant */
+        get: operations["adminListOnboarding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/merchants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every merchant with owner and device counts */
+        get: operations["adminListMerchants"];
+        put?: never;
+        /**
+         * Create a merchant with its owner and first outlet
+         * @description 409 `owner_email_taken` when the email already owns another merchant, because a session opens only one.
+         */
+        post: operations["adminCreateMerchant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/merchants/{merchantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One merchant with outlets and devices */
+        get: operations["adminGetMerchant"];
+        /**
+         * Rename, deactivate or reactivate a merchant
+         * @description Deactivating closes the owner's backoffice only; paired devices keep selling and syncing so no sale is lost.
+         */
+        put: operations["adminUpdateMerchant"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/merchants/{merchantId}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the owner's name or Google email
+         * @description A new email signs the previous owner out and binds the next Google sign-in.
+         */
+        put: operations["adminUpdateOwner"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/merchants/{merchantId}/outlets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a Counter outlet */
+        post: operations["adminCreateOutlet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every cashier device with its sync state */
+        get: operations["adminListDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes made by platform admins */
+        get: operations["adminListAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform admins */
+        get: operations["adminListAdmins"];
+        put?: never;
+        /** Let a Google email sign in to the platform admin */
+        post: operations["adminCreateAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/admins/{adminId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Deactivate or reactivate an admin
+         * @description 409 `own_account` when an admin deactivates themselves.
+         */
+        put: operations["adminSetAdminActive"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/device/pairing": {
         parameters: {
             query?: never;
@@ -652,6 +917,23 @@ export interface paths {
          * @description Idempotent by entity id: a repeated item answers duplicate. Each item is stored in its own transaction and answered on its own; HTTP 200 even when some are rejected (docs/OFFLINE_SYNC.md → Push). A revoked device may still push: events up to its revokedAt are stored, later ones are rejected with device_revoked.
          */
         post: operations["pushChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/device/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A paid sale of the device's outlet with every refund on it, from any tablet */
+        get: operations["findDeviceSale"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -882,6 +1164,28 @@ export interface components {
             categories: components["schemas"]["Category"][];
             items: components["schemas"]["Item"][];
             modifierGroups: components["schemas"]["ModifierGroup"][];
+            discountPresets: components["schemas"]["DiscountPreset"][];
+        };
+        /** @description A discount the owner allows without a manager PIN (docs/ORDERS.md). */
+        DiscountPresetInput: {
+            name: string;
+            kind: components["schemas"]["PushDiscountKind"];
+            /**
+             * Format: int64
+             * @description Basis points for percent (1000 is 10%), whole rupiah for amount.
+             */
+            value: number;
+            scope: components["schemas"]["DiscountScope"];
+            position: number;
+        };
+        /** @enum {string} */
+        DiscountScope: "line" | "order";
+        DiscountPreset: components["schemas"]["DiscountPresetInput"] & {
+            /** Format: uuid */
+            id: string;
+        };
+        PullDiscountPreset: components["schemas"]["DiscountPreset"] & {
+            deleted: boolean;
         };
         /** @enum {string} */
         StaffRole: "owner" | "manager" | "cashier";
@@ -992,6 +1296,7 @@ export interface components {
             items: components["schemas"]["PullItem"][];
             modifierGroups: components["schemas"]["PullModifierGroup"][];
             staff: components["schemas"]["PullStaff"][];
+            discountPresets: components["schemas"]["PullDiscountPreset"][];
         };
         /**
          * Format: int64
@@ -1031,6 +1336,8 @@ export interface components {
             discountValue: number;
             /** Format: uuid */
             discountApprovedBy?: string;
+            /** @description Name of the discount preset; missing or empty for a manual discount. */
+            discountName?: string;
             /** Format: int64 */
             gross: number;
             /** Format: int64 */
@@ -1083,6 +1390,8 @@ export interface components {
             orderDiscountValue: number;
             /** Format: uuid */
             orderDiscountApprovedBy?: string;
+            /** @description Name of the discount preset; missing or empty for a manual discount. */
+            orderDiscountName?: string;
             taxRateBp: number;
             taxLabel: string;
             taxInclusive: boolean;
@@ -1206,7 +1515,7 @@ export interface components {
             lines: components["schemas"]["PushRefundLine"][];
         };
         /** @enum {string} */
-        PushEntity: "order" | "shift" | "cash_movement" | "override" | "refund";
+        PushEntity: "order" | "shift" | "cash_movement" | "override" | "refund" | "shift_adjustment";
         /** @description One outbox row; exactly the field named by entity is set. */
         SyncPushItem: {
             /**
@@ -1220,6 +1529,33 @@ export interface components {
             cashMovement?: components["schemas"]["PushCashMovement"];
             override?: components["schemas"]["PushOverride"];
             refund?: components["schemas"]["PushRefund"];
+            shiftAdjustment?: components["schemas"]["PushShiftAdjustment"];
+        };
+        /** @description A correction of the cash counted in a closed shift; the shift itself never changes (docs/PAYMENTS.md). Always approved with a manager or owner PIN. */
+        PushShiftAdjustment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shiftId: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: uuid */
+            deviceId: string;
+            /**
+             * Format: int64
+             * @description Added to the counted cash and to the difference; negative when less cash was there, never 0.
+             */
+            amount: number;
+            reason: string;
+            /** Format: uuid */
+            staffId: string;
+            /** Format: uuid */
+            approvedByStaffId: string;
+            occurredAtMillis: components["schemas"]["EpochMillis"];
+        };
+        DeviceSale: {
+            order: components["schemas"]["PushOrder"];
+            refunds: components["schemas"]["PushRefund"][];
         };
         SyncPushRequest: {
             items: components["schemas"]["SyncPushItem"][];
@@ -1332,7 +1668,7 @@ export interface components {
             items: components["schemas"]["PaymentTotal"][];
             /**
              * Format: int64
-             * @description Sum of counted minus expected cash of the shifts closed in the period.
+             * @description Sum of counted minus expected cash of the shifts closed in the period, corrections included.
              */
             cashDifference: number;
         };
@@ -1358,6 +1694,13 @@ export interface components {
             /** Format: int64 */
             difference?: number;
             note: string;
+            /**
+             * Format: int64
+             * @description Sum of corrections made after closing; difference stays as counted at closing.
+             */
+            adjustment: number;
+            /** @description Reasons and approvers of the corrections, oldest first. */
+            adjustmentNote: string;
         };
         ShiftReport: {
             items: components["schemas"]["ShiftRow"][];
@@ -1413,6 +1756,204 @@ export interface components {
         TaxReport: {
             items: components["schemas"]["TaxMonth"][];
         };
+        AdminSession: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            /** @description Where owners sign in; used in the invitation text. */
+            backofficeUrl: string;
+        };
+        AdminMerchantInput: {
+            name: string;
+            ownerName: string;
+            /** @description Google address the owner signs in with. */
+            ownerEmail: string;
+            /** @description WhatsApp number for contact only; 08… is stored as +62…. */
+            ownerPhone: string;
+            outletName: string;
+            timezone: components["schemas"]["OutletTimezone"];
+        };
+        AdminMerchantUpdate: {
+            name: string;
+            active: boolean;
+            /** @description Required when deactivating; kept in the audit log. */
+            reason?: string;
+        };
+        AdminOwnerInput: {
+            name: string;
+            email: string;
+            /** @description Empty removes the number. */
+            phone: string;
+            /** @description Required when the email changes; kept in the audit log. */
+            reason?: string;
+        };
+        AdminOutletInput: {
+            name: string;
+            timezone: components["schemas"]["OutletTimezone"];
+        };
+        AdminMerchantSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+            ownerName: string;
+            ownerEmail: string;
+            outlets: number;
+            /** @description Devices that are not revoked. */
+            devices: number;
+            /** @description Devices that are stale or hold refused transactions. */
+            deviceIssues: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminMerchantList: {
+            items: components["schemas"]["AdminMerchantSummary"][];
+        };
+        /** @description Done or not done; never the menu or the sales behind it. */
+        AdminOnboarding: {
+            ownerSignedIn: boolean;
+            menuFilled: boolean;
+            devicePaired: boolean;
+            pinReady: boolean;
+            firstSale: boolean;
+            complete: boolean;
+            /** @description Still incomplete more than 7 days after the outlet was created. */
+            stuck: boolean;
+        };
+        AdminOnboardingEntry: {
+            /** Format: uuid */
+            merchantId: string;
+            merchantName: string;
+            outlet: components["schemas"]["AdminOutlet"];
+        };
+        AdminOnboardingList: {
+            items: components["schemas"]["AdminOnboardingEntry"][];
+        };
+        /** @enum {string} */
+        AdminAttentionKind: "device_rejected" | "device_stale" | "onboarding_stuck" | "no_sales";
+        AdminAttention: {
+            kind: components["schemas"]["AdminAttentionKind"];
+            /** Format: uuid */
+            merchantId: string;
+            merchantName: string;
+            outletName: string;
+            deviceName?: string;
+            /** @description Refused transactions. */
+            count?: number;
+            /** Format: date-time */
+            lastSyncAt?: string;
+            /** Format: date */
+            lastSaleDate?: string;
+        };
+        AdminHealth: {
+            /** @enum {string} */
+            name: "database" | "redis" | "worker";
+            ok: boolean;
+        };
+        AdminDashboard: {
+            /** @description Active merchants. */
+            merchants: number;
+            outlets: number;
+            /** @description Devices that are not revoked. */
+            devices: number;
+            /** @description Outlets still being set up. */
+            onboarding: number;
+            attention: components["schemas"]["AdminAttention"][];
+            health: components["schemas"]["AdminHealth"][];
+            activity: components["schemas"]["AdminAuditEntry"][];
+        };
+        AdminOutlet: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            edition: components["schemas"]["Edition"];
+            timezone: components["schemas"]["OutletTimezone"];
+            /** Format: date-time */
+            createdAt: string;
+            onboarding: components["schemas"]["AdminOnboarding"];
+        };
+        /** @description No sales figures; those belong to the owner. */
+        AdminMerchant: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            owner: {
+                name: string;
+                email: string;
+                phone: string;
+                /** @description True once a Google account is bound. */
+                signedIn: boolean;
+            };
+            outlets: components["schemas"]["AdminOutlet"][];
+            devices: components["schemas"]["AdminDevice"][];
+        };
+        AdminDevice: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            deviceCode: string;
+            /** Format: uuid */
+            merchantId: string;
+            merchantName: string;
+            /** Format: uuid */
+            outletId: string;
+            outletName: string;
+            appVersion?: string;
+            /** Format: date-time */
+            lastSyncAt?: string;
+            revoked: boolean;
+            /** @description No sync for more than 24 hours. */
+            stale: boolean;
+            /** @description Transactions the server refused that still wait on the device. */
+            rejected: number;
+        };
+        AdminDeviceList: {
+            items: components["schemas"]["AdminDevice"][];
+        };
+        /** @enum {string} */
+        AdminAuditKind: "merchant" | "owner" | "outlet" | "admin";
+        AdminAuditEntry: {
+            /** Format: uuid */
+            id: string;
+            action: string;
+            /** @description Empty when the change came from the server CLI. */
+            adminName: string;
+            /** Format: uuid */
+            merchantId?: string;
+            merchantName?: string;
+            targetAdminName?: string;
+            /** @description No personal data; the log cannot be erased. */
+            detail: string;
+            reason: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminAuditList: {
+            items: components["schemas"]["AdminAuditEntry"][];
+            /** Format: uuid */
+            nextCursor?: string;
+        };
+        AdminUser: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            active: boolean;
+        };
+        AdminUserList: {
+            items: components["schemas"]["AdminUser"][];
+        };
+        AdminUserInput: {
+            name: string;
+            email: string;
+        };
+        AdminUserUpdate: {
+            active: boolean;
+        };
     };
     responses: {
         /** @description RFC 9457 problem */
@@ -1432,6 +1973,7 @@ export interface components {
         ReportTo: string;
         /** @description One outlet; every outlet of the merchant when absent. */
         ReportOutlet: string;
+        AdminMerchantId: string;
         /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
         ClientHeader: "web";
     };
@@ -1708,6 +2250,100 @@ export interface operations {
             path: {
                 outletId: string;
                 categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createDiscountPreset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountPresetInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountPreset"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateDiscountPreset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                presetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountPresetInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountPreset"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteDiscountPreset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                presetId: string;
             };
             cookie?: never;
         };
@@ -2406,6 +3042,402 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    getAdminSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current admin session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSession"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    logoutAdmin: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out */
+            204: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    adminDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDashboard"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    adminListOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ordered by merchant and outlet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOnboardingList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    adminListMerchants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active merchants first, then by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMerchantList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    adminCreateMerchant: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMerchantInput"];
+            };
+        };
+        responses: {
+            /** @description The new merchant */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMerchant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    adminGetMerchant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: components["parameters"]["AdminMerchantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The merchant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMerchant"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    adminUpdateMerchant: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                merchantId: components["parameters"]["AdminMerchantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMerchantUpdate"];
+            };
+        };
+        responses: {
+            /** @description The saved merchant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMerchant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    adminUpdateOwner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                merchantId: components["parameters"]["AdminMerchantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOwnerInput"];
+            };
+        };
+        responses: {
+            /** @description The saved merchant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMerchant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    adminCreateOutlet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                merchantId: components["parameters"]["AdminMerchantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOutletInput"];
+            };
+        };
+        responses: {
+            /** @description The merchant with its new outlet */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMerchant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    adminListDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ordered by merchant, outlet and code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDeviceList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    adminListAudit: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                merchantId?: string;
+                adminId?: string;
+                kind?: components["schemas"]["AdminAuditKind"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first, 50 per page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuditList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    adminListAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active admins first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    adminCreateAdmin: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserInput"];
+            };
+        };
+        responses: {
+            /** @description Every admin after the change */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    adminSetAdminActive: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                adminId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Every admin after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
     claimDevicePairing: {
         parameters: {
             query?: never;
@@ -2484,6 +3516,33 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    findDeviceSale: {
+        parameters: {
+            query: {
+                /** @description The full receipt number; upper and lower case are the same. */
+                receiptNo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceSale"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     activateStaffPin: {

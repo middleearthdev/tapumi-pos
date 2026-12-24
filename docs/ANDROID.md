@@ -81,4 +81,4 @@ Desain acuan: kanvas "Redesign kasir tablet" (6 layar, 1280×800). Warna dan kom
 
 ## Checklist QA
 
-Pairing, PIN offline, buka shift, pesanan dengan Varian & Tambahan, diskon + override, split tender, cetak 58/80 mm, laci, mode pesawat 1 jam penuh transaksi lalu online (tanpa duplikat), crash saat bayar, ganti `business_date` 04:00, tutup shift dengan selisih, refund, perangkat dicabut.
+Pairing, PIN offline, buka shift, pesanan dengan Varian & Tambahan, diskon + override, cetak 58/80 mm, laci, mode pesawat 1 jam penuh transaksi lalu online (tanpa duplikat), crash saat bayar, ganti `business_date` 04:00, tutup shift dengan selisih, refund, perangkat dicabut.

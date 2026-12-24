@@ -66,4 +66,5 @@
     <string name="settings_printer_sub">Printer tersimpan di tablet ini saja. Tablet lain di outlet diatur sendiri.</string>
     <string name="printer_ready">Terpasang</string>
     <string name="printer_none">Belum diatur</string>
+    <string name="entity_shift_adjustment">Koreksi shift</string>
 </resources>

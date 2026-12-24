@@ -15,6 +15,7 @@ tags:
   - name: staff
   - name: devices
   - name: reports
+  - name: admin
 paths:
   /v1/health:
     get:
@@ -255,6 +256,97 @@ paths:
       operationId: deleteCategory
       tags: [catalog]
       summary: Delete a category; its items stay, without a category
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/discount-presets:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: createDiscountPreset
+      tags: [catalog]
+      summary: Add a discount preset
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscountPresetInput"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscountPreset"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/discount-presets/{presetId}:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: presetId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      operationId: updateDiscountPreset
+      tags: [catalog]
+      summary: Replace a discount preset
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscountPresetInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscountPreset"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteDiscountPreset
+      tags: [catalog]
+      summary: Delete a discount preset; sales that used it keep their discount
       security:
         - ownerSession: []
       parameters:
@@ -903,6 +995,369 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/admin/auth/session:
+    get:
+      operationId: getAdminSession
+      tags: [admin]
+      summary: The signed-in platform admin
+      description: Google sign-in (`/v1/admin/auth/google/login`, `/callback`) and the development login live outside this contract, like the owner's.
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: Current admin session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/logout:
+    post:
+      operationId: logoutAdmin
+      tags: [admin]
+      summary: End the admin session and clear the cookie
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "204":
+          description: Signed out
+          headers:
+            Set-Cookie:
+              schema: {type: string}
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/dashboard:
+    get:
+      operationId: adminDashboard
+      tags: [admin]
+      summary: What needs attention across active merchants
+      description: Counts and states only; no sales figures.
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDashboard"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/onboarding:
+    get:
+      operationId: adminListOnboarding
+      tags: [admin]
+      summary: Setup checklist of every outlet of an active merchant
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: Ordered by merchant and outlet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOnboardingList"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/merchants:
+    get:
+      operationId: adminListMerchants
+      tags: [admin]
+      summary: Every merchant with owner and device counts
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: Active merchants first, then by name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMerchantList"
+        "401":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: adminCreateMerchant
+      tags: [admin]
+      summary: Create a merchant with its owner and first outlet
+      description: 409 `owner_email_taken` when the email already owns another merchant, because a session opens only one.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminMerchantInput"
+      responses:
+        "201":
+          description: The new merchant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMerchant"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/merchants/{merchantId}:
+    get:
+      operationId: adminGetMerchant
+      tags: [admin]
+      summary: One merchant with outlets and devices
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/AdminMerchantId"
+      responses:
+        "200":
+          description: The merchant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMerchant"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: adminUpdateMerchant
+      tags: [admin]
+      summary: Rename, deactivate or reactivate a merchant
+      description: Deactivating closes the owner's backoffice only; paired devices keep selling and syncing so no sale is lost.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/AdminMerchantId"
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminMerchantUpdate"
+      responses:
+        "200":
+          description: The saved merchant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMerchant"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/merchants/{merchantId}/owner:
+    put:
+      operationId: adminUpdateOwner
+      tags: [admin]
+      summary: Change the owner's name or Google email
+      description: A new email signs the previous owner out and binds the next Google sign-in.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/AdminMerchantId"
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminOwnerInput"
+      responses:
+        "200":
+          description: The saved merchant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMerchant"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/merchants/{merchantId}/outlets:
+    post:
+      operationId: adminCreateOutlet
+      tags: [admin]
+      summary: Add a Counter outlet
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/AdminMerchantId"
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminOutletInput"
+      responses:
+        "201":
+          description: The merchant with its new outlet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMerchant"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/devices:
+    get:
+      operationId: adminListDevices
+      tags: [admin]
+      summary: Every cashier device with its sync state
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: Ordered by merchant, outlet and code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDeviceList"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/audit:
+    get:
+      operationId: adminListAudit
+      tags: [admin]
+      summary: Changes made by platform admins
+      security:
+        - adminSession: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema: {type: string, format: uuid}
+        - name: merchantId
+          in: query
+          required: false
+          schema: {type: string, format: uuid}
+        - name: adminId
+          in: query
+          required: false
+          schema: {type: string, format: uuid}
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AdminAuditKind"
+      responses:
+        "200":
+          description: Newest first, 50 per page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAuditList"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/admins:
+    get:
+      operationId: adminListAdmins
+      tags: [admin]
+      summary: Platform admins
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: Active admins first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "401":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: adminCreateAdmin
+      tags: [admin]
+      summary: Let a Google email sign in to the platform admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserInput"
+      responses:
+        "201":
+          description: Every admin after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/admins/{adminId}:
+    put:
+      operationId: adminSetAdminActive
+      tags: [admin]
+      summary: Deactivate or reactivate an admin
+      description: 409 `own_account` when an admin deactivates themselves.
+      security:
+        - adminSession: []
+      parameters:
+        - name: adminId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdate"
+      responses:
+        "200":
+          description: Every admin after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/device/pairing:
     post:
       operationId: claimDevicePairing
@@ -986,6 +1441,34 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /v1/device/sales:
+    get:
+      operationId: findDeviceSale
+      tags: [device]
+      summary: A paid sale of the device's outlet with every refund on it, from any tablet
+      security:
+        - deviceToken: []
+      parameters:
+        - name: receiptNo
+          in: query
+          required: true
+          description: The full receipt number; upper and lower case are the same.
+          schema: {type: string, minLength: 1, maxLength: 20}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceSale"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/device/staff/{staffId}/activate:
     parameters:
       - name: staffId
@@ -1037,6 +1520,11 @@ components:
       required: false
       description: One outlet; every outlet of the merchant when absent.
       schema: {type: string, format: uuid}
+    AdminMerchantId:
+      name: merchantId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
     ClientHeader:
       name: X-Pos-Client
       in: header
@@ -1051,6 +1539,11 @@ components:
       in: cookie
       name: psid
       description: HttpOnly owner session cookie set by Google or development sign-in.
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: pasid
+      description: HttpOnly platform admin session cookie, separate from the owner's.
     deviceToken:
       type: http
       scheme: bearer
@@ -1360,7 +1853,7 @@ components:
             $ref: "#/components/schemas/Modifier"
     Catalog:
       type: object
-      required: [categories, items, modifierGroups]
+      required: [categories, items, modifierGroups, discountPresets]
       properties:
         categories:
           type: array
@@ -1374,6 +1867,43 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ModifierGroup"
+        discountPresets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscountPreset"
+    DiscountPresetInput:
+      type: object
+      description: A discount the owner allows without a manager PIN (docs/ORDERS.md).
+      required: [name, kind, value, scope, position]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 40}
+        kind:
+          $ref: "#/components/schemas/PushDiscountKind"
+        value:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Basis points for percent (1000 is 10%), whole rupiah for amount.
+        scope:
+          $ref: "#/components/schemas/DiscountScope"
+        position: {type: integer}
+    DiscountScope:
+      type: string
+      enum: [line, order]
+    DiscountPreset:
+      allOf:
+        - $ref: "#/components/schemas/DiscountPresetInput"
+        - type: object
+          required: [id]
+          properties:
+            id: {type: string, format: uuid}
+    PullDiscountPreset:
+      allOf:
+        - $ref: "#/components/schemas/DiscountPreset"
+        - type: object
+          required: [deleted]
+          properties:
+            deleted: {type: boolean}
     StaffRole:
       type: string
       enum: [owner, manager, cashier]
@@ -1539,7 +2069,7 @@ components:
             deleted: {type: boolean}
     SyncPull:
       type: object
-      required: [nextCursor, hasMore, categories, items, modifierGroups, staff]
+      required: [nextCursor, hasMore, categories, items, modifierGroups, staff, discountPresets]
       properties:
         nextCursor: {type: integer, format: int64}
         hasMore: {type: boolean}
@@ -1561,6 +2091,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PullStaff"
+        discountPresets:
+          type: array
+          items:
+            $ref: "#/components/schemas/PullDiscountPreset"
     EpochMillis:
       type: integer
       format: int64
@@ -1601,6 +2135,10 @@ components:
           $ref: "#/components/schemas/PushDiscountKind"
         discountValue: {type: integer, format: int64, minimum: 0}
         discountApprovedBy: {type: string, format: uuid}
+        discountName:
+          type: string
+          maxLength: 40
+          description: Name of the discount preset; missing or empty for a manual discount.
         gross: {type: integer, format: int64}
         lineDiscount: {type: integer, format: int64}
         orderDiscount: {type: integer, format: int64}
@@ -1658,6 +2196,10 @@ components:
           $ref: "#/components/schemas/PushDiscountKind"
         orderDiscountValue: {type: integer, format: int64, minimum: 0}
         orderDiscountApprovedBy: {type: string, format: uuid}
+        orderDiscountName:
+          type: string
+          maxLength: 40
+          description: Name of the discount preset; missing or empty for a manual discount.
         taxRateBp: {type: integer, minimum: 0}
         taxLabel: {type: string}
         taxInclusive: {type: boolean}
@@ -1780,7 +2322,7 @@ components:
             $ref: "#/components/schemas/PushRefundLine"
     PushEntity:
       type: string
-      enum: [order, shift, cash_movement, override, refund]
+      enum: [order, shift, cash_movement, override, refund, shift_adjustment]
     SyncPushItem:
       type: object
       description: One outbox row; exactly the field named by entity is set.
@@ -1802,6 +2344,38 @@ components:
           $ref: "#/components/schemas/PushOverride"
         refund:
           $ref: "#/components/schemas/PushRefund"
+        shiftAdjustment:
+          $ref: "#/components/schemas/PushShiftAdjustment"
+    PushShiftAdjustment:
+      type: object
+      description: >-
+        A correction of the cash counted in a closed shift; the shift itself never changes (docs/PAYMENTS.md). Always
+        approved with a manager or owner PIN.
+      required: [id, shiftId, outletId, deviceId, amount, reason, staffId, approvedByStaffId, occurredAtMillis]
+      properties:
+        id: {type: string, format: uuid}
+        shiftId: {type: string, format: uuid}
+        outletId: {type: string, format: uuid}
+        deviceId: {type: string, format: uuid}
+        amount:
+          type: integer
+          format: int64
+          description: Added to the counted cash and to the difference; negative when less cash was there, never 0.
+        reason: {type: string}
+        staffId: {type: string, format: uuid}
+        approvedByStaffId: {type: string, format: uuid}
+        occurredAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+    DeviceSale:
+      type: object
+      required: [order, refunds]
+      properties:
+        order:
+          $ref: "#/components/schemas/PushOrder"
+        refunds:
+          type: array
+          items:
+            $ref: "#/components/schemas/PushRefund"
     SyncPushRequest:
       type: object
       required: [items]
@@ -1943,10 +2517,10 @@ components:
         cashDifference:
           type: integer
           format: int64
-          description: Sum of counted minus expected cash of the shifts closed in the period.
+          description: Sum of counted minus expected cash of the shifts closed in the period, corrections included.
     ShiftRow:
       type: object
-      required: [id, businessDate, outletName, deviceCode, openedBy, openedAt, openingCash, note]
+      required: [id, businessDate, outletName, deviceCode, openedBy, openedAt, openingCash, note, adjustment, adjustmentNote]
       properties:
         id: {type: string, format: uuid}
         businessDate: {type: string, format: date}
@@ -1961,6 +2535,13 @@ components:
         countedCash: {type: integer, format: int64}
         difference: {type: integer, format: int64}
         note: {type: string}
+        adjustment:
+          type: integer
+          format: int64
+          description: Sum of corrections made after closing; difference stays as counted at closing.
+        adjustmentNote:
+          type: string
+          description: Reasons and approvers of the corrections, oldest first.
     ShiftReport:
       type: object
       required: [items]
@@ -2036,3 +2617,252 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TaxMonth"
+    AdminSession:
+      type: object
+      required: [id, name, email, backofficeUrl]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string}
+        backofficeUrl: {type: string, description: Where owners sign in; used in the invitation text.}
+    AdminMerchantInput:
+      type: object
+      required: [name, ownerName, ownerEmail, ownerPhone, outletName, timezone]
+      properties:
+        name: {type: string}
+        ownerName: {type: string}
+        ownerEmail: {type: string, description: Google address the owner signs in with.}
+        ownerPhone: {type: string, description: WhatsApp number for contact only; 08… is stored as +62….}
+        outletName: {type: string}
+        timezone:
+          $ref: "#/components/schemas/OutletTimezone"
+    AdminMerchantUpdate:
+      type: object
+      required: [name, active]
+      properties:
+        name: {type: string}
+        active: {type: boolean}
+        reason: {type: string, description: Required when deactivating; kept in the audit log.}
+    AdminOwnerInput:
+      type: object
+      required: [name, email, phone]
+      properties:
+        name: {type: string}
+        email: {type: string}
+        phone: {type: string, description: Empty removes the number.}
+        reason: {type: string, description: Required when the email changes; kept in the audit log.}
+    AdminOutletInput:
+      type: object
+      required: [name, timezone]
+      properties:
+        name: {type: string}
+        timezone:
+          $ref: "#/components/schemas/OutletTimezone"
+    AdminMerchantSummary:
+      type: object
+      required: [id, name, active, ownerName, ownerEmail, outlets, devices, deviceIssues, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        active: {type: boolean}
+        ownerName: {type: string}
+        ownerEmail: {type: string}
+        outlets: {type: integer}
+        devices: {type: integer, description: Devices that are not revoked.}
+        deviceIssues: {type: integer, description: Devices that are stale or hold refused transactions.}
+        createdAt: {type: string, format: date-time}
+    AdminMerchantList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminMerchantSummary"
+    AdminOnboarding:
+      type: object
+      description: Done or not done; never the menu or the sales behind it.
+      required: [ownerSignedIn, menuFilled, devicePaired, pinReady, firstSale, complete, stuck]
+      properties:
+        ownerSignedIn: {type: boolean}
+        menuFilled: {type: boolean}
+        devicePaired: {type: boolean}
+        pinReady: {type: boolean}
+        firstSale: {type: boolean}
+        complete: {type: boolean}
+        stuck: {type: boolean, description: Still incomplete more than 7 days after the outlet was created.}
+    AdminOnboardingEntry:
+      type: object
+      required: [merchantId, merchantName, outlet]
+      properties:
+        merchantId: {type: string, format: uuid}
+        merchantName: {type: string}
+        outlet:
+          $ref: "#/components/schemas/AdminOutlet"
+    AdminOnboardingList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminOnboardingEntry"
+    AdminAttentionKind:
+      type: string
+      enum: [device_rejected, device_stale, onboarding_stuck, no_sales]
+    AdminAttention:
+      type: object
+      required: [kind, merchantId, merchantName, outletName]
+      properties:
+        kind:
+          $ref: "#/components/schemas/AdminAttentionKind"
+        merchantId: {type: string, format: uuid}
+        merchantName: {type: string}
+        outletName: {type: string}
+        deviceName: {type: string}
+        count: {type: integer, description: Refused transactions.}
+        lastSyncAt: {type: string, format: date-time}
+        lastSaleDate: {type: string, format: date}
+    AdminHealth:
+      type: object
+      required: [name, ok]
+      properties:
+        name:
+          type: string
+          enum: [database, redis, worker]
+        ok: {type: boolean}
+    AdminDashboard:
+      type: object
+      required: [merchants, outlets, devices, onboarding, attention, health, activity]
+      properties:
+        merchants: {type: integer, description: Active merchants.}
+        outlets: {type: integer}
+        devices: {type: integer, description: Devices that are not revoked.}
+        onboarding: {type: integer, description: Outlets still being set up.}
+        attention:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAttention"
+        health:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminHealth"
+        activity:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAuditEntry"
+    AdminOutlet:
+      type: object
+      required: [id, name, edition, timezone, createdAt, onboarding]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        edition:
+          $ref: "#/components/schemas/Edition"
+        timezone:
+          $ref: "#/components/schemas/OutletTimezone"
+        createdAt: {type: string, format: date-time}
+        onboarding:
+          $ref: "#/components/schemas/AdminOnboarding"
+    AdminMerchant:
+      type: object
+      description: No sales figures; those belong to the owner.
+      required: [id, name, active, createdAt, owner, outlets, devices]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        active: {type: boolean}
+        createdAt: {type: string, format: date-time}
+        owner:
+          type: object
+          required: [name, email, phone, signedIn]
+          properties:
+            name: {type: string}
+            email: {type: string}
+            phone: {type: string}
+            signedIn: {type: boolean, description: True once a Google account is bound.}
+        outlets:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminOutlet"
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDevice"
+    AdminDevice:
+      type: object
+      required: [id, name, deviceCode, merchantId, merchantName, outletId, outletName, revoked, stale, rejected]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        deviceCode: {type: string}
+        merchantId: {type: string, format: uuid}
+        merchantName: {type: string}
+        outletId: {type: string, format: uuid}
+        outletName: {type: string}
+        appVersion: {type: string}
+        lastSyncAt: {type: string, format: date-time}
+        revoked: {type: boolean}
+        stale: {type: boolean, description: No sync for more than 24 hours.}
+        rejected: {type: integer, description: Transactions the server refused that still wait on the device.}
+    AdminDeviceList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDevice"
+    AdminAuditKind:
+      type: string
+      enum: [merchant, owner, outlet, admin]
+      x-enum-varnames: [AuditMerchant, AuditOwner, AuditOutlet, AuditAdmin]
+    AdminAuditEntry:
+      type: object
+      required: [id, action, adminName, detail, reason, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        action: {type: string}
+        adminName: {type: string, description: Empty when the change came from the server CLI.}
+        merchantId: {type: string, format: uuid}
+        merchantName: {type: string}
+        targetAdminName: {type: string}
+        detail: {type: string, description: No personal data; the log cannot be erased.}
+        reason: {type: string}
+        createdAt: {type: string, format: date-time}
+    AdminAuditList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAuditEntry"
+        nextCursor: {type: string, format: uuid}
+    AdminUser:
+      type: object
+      required: [id, name, email, active]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string}
+        active: {type: boolean}
+    AdminUserList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+    AdminUserInput:
+      type: object
+      required: [name, email]
+      properties:
+        name: {type: string}
+        email: {type: string}
+    AdminUserUpdate:
+      type: object
+      required: [active]
+      properties:
+        active: {type: boolean}

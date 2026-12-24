@@ -158,6 +158,7 @@ private fun entityLabel(r: RejectedOutboxRow): String =
         "shift" -> stringResource(R.string.entity_shift)
         "cash_movement" -> stringResource(R.string.entity_cash)
         "refund" -> stringResource(R.string.entity_refund)
+        "shift_adjustment" -> stringResource(R.string.entity_shift_adjustment)
         else -> stringResource(R.string.entity_override)
     }
 

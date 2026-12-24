@@ -48,6 +48,7 @@ import id.tapumi.pos.designsystem.PosTheme
 import id.tapumi.pos.designsystem.SoftButton
 import id.tapumi.pos.onboarding.PairingScreen
 import id.tapumi.pos.register.RegisterChrome
+import id.tapumi.pos.register.SaleFinder
 import id.tapumi.pos.register.SyncBadge
 import id.tapumi.pos.register.counter.CounterRegisterScreen
 import id.tapumi.pos.settings.PrinterSettingsScreen
@@ -58,11 +59,13 @@ import id.tapumi.pos.settings.SyncSettingsScreen
 import id.tapumi.pos.staff.StaffLoginScreen
 import id.tapumi.pos.sync.DevicePairing
 import id.tapumi.pos.sync.OutboxPusher
+import id.tapumi.pos.sync.SaleLookup
 import id.tapumi.pos.sync.SyncScheduler
 import id.tapumi.pos.sync.SyncState
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -112,12 +115,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot(app: PosApplication) {
     val device by app.database.device().observe().collectAsStateWithLifecycle(initialValue = LOADING)
-    val outlet by app.database.outletSettings().observe().collectAsStateWithLifecycle(initialValue = null)
+    // null until Room answered, so a paired tablet never flashes the pairing screen and its camera request
+    val outletRows by remember { app.database.outletSettings().observe().map(::listOfNotNull) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val outlet = outletRows?.firstOrNull()
     val staff by app.staffSession.staff.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val current = device
     when {
-        current === LOADING -> Unit
+        current === LOADING || outletRows == null -> Unit
         current == null || outlet == null ->
             PairingScreen(onPair = { code ->
                 app.pairing.pair(code).also { if (it == DevicePairing.Outcome.Paired) app.appScope.launch { app.masterDataSync.pull() } }
@@ -201,6 +207,14 @@ private fun Register(
                 staffName = staff.name,
                 verifier = verifier,
                 printer = app.registerPrinter,
+                finder = { no ->
+                    when (app.saleLookup.fetch(no)) {
+                        is SaleLookup.Result.Found -> SaleFinder.Outcome.Found
+                        SaleLookup.Result.NotFound -> SaleFinder.Outcome.NotFound
+                        SaleLookup.Result.Offline -> SaleFinder.Outcome.Offline
+                        SaleLookup.Result.Failed -> SaleFinder.Outcome.Failed
+                    }
+                },
                 chrome = chrome
             )
         else -> EmptyState(stringResource(R.string.edition_unsupported_title), stringResource(R.string.edition_unsupported_message))

@@ -19,6 +19,9 @@
 - Room v3 (P2) menambah `shifts`, `orders`, `order_lines`, `order_line_modifiers`, `payments`, `cash_movements`, `overrides`, `receipt_counters`, `sync_outbox`. Aturan append-only dijaga **trigger SQLite** (`SalesGuards`), bukan hanya kode: order `paid`/`voided` tidak bisa diubah kecuali `prepStatus`, baris order final dan pembayaran tidak bisa diubah/dihapus, shift tertutup tidak bisa diubah, satu shift terbuka per perangkat.
 - Room v5 (P4) menambah `refunds` dan `refund_lines` (append-only lewat `SalesGuards.REFUND_SQL`; hanya order `paid` yang bisa di-refund). Daftar trigger per versi dipisah supaya migrasi lama tidak menyebut tabel yang belum ada.
 - Refund dikirim sebagai entitas `refund`, idempoten per ID. Uangnya sudah keluar, jadi server tidak menolak refund yang janggal; ia menyimpannya dengan flag `refund_exceeds_paid`, `order_missing`, atau `business_date_mismatch`.
+- Room v6 menambah `discount_presets`, `shift_adjustments` (append-only, hanya untuk shift yang sudah ditutup), dan nama preset di `orders`/`order_lines`. Migrasinya menghapus `pull_cursor` sekali, karena versi lama melewati preset tanpa menyimpannya. Server harus di-deploy sebelum APK ini: tablet butuh `discountPresets` di pull.
+- Koreksi shift dikirim sebagai entitas `shift_adjustment`, idempoten per ID. Ditolak bila shift-nya masih terbuka di server atau milik perangkat lain.
+- Penjualan yang diambil dari tablet lain disimpan di Room sebagai `synced` dengan `shiftId` dan `deviceId` aslinya: muncul di pencarian, tidak pernah di-push ulang, dan tidak masuk hitungan laci lokal.
 - Baris yang ditolak server dicatat di `push_rejections` dan muncul di banner Reports; catatannya hilang begitu baris itu diterima.
 - Payload outbox P2 = agregat utuh (`order` dengan baris, Tambahan, pembayaran; `shift`; `cash_movement`; `override`), ditulis setiap order keluar dari draft dan setiap perubahan setelahnya. Sejak P3 baris outbox dihapus begitu server membalas `accepted`/`duplicate`; baris `rejected` tetap ada dengan `lastError` = kode penolakan dan tidak dikirim ulang.
 - Data `synced` lebih tua dari 30 hari boleh dipangkas dari perangkat; data `pending` **tidak pernah** dihapus otomatis.
@@ -73,7 +76,7 @@
 
 ## Online-only
 
-Hal yang memang butuh server: pairing perangkat, aktivasi PIN staf (sekali per kode), login owner di backoffice, laporan lintas perangkat, (P5) stempel Tapumi. Stempel Tapumi offline → diantrekan, lihat `TAPUMI_INTEGRATION.md`.
+Hal yang memang butuh server: pairing perangkat, aktivasi PIN staf (sekali per kode), login owner di backoffice, laporan lintas perangkat, membuka struk dari tablet lain untuk refund (`SaleLookup`), (P5) stempel Tapumi. Stempel Tapumi offline → diantrekan, lihat `TAPUMI_INTEGRATION.md`.
 
 ## Test wajib
 

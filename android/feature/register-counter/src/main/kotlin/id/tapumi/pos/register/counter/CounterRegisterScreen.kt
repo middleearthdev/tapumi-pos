@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.tapumi.pos.db.CatalogDao
 import id.tapumi.pos.db.OrderLineEntity
 import id.tapumi.pos.db.OutletSettingsEntity
+import id.tapumi.pos.db.ShiftEntity
 import id.tapumi.pos.designsystem.NoticeBar
 import id.tapumi.pos.designsystem.PillTone
 import id.tapumi.pos.designsystem.PosColors
@@ -45,12 +46,14 @@ import id.tapumi.pos.register.LineDialog
 import id.tapumi.pos.register.ManagerApprovalDialog
 import id.tapumi.pos.register.ManagerVerifier
 import id.tapumi.pos.register.MenuSearchField
+import id.tapumi.pos.register.MoveBillDialog
 import id.tapumi.pos.register.NavRail
 import id.tapumi.pos.register.OpenBillsPanel
 import id.tapumi.pos.register.OpenShiftScreen
 import id.tapumi.pos.register.OrdersBoard
 import id.tapumi.pos.register.PaidInfo
 import id.tapumi.pos.register.PaidScreen
+import id.tapumi.pos.register.PastShiftsDialog
 import id.tapumi.pos.register.PaymentScreen
 import id.tapumi.pos.register.R as SharedR
 import id.tapumi.pos.register.RailEntry
@@ -60,7 +63,9 @@ import id.tapumi.pos.register.RegisterChrome
 import id.tapumi.pos.register.RegisterHeader
 import id.tapumi.pos.register.RegisterLayout
 import id.tapumi.pos.register.RegisterPrinter
+import id.tapumi.pos.register.SaleFinder
 import id.tapumi.pos.register.ShiftPanel
+import id.tapumi.pos.register.SplitBillDialog
 import id.tapumi.pos.register.VoidDialog
 import id.tapumi.pos.register.VoidItemSheet
 import id.tapumi.pos.register.clockTime
@@ -73,9 +78,11 @@ import id.tapumi.pos.sales.Refundable
 import id.tapumi.pos.sales.Sales
 import id.tapumi.pos.sales.ShiftSummary
 import java.time.ZoneId
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class Tab { Register, Bills, Orders, Receipts, Shift }
 
@@ -103,6 +110,7 @@ fun CounterRegisterScreen(
     staffName: String,
     verifier: ManagerVerifier,
     printer: RegisterPrinter,
+    finder: SaleFinder,
     chrome: RegisterChrome,
     modifier: Modifier = Modifier
 ) {
@@ -123,6 +131,8 @@ fun CounterRegisterScreen(
             message = null
         }
     }
+    var pastShifts by remember { mutableStateOf(false) }
+    if (pastShifts) PastShiftsDialog(sales, staffId, verifier, zone, onDismiss = { pastShifts = false })
     val current = shift
     if (current == null) {
         Column(modifier.fillMaxSize()) {
@@ -136,7 +146,7 @@ fun CounterRegisterScreen(
             if (shiftLoaded) {
                 OpenShiftScreen(staffName, error?.let { reasonText(it) }, onOpen = { cash ->
                     scope.launch { (sales.openShift(staffId, cash) as? Sales.Result.Refused)?.let { error = it.reason } }
-                })
+                }, onPastShifts = { pastShifts = true })
             }
         }
         return
@@ -243,7 +253,9 @@ fun CounterRegisterScreen(
                         )
                     }
                     Tab.Receipts ->
-                        Receipts(sales, policy, zone, current.id, receiptQuery, staffId, verifier, printer, onMessage = { message = it })
+                        Receipts(sales, policy, zone, current, receiptQuery, staffId, verifier, printer, finder, onMessage = {
+                            message = it
+                        })
                     Tab.Shift -> {
                         var refresh by remember { mutableStateOf(0) }
                         val live by produceState<ShiftSummary?>(null, current.id, bills.size, refresh) {
@@ -308,7 +320,8 @@ fun CounterRegisterScreen(
                                             is Sales.Result.Refused -> error = r.reason
                                         }
                                     }
-                                }
+                                },
+                                onPastShifts = { pastShifts = true }
                             )
                         }
                         approval?.let { p ->
@@ -330,19 +343,20 @@ private fun Receipts(
     sales: Sales,
     policy: id.tapumi.pos.order.RegisterPolicy,
     zone: ZoneId,
-    shiftId: String,
+    shift: ShiftEntity,
     query: String,
     staffId: String,
     verifier: ManagerVerifier,
     printer: RegisterPrinter,
+    finder: SaleFinder,
     onMessage: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var allShifts by rememberSaveable { mutableStateOf(false) }
     // a search looks through every shift: the customer rarely knows which one it was
     val history = allShifts || query.isNotBlank()
-    val orders by remember(shiftId, history, query) {
-        if (history) sales.observeHistory(query) else sales.observeClosedOrders(shiftId)
+    val orders by remember(shift.id, history, query) {
+        if (history) sales.observeHistory(query) else sales.observeClosedOrders(shift.id)
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val refunded by remember { sales.observeRefunded() }.collectAsStateWithLifecycle(initialValue = emptyMap())
     var refunding by remember { mutableStateOf<Refundable?>(null) }
@@ -350,6 +364,14 @@ private fun Receipts(
     var approval by remember { mutableStateOf<PendingApproval?>(null) }
     val doneText = stringResource(SharedR.string.refund_done, "%1\$s", "%2\$s")
     val approvalText = stringResource(SharedR.string.refund_approval, "%s")
+    var finding by remember { mutableStateOf(false) }
+    var notice by remember(query) { mutableStateOf<String?>(null) }
+    val problems =
+        mapOf(
+            SaleFinder.Outcome.NotFound to stringResource(SharedR.string.receipts_elsewhere_missing),
+            SaleFinder.Outcome.Offline to stringResource(SharedR.string.receipts_elsewhere_offline),
+            SaleFinder.Outcome.Failed to stringResource(SharedR.string.receipts_elsewhere_failed)
+        )
     ReceiptsPanel(
         orders,
         refunded,
@@ -359,11 +381,35 @@ private fun Receipts(
         searching = query.isNotBlank(),
         onPrint = { id -> scope.launch { printer.receipt(id, copy = true) } },
         onRefund = { id ->
-            scope.launch {
-                error = null
-                refunding = sales.refundable(id)
+            if (!finding) {
+                scope.launch {
+                    error = null
+                    notice = null
+                    finding = true
+                    val order = orders.firstOrNull { it.id == id }
+                    // refunds given on another tablet are only known to the server
+                    val asked = scope.async { finder.find(order?.receiptNo.orEmpty()) }
+                    val ours = order?.deviceId == shift.deviceId
+                    val outcome = if (ours) withTimeoutOrNull(OWN_SALE_WAIT_MILLIS) { asked.await() } else asked.await()
+                    finding = false
+                    // our own sale can always be refunded offline; another tablet's only with fresh figures
+                    if (ours || outcome == SaleFinder.Outcome.Found) {
+                        refunding = sales.refundable(id)
+                    } else {
+                        notice = problems[outcome]
+                    }
+                }
             }
-        }
+        },
+        onFindElsewhere = {
+            scope.launch {
+                finding = true
+                notice = problems[finder.find(query)]
+                finding = false
+            }
+        },
+        finding = finding,
+        notice = notice
     )
     refunding?.let { r ->
         RefundSheet(
@@ -440,6 +486,10 @@ private fun Sell(
     var editing by remember { mutableStateOf<OrderLineEntity?>(null) }
     var discount by remember { mutableStateOf<DiscountTarget?>(null) }
     var voiding by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    var splitting by remember { mutableStateOf(false) }
+    var splitError by remember { mutableStateOf<Sales.Reason?>(null) }
+    val presets by remember { sales.observeDiscountPresets() }.collectAsStateWithLifecycle(initialValue = emptyList())
     var voidingItem by remember { mutableStateOf<Pair<OrderLineEntity, Long>?>(null) }
     var paying by remember { mutableStateOf(false) }
     var payError by remember { mutableStateOf<Sales.Reason?>(null) }
@@ -451,6 +501,7 @@ private fun Sell(
     val voidOrderLabel = stringResource(SharedR.string.approval_void_order)
     val bannerText = stringResource(R.string.done_banner, "%1\$s", "%2\$s")
     val savedText = stringResource(R.string.bill_saved, "%s")
+    val splitText = stringResource(SharedR.string.split_done, "%s")
     val notFoundText = stringResource(SharedR.string.barcode_not_found, "%s")
     val typeLabels = policy.orderTypes.associateWith { orderTypeLabel(it) }
 
@@ -561,6 +612,11 @@ private fun Sell(
                     onCharge = {
                         payError = null
                         paying = true
+                    },
+                    onMove = { moving = true },
+                    onSplit = {
+                        splitError = null
+                        splitting = true
                     }
                 )
             }
@@ -619,7 +675,44 @@ private fun Sell(
                 }
             }
             run(null)
-        }, onDismiss = { discount = null })
+        }, onDismiss = {
+            discount = null
+        }, presets = presets.filter { it.scope == if (target is DiscountTarget.Line) "line" else "order" }, onPreset = { id ->
+            discount = null
+            scope.launch { handle(sales.applyPreset(o.id, (target as? DiscountTarget.Line)?.line?.id, id)) }
+        })
+    }
+    if (moving) {
+        val o = order
+        if (o == null) {
+            moving = false
+        } else {
+            MoveBillDialog(o.customerName, onMove = { name ->
+                moving = false
+                scope.launch {
+                    handle(sales.moveBill(o.id, name)) { moved -> moved.kitchen?.let { scope.launch { printer.kitchen(it) } } }
+                }
+            }, onDismiss = { moving = false })
+        }
+    }
+    if (splitting) {
+        val o = order
+        if (o == null) {
+            splitting = false
+        } else {
+            SplitBillDialog(o, lines, policy.requiresName, splitError?.let { reasonText(it) }, onSplit = { qtys, name ->
+                scope.launch {
+                    when (val r = sales.splitBill(o.id, qtys, name, staffId)) {
+                        is Sales.Result.Ok -> {
+                            splitting = false
+                            onMessage(splitText.format(r.value.bill.receiptNo.orEmpty()))
+                            r.value.kitchen?.let { scope.launch { printer.kitchen(it) } }
+                        }
+                        is Sales.Result.Refused -> splitError = r.reason
+                    }
+                }
+            }, onDismiss = { splitting = false })
+        }
     }
     if (voiding) {
         val o = order
@@ -677,40 +770,37 @@ private fun Sell(
                 onPay = { method, amount, ref ->
                     scope.launch {
                         when (val r = sales.pay(o.id, method, amount, ref, staffId)) {
-                            is Sales.Result.Ok ->
-                                if (r.value.settled) {
-                                    paying = false
-                                    onOrder(null)
-                                    val paid = r.value.order
-                                    val cash = sales.paidInCash(paid.id)
-                                    val kitchen = r.value.kitchen
-                                    scope.launch { printer.afterPay(paid.id, kitchen, paidCash = cash) }
-                                    val change = r.value.payment.changeAmount
-                                    val receipt = paid.receiptNo.orEmpty()
-                                    if (policy.returnsAfterPay) {
-                                        onMessage(bannerText.format(receipt, formatRupiah(change)))
-                                    } else {
-                                        done =
-                                            PaidInfo(
-                                                orderId = paid.id,
-                                                receiptNo = receipt,
-                                                method = r.value.payment.method,
-                                                tendered = r.value.payment.tendered,
-                                                change = change,
-                                                queueNo = paid.queueNo.takeIf { policy.usesQueue },
-                                                who =
-                                                listOfNotNull(
-                                                    paid.customerName.takeIf { it.isNotBlank() },
-                                                    typeLabels[paid.orderType]
-                                                ).joinToString(" · "),
-                                                receiptPrinted = printer.autoPrint,
-                                                drawerOpened = cash,
-                                                kitchenSent = if (policy.usesQueue) kitchen != null else null
-                                            )
-                                    }
+                            is Sales.Result.Ok -> {
+                                paying = false
+                                onOrder(null)
+                                val paid = r.value.order
+                                val cash = sales.paidInCash(paid.id)
+                                val kitchen = r.value.kitchen
+                                scope.launch { printer.afterPay(paid.id, kitchen, paidCash = cash) }
+                                val change = r.value.payment.changeAmount
+                                val receipt = paid.receiptNo.orEmpty()
+                                if (policy.returnsAfterPay) {
+                                    onMessage(bannerText.format(receipt, formatRupiah(change)))
                                 } else {
-                                    payError = null
+                                    done =
+                                        PaidInfo(
+                                            orderId = paid.id,
+                                            receiptNo = receipt,
+                                            method = r.value.payment.method,
+                                            tendered = r.value.payment.tendered,
+                                            change = change,
+                                            queueNo = paid.queueNo.takeIf { policy.usesQueue },
+                                            who =
+                                            listOfNotNull(
+                                                paid.customerName.takeIf { it.isNotBlank() },
+                                                typeLabels[paid.orderType]
+                                            ).joinToString(" · "),
+                                            receiptPrinted = printer.autoPrint,
+                                            drawerOpened = cash,
+                                            kitchenSent = if (policy.usesQueue) kitchen != null else null
+                                        )
                                 }
+                            }
                             is Sales.Result.Refused -> payError = r.reason
                         }
                     }
@@ -739,6 +829,9 @@ private fun Sell(
         )
     }
 }
+
+/** How long a refund of our own sale waits for the server before going on offline. */
+private const val OWN_SALE_WAIT_MILLIS = 3_000L
 
 private fun discountKind(code: String) = if (code == "percent") DiscountKind.Percent else DiscountKind.Amount
 

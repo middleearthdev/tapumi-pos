@@ -9,7 +9,7 @@ Semua laporan per **`business_date`** outlet dan zona waktu outlet. Data dari ta
 | Summary | penjualan kotor, diskon, penjualan bersih, service, pajak, total, jumlah transaksi, rata-rata per transaksi, refund, void; banding periode sebelumnya |
 | Sales by item | qty & penjualan bersih per item/Varian/kategori |
 | Payment methods | total per metode, termasuk selisih tunai |
-| Shifts | per shift: perangkat, staf, modal, tunai seharusnya, dihitung, selisih, catatan |
+| Shifts | per shift: perangkat, staf, modal, tunai seharusnya, dihitung, selisih, catatan, koreksi setelah tutup, selisih akhir, alasan dan penyetuju koreksi |
 | Voids & refunds | per staf, alasan, penyetuju override |
 | Hourly | penjualan per jam lokal (untuk jadwal staf) |
 

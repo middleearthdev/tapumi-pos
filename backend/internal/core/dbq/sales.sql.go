@@ -65,6 +65,59 @@ func (q *Queries) DeletePushRejections(ctx context.Context, arg DeletePushReject
 	return err
 }
 
+const findPaidOrder = `-- name: FindPaidOrder :one
+SELECT id, merchant_id, outlet_id, device_id, shift_id, staff_id, status, order_type, customer_name, receipt_no, queue_no, business_date, opened_at, closed_at, order_discount_kind, order_discount_value, order_discount_approved_by, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, gross, discount_total, subtotal, service, tax, total, rounding_amount, void_reason, voided_by, void_approved_by, flags, received_at, updated_at, order_discount_name FROM orders WHERE outlet_id = $1 AND receipt_no = upper($2::text) AND status = 'paid'
+`
+
+type FindPaidOrderParams struct {
+	OutletID  uuid.UUID
+	ReceiptNo string
+}
+
+func (q *Queries) FindPaidOrder(ctx context.Context, arg FindPaidOrderParams) (Order, error) {
+	row := q.db.QueryRow(ctx, findPaidOrder, arg.OutletID, arg.ReceiptNo)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.OutletID,
+		&i.DeviceID,
+		&i.ShiftID,
+		&i.StaffID,
+		&i.Status,
+		&i.OrderType,
+		&i.CustomerName,
+		&i.ReceiptNo,
+		&i.QueueNo,
+		&i.BusinessDate,
+		&i.OpenedAt,
+		&i.ClosedAt,
+		&i.OrderDiscountKind,
+		&i.OrderDiscountValue,
+		&i.OrderDiscountApprovedBy,
+		&i.TaxRateBp,
+		&i.TaxLabel,
+		&i.TaxInclusive,
+		&i.ServiceRateBp,
+		&i.ServiceTaxable,
+		&i.Gross,
+		&i.DiscountTotal,
+		&i.Subtotal,
+		&i.Service,
+		&i.Tax,
+		&i.Total,
+		&i.RoundingAmount,
+		&i.VoidReason,
+		&i.VoidedBy,
+		&i.VoidApprovedBy,
+		&i.Flags,
+		&i.ReceivedAt,
+		&i.UpdatedAt,
+		&i.OrderDiscountName,
+	)
+	return i, err
+}
+
 const getDailySales = `-- name: GetDailySales :one
 SELECT merchant_id, outlet_id, business_date, orders, voids, gross, discounts, subtotal, service, tax, total, rounding, updated_at, tax_base, refunds, refund_amount FROM daily_sales WHERE outlet_id = $1 AND business_date = $2::date
 `
@@ -204,12 +257,12 @@ INSERT INTO orders (id, merchant_id, outlet_id, device_id, shift_id, staff_id, s
   receipt_no, queue_no, business_date, opened_at, closed_at, order_discount_kind, order_discount_value,
   order_discount_approved_by, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, gross,
   discount_total, subtotal, service, tax, total, rounding_amount, void_reason, voided_by, void_approved_by, flags,
-  received_at)
+  received_at, order_discount_name)
 VALUES ($1, app_merchant_id(), $2, $3, $4, $5, 'open', $6, $7,
   $8, $9, $10, $11, $12, $13,
   $14, $15, $16, $17, $18,
   $19, $20, $21, $22, $23, $24, $25, $26, $27,
-  $28, $29, $30, $31, $32)
+  $28, $29, $30, $31, $32, $33)
 `
 
 type InsertOpenOrderParams struct {
@@ -245,6 +298,7 @@ type InsertOpenOrderParams struct {
 	VoidApprovedBy          uuid.NullUUID
 	Flags                   []string
 	ReceivedAt              time.Time
+	OrderDiscountName       string
 }
 
 func (q *Queries) InsertOpenOrder(ctx context.Context, arg InsertOpenOrderParams) error {
@@ -281,6 +335,7 @@ func (q *Queries) InsertOpenOrder(ctx context.Context, arg InsertOpenOrderParams
 		arg.VoidApprovedBy,
 		arg.Flags,
 		arg.ReceivedAt,
+		arg.OrderDiscountName,
 	)
 	return err
 }
@@ -288,10 +343,10 @@ func (q *Queries) InsertOpenOrder(ctx context.Context, arg InsertOpenOrderParams
 const insertOrderLine = `-- name: InsertOrderLine :exec
 INSERT INTO order_lines (id, merchant_id, order_id, position, item_id, variant_id, item_name, variant_name,
   category_name, unit_price, quantity, note, taxable, service_applies, discount_kind, discount_value,
-  discount_approved_by, gross, line_discount, order_discount, line_net, modifiers)
+  discount_approved_by, gross, line_discount, order_discount, line_net, modifiers, discount_name)
 VALUES ($1, app_merchant_id(), $2, $3, $4, $5, $6, $7,
   $8, $9, $10, $11, $12, $13, $14, $15,
-  $16, $17, $18, $19, $20, $21)
+  $16, $17, $18, $19, $20, $21, $22)
 `
 
 type InsertOrderLineParams struct {
@@ -316,6 +371,7 @@ type InsertOrderLineParams struct {
 	OrderDiscount      int64
 	LineNet            int64
 	Modifiers          json.RawMessage
+	DiscountName       string
 }
 
 func (q *Queries) InsertOrderLine(ctx context.Context, arg InsertOrderLineParams) error {
@@ -341,6 +397,7 @@ func (q *Queries) InsertOrderLine(ctx context.Context, arg InsertOrderLineParams
 		arg.OrderDiscount,
 		arg.LineNet,
 		arg.Modifiers,
+		arg.DiscountName,
 	)
 	return err
 }
@@ -541,6 +598,212 @@ func (q *Queries) InsertShift(ctx context.Context, arg InsertShiftParams) error 
 	return err
 }
 
+const insertShiftAdjustment = `-- name: InsertShiftAdjustment :execrows
+INSERT INTO shift_adjustments (id, merchant_id, outlet_id, device_id, shift_id, amount, reason, staff_id, approved_by,
+  occurred_at, received_at)
+VALUES ($1, app_merchant_id(), $2, $3, $4, $5, $6, $7, $8,
+  $9, $10)
+ON CONFLICT (id) DO NOTHING
+`
+
+type InsertShiftAdjustmentParams struct {
+	ID         uuid.UUID
+	OutletID   uuid.UUID
+	DeviceID   uuid.UUID
+	ShiftID    uuid.UUID
+	Amount     int64
+	Reason     string
+	StaffID    uuid.UUID
+	ApprovedBy uuid.UUID
+	OccurredAt time.Time
+	ReceivedAt time.Time
+}
+
+func (q *Queries) InsertShiftAdjustment(ctx context.Context, arg InsertShiftAdjustmentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertShiftAdjustment,
+		arg.ID,
+		arg.OutletID,
+		arg.DeviceID,
+		arg.ShiftID,
+		arg.Amount,
+		arg.Reason,
+		arg.StaffID,
+		arg.ApprovedBy,
+		arg.OccurredAt,
+		arg.ReceivedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const listOrderLines = `-- name: ListOrderLines :many
+SELECT id, merchant_id, order_id, position, item_id, variant_id, item_name, variant_name, category_name, unit_price, quantity, note, taxable, service_applies, discount_kind, discount_value, discount_approved_by, gross, line_discount, order_discount, line_net, modifiers, discount_name FROM order_lines WHERE order_id = $1 ORDER BY position, id
+`
+
+func (q *Queries) ListOrderLines(ctx context.Context, orderID uuid.UUID) ([]OrderLine, error) {
+	rows, err := q.db.Query(ctx, listOrderLines, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OrderLine
+	for rows.Next() {
+		var i OrderLine
+		if err := rows.Scan(
+			&i.ID,
+			&i.MerchantID,
+			&i.OrderID,
+			&i.Position,
+			&i.ItemID,
+			&i.VariantID,
+			&i.ItemName,
+			&i.VariantName,
+			&i.CategoryName,
+			&i.UnitPrice,
+			&i.Quantity,
+			&i.Note,
+			&i.Taxable,
+			&i.ServiceApplies,
+			&i.DiscountKind,
+			&i.DiscountValue,
+			&i.DiscountApprovedBy,
+			&i.Gross,
+			&i.LineDiscount,
+			&i.OrderDiscount,
+			&i.LineNet,
+			&i.Modifiers,
+			&i.DiscountName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrderPayments = `-- name: ListOrderPayments :many
+SELECT id, merchant_id, order_id, shift_id, method_code, amount, tendered, change, reference, staff_id, occurred_at FROM payments WHERE order_id = $1 ORDER BY occurred_at, id
+`
+
+func (q *Queries) ListOrderPayments(ctx context.Context, orderID uuid.UUID) ([]Payment, error) {
+	rows, err := q.db.Query(ctx, listOrderPayments, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Payment
+	for rows.Next() {
+		var i Payment
+		if err := rows.Scan(
+			&i.ID,
+			&i.MerchantID,
+			&i.OrderID,
+			&i.ShiftID,
+			&i.MethodCode,
+			&i.Amount,
+			&i.Tendered,
+			&i.Change,
+			&i.Reference,
+			&i.StaffID,
+			&i.OccurredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrderRefundLines = `-- name: ListOrderRefundLines :many
+SELECT l.refund_id, l.merchant_id, l.order_line_id, l.quantity, l.amount FROM refund_lines l JOIN refunds r ON r.id = l.refund_id
+WHERE r.order_id = $1 AND r.outlet_id = $2 ORDER BY l.refund_id, l.order_line_id
+`
+
+type ListOrderRefundLinesParams struct {
+	OrderID  uuid.UUID
+	OutletID uuid.UUID
+}
+
+func (q *Queries) ListOrderRefundLines(ctx context.Context, arg ListOrderRefundLinesParams) ([]RefundLine, error) {
+	rows, err := q.db.Query(ctx, listOrderRefundLines, arg.OrderID, arg.OutletID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RefundLine
+	for rows.Next() {
+		var i RefundLine
+		if err := rows.Scan(
+			&i.RefundID,
+			&i.MerchantID,
+			&i.OrderLineID,
+			&i.Quantity,
+			&i.Amount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrderRefunds = `-- name: ListOrderRefunds :many
+SELECT id, merchant_id, outlet_id, device_id, order_id, shift_id, business_date, method_code, amount, reference, reason, staff_id, approved_by, flags, occurred_at, received_at FROM refunds WHERE order_id = $1 AND outlet_id = $2 ORDER BY occurred_at, id
+`
+
+type ListOrderRefundsParams struct {
+	OrderID  uuid.UUID
+	OutletID uuid.UUID
+}
+
+func (q *Queries) ListOrderRefunds(ctx context.Context, arg ListOrderRefundsParams) ([]Refund, error) {
+	rows, err := q.db.Query(ctx, listOrderRefunds, arg.OrderID, arg.OutletID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Refund
+	for rows.Next() {
+		var i Refund
+		if err := rows.Scan(
+			&i.ID,
+			&i.MerchantID,
+			&i.OutletID,
+			&i.DeviceID,
+			&i.OrderID,
+			&i.ShiftID,
+			&i.BusinessDate,
+			&i.MethodCode,
+			&i.Amount,
+			&i.Reference,
+			&i.Reason,
+			&i.StaffID,
+			&i.ApprovedBy,
+			&i.Flags,
+			&i.OccurredAt,
+			&i.ReceivedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const rollupDailyItemSales = `-- name: RollupDailyItemSales :exec
 INSERT INTO daily_item_sales (merchant_id, outlet_id, business_date, item_id, variant_id, item_name, variant_name,
   category_name, quantity, gross, net)
@@ -651,8 +914,9 @@ UPDATE orders SET shift_id = $1, staff_id = $2, order_type = $3, customer_name =
   service_rate_bp = $16, service_taxable = $17, gross = $18,
   discount_total = $19, subtotal = $20, service = $21, tax = $22, total = $23,
   rounding_amount = $24, void_reason = $25, voided_by = $26,
-  void_approved_by = $27, flags = $28, received_at = $29
-WHERE id = $30
+  void_approved_by = $27, flags = $28, received_at = $29,
+  order_discount_name = $30
+WHERE id = $31
 `
 
 type UpdateOpenOrderParams struct {
@@ -685,6 +949,7 @@ type UpdateOpenOrderParams struct {
 	VoidApprovedBy          uuid.NullUUID
 	Flags                   []string
 	ReceivedAt              time.Time
+	OrderDiscountName       string
 	ID                      uuid.UUID
 }
 
@@ -719,6 +984,7 @@ func (q *Queries) UpdateOpenOrder(ctx context.Context, arg UpdateOpenOrderParams
 		arg.VoidApprovedBy,
 		arg.Flags,
 		arg.ReceivedAt,
+		arg.OrderDiscountName,
 		arg.ID,
 	)
 	return err

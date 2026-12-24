@@ -74,7 +74,9 @@ data class OrderEntity(
     val voidApprovedBy: String? = null,
     /** none, preparing, ready, picked_up: the kitchen preset's order list; not money, may change after paid. */
     val prepStatus: String = "none",
-    val syncState: String = SyncStates.PENDING
+    val syncState: String = SyncStates.PENDING,
+    /** Name of the owner's preset; empty for a manual discount. */
+    @ColumnInfo(defaultValue = "") val orderDiscountName: String = ""
 ) {
     companion object {
         const val DRAFT = "draft"
@@ -108,7 +110,9 @@ data class OrderLineEntity(
     val orderDiscount: Long = 0,
     val net: Long = 0,
     /** Quantity already printed to the kitchen; taking a line below it is a void item (docs/ORDERS.md). */
-    @ColumnInfo(defaultValue = "0") val kitchenQty: Long = 0
+    @ColumnInfo(defaultValue = "0") val kitchenQty: Long = 0,
+    /** Name of the owner's preset; empty for a manual discount. */
+    @ColumnInfo(defaultValue = "") val discountName: String = ""
 )
 
 @Entity(tableName = "order_line_modifiers", primaryKeys = ["lineId", "position"])
@@ -186,6 +190,21 @@ data class CashMovementEntity(
     val syncState: String = SyncStates.PENDING
 )
 
+/** Correction of a closed shift's counted cash; the shift itself never changes (docs/PAYMENTS.md → Tutup shift). */
+@Entity(tableName = "shift_adjustments", indices = [Index("shiftId")])
+data class ShiftAdjustmentEntity(
+    @PrimaryKey val id: String,
+    val shiftId: String,
+    val outletId: String,
+    val deviceId: String,
+    val amount: Long,
+    val reason: String,
+    val staffId: String,
+    val approvedByStaffId: String,
+    val occurredAtMillis: Long,
+    val syncState: String = SyncStates.PENDING
+)
+
 /** A manager or owner PIN approval (CLAUDE.md rule 6). */
 @Entity(tableName = "overrides")
 data class OverrideEntity(
@@ -257,6 +276,18 @@ interface SalesDao {
 
     @Query("SELECT * FROM shifts WHERE id = :id")
     suspend fun shift(id: String): ShiftEntity?
+
+    @Query("SELECT * FROM shifts WHERE closedAtMillis IS NOT NULL ORDER BY closedAtMillis DESC LIMIT :limit")
+    fun observeClosedShifts(limit: Int): Flow<List<ShiftEntity>>
+
+    @Insert
+    suspend fun insertShiftAdjustment(row: ShiftAdjustmentEntity)
+
+    @Query("SELECT * FROM shift_adjustments ORDER BY occurredAtMillis, id")
+    fun observeShiftAdjustments(): Flow<List<ShiftAdjustmentEntity>>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM shift_adjustments WHERE shiftId = :shiftId")
+    suspend fun adjusted(shiftId: String): Long
 
     @Insert
     suspend fun insertShift(shift: ShiftEntity)
@@ -403,6 +434,9 @@ interface SalesDao {
     @Insert
     suspend fun insertPayment(payment: PaymentEntity)
 
+    @Query("SELECT * FROM orders WHERE receiptNo = :receiptNo")
+    suspend fun orderByReceipt(receiptNo: String): OrderEntity?
+
     @Insert
     suspend fun insertCashMovement(row: CashMovementEntity)
 
@@ -522,6 +556,12 @@ interface OutboxDao {
 
     @Query("UPDATE overrides SET syncState = :state WHERE id = :id")
     suspend fun setOverrideState(
+        id: String,
+        state: String
+    )
+
+    @Query("UPDATE shift_adjustments SET syncState = :state WHERE id = :id")
+    suspend fun setShiftAdjustmentState(
         id: String,
         state: String
     )

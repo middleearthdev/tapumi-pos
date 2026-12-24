@@ -15,14 +15,14 @@ paid ──► refund (sebagian/penuh, event terpisah, PIN manajer)
 - `voided`: seluruh order batal sebelum bayar. Tidak dihitung penjualan, tetap tampil di laporan void.
   - Keranjang yang belum bernomor (belum pernah disimpan sebagai Open bill atau dibayar) cukup dibuang, tanpa alasan dan tanpa jejak.
   - Order bernomor wajib alasan (pilihan cepat: Pelanggan batal, Salah input, Pesanan uji, atau teks bebas). PIN manajer tidak wajib untuk void order yang belum ke dapur; order yang sudah ke dapur **wajib** PIN manajer (dibangun P3) dan dapur menerima tiket "BATAL" untuk semua yang sudah dicetak. Persetujuannya dicatat di `voidApprovedBy`.
-  - Order yang sudah dibayar sebagian (split tender) **tidak bisa** di-void; selesaikan pembayarannya lalu refund (P4).
 - **Refund** tidak mengubah order: membuat `refunds` + `refund_lines` (item & jumlah, atau nominal), metode pengembalian, alasan, staf, manajer yang menyetujui. Refund tunai mengurangi kas laci shift yang sedang berjalan, bukan shift asal.
   - Bisa **per item** (jumlah per baris) atau **nominal**, boleh bertahap; total refund tidak pernah melebihi yang dibayar (total + pembulatan tunai).
   - Nilai per item: jumlah yang dibayar dibagi ke baris menurut harga bersih plus service dan pajak baris itu sendiri, dijumlah tepat sampai rupiah terakhir (`Refunds.shares`). Mengembalikan 3 buah satu per satu sama nilainya dengan sekaligus.
   - Refund nominal lebih dulu mengurangi sisa: refund item berikutnya dibatasi sisa itu.
   - Refund tunai **tidak** dibulatkan ke pecahan tunai; nilainya persis bagian yang dibayar.
   - Selalu butuh shift terbuka, alasan, dan PIN manajer/owner (tercatat sebagai override `refund`), semuanya jalan offline. Refund masuk `business_date` dan shift saat uang dikembalikan.
-  - Hanya untuk struk yang ada di tablet itu; refund dari perangkat lain belum didukung.
+  - **Struk dari tablet lain:** kasir mengetik nomor struk lengkap di Receipts lalu menekan Search other tablets. Tablet mengambil penjualan itu beserta semua refund-nya dari server (`GET /v1/device/sales`), jadi langkah ini **butuh internet**. Refund keluar dari laci shift yang sedang terbuka di tablet yang melakukan refund; penjualannya tidak dihitung ke shift itu.
+  - Untuk struk milik tablet itu sendiri, refund dari tablet lain juga diambil dulu bila online (maksimal 3 detik). Saat offline refund tetap jalan dengan data lokal; bila ternyata sudah di-refund di tablet lain, server menandai `refund_exceeds_paid`.
 
 ## Baris pesanan
 
@@ -54,9 +54,21 @@ Semua nilai `int64` rupiah. Default per outlet, dapat diubah owner di backoffice
 ## Diskon
 
 - Preset diskon dari backoffice (nama, persen/nominal, berlaku per item/order). Kasir boleh memakai preset tanpa PIN.
+  - Dibuat owner di Menu → Discounts, sampai ke tablet lewat pull. Nama preset disalin ke order atau baris (`order_discount_name`, `discount_name`) dan tercetak di struk; preset yang diubah atau dihapus tidak mengubah pesanan yang sudah memakainya.
 - Diskon manual oleh kasir: sampai batas outlet (default 0 = selalu butuh PIN manajer).
 - Diskon tidak boleh membuat baris/order negatif.
 - Promo otomatis: backlog.
+
+## Pindah meja dan split bill
+
+- **Pindah meja** = mengganti nama atau nomor meja (teks bebas) di Open bill lewat Move table. Nomor struk tidak berubah. Tidak ada daftar meja di edisi Counter.
+- **Split bill** per item: kasir memilih item, atau sebagian jumlahnya, yang pindah ke Open bill baru. Bill baru punya nomor struk, nomor antrean, pajak, dan pembayaran sendiri. Minimal satu item harus tersisa di bill asal.
+  - Ini satu-satunya cara patungan: tiap bill dibayar penuh dengan satu metode (`PAYMENTS.md`).
+  - Diskon persen ikut ke kedua bill. Diskon rupiah (baris dan order) dibagi menurut nilai item, sisa pembulatan tetap di bill asal, jadi total diskon kedua bill sama dengan sebelumnya.
+  - Jumlah yang sudah ke dapur ikut pindah lebih dulu; tidak ada item yang tercetak dua kali sebagai pesanan baru.
+  - Baris yang pindah mendapat ID baru, karena baris lama masih ada di server sampai snapshot bill asal diterima.
+- Keduanya jalan offline. Di preset Dengan dapur, item yang sudah dikirim dicetak sebagai tiket "PINDAH" (dari nomor/nama lama ke yang baru).
+- Test: `BillAndShiftTest`.
 
 ## Nomor struk
 

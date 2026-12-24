@@ -94,5 +94,22 @@ object Migrations {
             }
         }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    /** v6: discount presets, corrections of closed shifts, and the preset name on what was sold. */
+    val MIGRATION_5_6 =
+        object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "CREATE TABLE IF NOT EXISTS `discount_presets` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, `value` INTEGER NOT NULL, `scope` TEXT NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE TABLE IF NOT EXISTS `shift_adjustments` (`id` TEXT NOT NULL, `shiftId` TEXT NOT NULL, `outletId` TEXT NOT NULL, `deviceId` TEXT NOT NULL, `amount` INTEGER NOT NULL, `reason` TEXT NOT NULL, `staffId` TEXT NOT NULL, `approvedByStaffId` TEXT NOT NULL, `occurredAtMillis` INTEGER NOT NULL, `syncState` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE INDEX IF NOT EXISTS `index_shift_adjustments_shiftId` ON `shift_adjustments` (`shiftId`)",
+                    "ALTER TABLE `orders` ADD COLUMN `orderDiscountName` TEXT NOT NULL DEFAULT ''",
+                    "ALTER TABLE `order_lines` ADD COLUMN `discountName` TEXT NOT NULL DEFAULT ''",
+                    // an older app skipped presets it did not know, so master data is pulled from the start once
+                    "DELETE FROM `sync_state` WHERE `key` = 'pull_cursor'"
+                ).forEach(db::execSQL)
+                SalesGuards.installAdjustments(db)
+            }
+        }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }

@@ -7,14 +7,16 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 | Prefix | Pemakai | Auth |
 |---|---|---|
 | `/v1/device/pairing` | Perangkat baru | publik + kode pairing |
-| `/v1/device/sync/push`, `/v1/device/sync/pull` | Aplikasi kasir | token perangkat (Bearer). Pull dibangun di P1 (`?cursor=`, halaman `{nextCursor, hasMore, outlet?, categories, items, modifierGroups, staff}`), push di P3 (`{items: [{id, entity, order|shift|cashMovement|override}]}` ≤ 100 → `{results, serverTime}`) |
+| `/v1/device/sync/push`, `/v1/device/sync/pull` | Aplikasi kasir | token perangkat (Bearer). Pull dibangun di P1 (`?cursor=`, halaman `{nextCursor, hasMore, outlet?, categories, items, modifierGroups, staff, discountPresets}`), push di P3 (`{items: [{id, entity, order|shift|cashMovement|override}]}` ≤ 100 → `{results, serverTime}`) |
 | `/v1/device/me` | Aplikasi kasir | token perangkat |
+| `/v1/device/sales?receiptNo=` | Aplikasi kasir | token perangkat; penjualan lunas di outlet yang sama beserta semua refund-nya, untuk refund di tablet lain (online). 404 bila belum tersinkron, belum lunas, atau milik outlet lain |
 | `/v1/device/staff/{id}/activate` | Aplikasi kasir | token perangkat + kode aktivasi 8 angka; menyetel PIN staf (online) |
 | `/v1/backoffice/*` | Web backoffice (owner) | cookie sesi |
 | `/v1/backoffice/outlets/{id}/catalog`, `…/categories*`, `…/items*` (+ `/availability`), `…/modifier-groups*` | owner | katalog, Varian, Tambahan, Tidak tersedia (P1); metode bayar diatur di pengaturan outlet (P2) |
 | `/v1/backoffice/outlets/{id}/devices*`, `…/device-pairings*` | owner | daftar & cabut perangkat, buat/pantau/batalkan kode pairing |
 | `/v1/backoffice/staff*` | owner | staf lintas outlet (penugasan outlet di body), `…/{id}/activation` membuat kode PIN |
 | `/v1/backoffice/reports/*` | owner | ringkasan, per item, per metode, per shift, void & refund, per jam, pajak (`REPORTS.md`); CSV dibuat di browser |
+| `/v1/admin/*` | Web admin platform (tim Tapumi) | cookie sesi admin `pasid`; merchant, outlet, perangkat, audit, admin (`ADMIN.md`) |
 | `/v1/auth/*` | owner | Google (`/google/login`, `/google/callback`, di luar kontrak), `session`, `logout`, dev login; passkey menyusul |
 | `/v1/backoffice/outlets`, `/v1/backoffice/outlets/{id}` | owner | daftar outlet; baca & ganti pengaturan (pajak, service, hari bisnis, pembulatan, struk; sejak P2 juga preset Counter, tipe pesanan, nama pesanan, metode bayar, batas kas keluar, blind close, kunci otomatis). Edisi tidak bisa diubah di sini. Validasi gagal → 400 `validation_failed`, `detail` berisi baris `field: pesan` |
 

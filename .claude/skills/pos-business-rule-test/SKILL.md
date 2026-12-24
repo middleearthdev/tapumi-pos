@@ -20,7 +20,7 @@ description: Tulis test untuk aturan bisnis Tapumi POS (perhitungan harga/pajak/
 | Pembulatan | tunai saja, tidak mengubah pajak, mode ke bawah vs terdekat |
 | Overflow | 999 baris × harga besar tetap `int64` benar |
 | Hari bisnis | 03:59 vs 04:00 lokal; Jakarta vs Jayapura di instant UTC sama; nomor struk berganti di 04:00 |
-| Shift | `expected_cash` dengan kembalian, split tender, refund tunai di shift lain, kas masuk/keluar; satu shift terbuka per perangkat; shift tertutup immutable |
+| Shift | `expected_cash` dengan kembalian, bayar tunai kurang ditolak, refund tunai di shift lain, kas masuk/keluar; satu shift terbuka per perangkat; shift tertutup immutable |
 | Void/refund | void sebelum bayar; void item terkirim butuh override; refund > sisa ditolak; refund tidak mengubah order |
 | Override | aksi terlindung tanpa PIN manajer ditolak; PIN kasir tidak bisa menyetujui |
 | Sinkron | push sama 2× = 1 order; batch terputus lalu diulang; hitungan beda → diterima + `price_mismatch`; perangkat dicabut menolak event setelah `revoked_at` saja |

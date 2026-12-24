@@ -115,3 +115,22 @@ SELECT * FROM items WHERE outlet_id = @outlet_id AND change_seq > @after ORDER B
 
 -- name: PullModifierGroups :many
 SELECT * FROM modifier_groups WHERE outlet_id = @outlet_id AND change_seq > @after ORDER BY change_seq LIMIT @lim;
+
+-- name: ListDiscountPresets :many
+SELECT * FROM discount_presets WHERE outlet_id = @outlet_id AND deleted_at IS NULL ORDER BY position, name, id;
+
+-- name: InsertDiscountPreset :one
+INSERT INTO discount_presets (id, merchant_id, outlet_id, name, kind, value, scope, position)
+VALUES (@id, app_merchant_id(), @outlet_id, @name, @kind, @value, @scope, @position)
+RETURNING *;
+
+-- name: UpdateDiscountPreset :one
+UPDATE discount_presets SET name = @name, kind = @kind, value = @value, scope = @scope, position = @position
+WHERE id = @id AND outlet_id = @outlet_id AND deleted_at IS NULL
+RETURNING *;
+
+-- name: DeleteDiscountPreset :execrows
+UPDATE discount_presets SET deleted_at = now() WHERE id = @id AND outlet_id = @outlet_id AND deleted_at IS NULL;
+
+-- name: PullDiscountPresets :many
+SELECT * FROM discount_presets WHERE outlet_id = @outlet_id AND change_seq > @after ORDER BY change_seq LIMIT @lim;
