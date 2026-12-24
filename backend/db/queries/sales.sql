@@ -23,12 +23,12 @@ INSERT INTO orders (id, merchant_id, outlet_id, device_id, shift_id, staff_id, s
   receipt_no, queue_no, business_date, opened_at, closed_at, order_discount_kind, order_discount_value,
   order_discount_approved_by, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, gross,
   discount_total, subtotal, service, tax, total, rounding_amount, void_reason, voided_by, void_approved_by, flags,
-  received_at)
+  received_at, order_discount_name)
 VALUES (@id, app_merchant_id(), @outlet_id, @device_id, @shift_id, @staff_id, 'open', @order_type, @customer_name,
   @receipt_no, sqlc.narg(queue_no), @business_date, @opened_at, sqlc.narg(closed_at), sqlc.narg(order_discount_kind),
   @order_discount_value, sqlc.narg(order_discount_approved_by), @tax_rate_bp, @tax_label, @tax_inclusive,
   @service_rate_bp, @service_taxable, @gross, @discount_total, @subtotal, @service, @tax, @total, @rounding_amount,
-  @void_reason, sqlc.narg(voided_by), sqlc.narg(void_approved_by), @flags, @received_at);
+  @void_reason, sqlc.narg(voided_by), sqlc.narg(void_approved_by), @flags, @received_at, @order_discount_name);
 
 -- name: UpdateOpenOrder :exec
 UPDATE orders SET shift_id = @shift_id, staff_id = @staff_id, order_type = @order_type, customer_name = @customer_name,
@@ -39,7 +39,8 @@ UPDATE orders SET shift_id = @shift_id, staff_id = @staff_id, order_type = @orde
   service_rate_bp = @service_rate_bp, service_taxable = @service_taxable, gross = @gross,
   discount_total = @discount_total, subtotal = @subtotal, service = @service, tax = @tax, total = @total,
   rounding_amount = @rounding_amount, void_reason = @void_reason, voided_by = sqlc.narg(voided_by),
-  void_approved_by = sqlc.narg(void_approved_by), flags = @flags, received_at = @received_at
+  void_approved_by = sqlc.narg(void_approved_by), flags = @flags, received_at = @received_at,
+  order_discount_name = @order_discount_name
 WHERE id = @id;
 
 -- name: SetOrderStatus :exec
@@ -51,10 +52,10 @@ DELETE FROM order_lines WHERE order_id = @order_id;
 -- name: InsertOrderLine :exec
 INSERT INTO order_lines (id, merchant_id, order_id, position, item_id, variant_id, item_name, variant_name,
   category_name, unit_price, quantity, note, taxable, service_applies, discount_kind, discount_value,
-  discount_approved_by, gross, line_discount, order_discount, line_net, modifiers)
+  discount_approved_by, gross, line_discount, order_discount, line_net, modifiers, discount_name)
 VALUES (@id, app_merchant_id(), @order_id, @position, @item_id, @variant_id, @item_name, @variant_name,
   @category_name, @unit_price, @quantity, @note, @taxable, @service_applies, sqlc.narg(discount_kind), @discount_value,
-  sqlc.narg(discount_approved_by), @gross, @line_discount, @order_discount, @line_net, @modifiers);
+  sqlc.narg(discount_approved_by), @gross, @line_discount, @order_discount, @line_net, @modifiers, @discount_name);
 
 -- name: InsertPayment :exec
 INSERT INTO payments (id, merchant_id, order_id, shift_id, method_code, amount, tendered, change, reference,
@@ -93,6 +94,29 @@ SELECT o.status, (o.total + o.rounding_amount)::bigint AS paid,
   (SELECT coalesce(sum(r.amount), 0) FROM refunds r WHERE r.order_id = o.id)::bigint AS refunded
 FROM orders o WHERE o.id = @id AND o.outlet_id = @outlet_id
 FOR UPDATE OF o;
+
+-- name: InsertShiftAdjustment :execrows
+INSERT INTO shift_adjustments (id, merchant_id, outlet_id, device_id, shift_id, amount, reason, staff_id, approved_by,
+  occurred_at, received_at)
+VALUES (@id, app_merchant_id(), @outlet_id, @device_id, @shift_id, @amount, @reason, @staff_id, @approved_by,
+  @occurred_at, @received_at)
+ON CONFLICT (id) DO NOTHING;
+
+-- name: FindPaidOrder :one
+SELECT * FROM orders WHERE outlet_id = @outlet_id AND receipt_no = upper(@receipt_no::text) AND status = 'paid';
+
+-- name: ListOrderLines :many
+SELECT * FROM order_lines WHERE order_id = @order_id ORDER BY position, id;
+
+-- name: ListOrderPayments :many
+SELECT * FROM payments WHERE order_id = @order_id ORDER BY occurred_at, id;
+
+-- name: ListOrderRefunds :many
+SELECT * FROM refunds WHERE order_id = @order_id AND outlet_id = @outlet_id ORDER BY occurred_at, id;
+
+-- name: ListOrderRefundLines :many
+SELECT l.* FROM refund_lines l JOIN refunds r ON r.id = l.refund_id
+WHERE r.order_id = @order_id AND r.outlet_id = @outlet_id ORDER BY l.refund_id, l.order_line_id;
 
 -- name: UpsertPushRejection :exec
 INSERT INTO push_rejections (outbox_id, merchant_id, outlet_id, device_id, entity, code, received_at)

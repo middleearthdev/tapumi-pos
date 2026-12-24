@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@tapumi-pos/api-client": "0.1.0",
+    "@tapumi-pos/ui": "0.1.0",
     "@types/qrcode": "1.5.5",
     "next": "16.4.6",
     "qrcode": "1.5.4",

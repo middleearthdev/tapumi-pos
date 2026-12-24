@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import id.tapumi.pos.api.generated.models.SyncPull
 import id.tapumi.pos.auth.Clock
 import id.tapumi.pos.db.CategoryEntity
+import id.tapumi.pos.db.DiscountPresetEntity
 import id.tapumi.pos.db.ItemEntity
 import id.tapumi.pos.db.ItemModifierGroupEntity
 import id.tapumi.pos.db.ModifierEntity
@@ -109,6 +110,12 @@ class MasterDataSync(
             catalog.upsertGroups(liveGroups.map { ModifierGroupEntity(it.id, it.name, it.minSelect, it.maxSelect, it.position) })
             catalog.upsertModifiers(
                 liveGroups.flatMap { g -> g.modifiers.mapIndexed { i, m -> ModifierEntity(m.id, g.id, m.name, m.price, m.available, i) } }
+            )
+
+            val (deadPresets, livePresets) = page.discountPresets.partition { it.deleted }
+            catalog.deleteDiscountPresets(deadPresets.map { it.id })
+            catalog.upsertDiscountPresets(
+                livePresets.map { DiscountPresetEntity(it.id, it.name, it.kind.value, it.`value`, it.scope.value, it.position) }
             )
 
             val (deadStaff, liveStaff) = page.staff.partition { it.deleted }

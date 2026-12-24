@@ -67,9 +67,10 @@ class AppRegisterPrinter(
                 Sales.KitchenSend.Kind.New -> TicketKind.New
                 Sales.KitchenSend.Kind.Add -> TicketKind.Add
                 Sales.KitchenSend.Kind.Void -> TicketKind.Void
+                Sales.KitchenSend.Kind.Moved -> TicketKind.Moved
             }
         val items = send.lines.map { KitchenItem(it.qty, it.name, it.variant, it.modifiers, it.note) }
-        val doc = docs.kitchenTicket(send.orderId, kind, items) ?: return
+        val doc = docs.kitchenTicket(send.orderId, kind, items, send.from) ?: return
         printers.print(PrintKind.Kitchen, config, KitchenTicketRenderer.render(doc, config.paper))
     }
 

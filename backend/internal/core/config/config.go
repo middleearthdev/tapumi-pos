@@ -17,7 +17,9 @@ type Config struct {
 	LogLevel    string
 	Version     string
 	// BackofficeURL is the backoffice origin used for the Google redirect (docs/AUTH.md).
-	BackofficeURL      string
+	BackofficeURL string
+	// AdminURL is the platform admin origin (docs/ADMIN.md).
+	AdminURL           string
 	GoogleClientID     string
 	GoogleClientSecret string
 	// TrustProxy is true when Caddy sits in front and appends the client IP to X-Forwarded-For.
@@ -45,6 +47,7 @@ func Load(getenv func(string) string) (Config, error) {
 		Version:     or(getenv("APP_VERSION"), "dev"),
 
 		BackofficeURL:      strings.TrimRight(or(getenv("BACKOFFICE_URL"), "http://localhost:3100"), "/"),
+		AdminURL:           strings.TrimRight(or(getenv("ADMIN_URL"), "http://localhost:3200"), "/"),
 		GoogleClientID:     getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
 		TrustProxy:         getenv("TRUST_PROXY") == "true",
@@ -66,6 +69,9 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if c.Env != EnvDevelopment && !strings.HasPrefix(c.BackofficeURL, "https://") {
 		errs = append(errs, errors.New("BACKOFFICE_URL must be https outside development"))
+	}
+	if c.Env != EnvDevelopment && !strings.HasPrefix(c.AdminURL, "https://") {
+		errs = append(errs, errors.New("ADMIN_URL must be https outside development"))
 	}
 	return c, errors.Join(errs...)
 }

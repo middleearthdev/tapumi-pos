@@ -31,8 +31,12 @@ GROUP BY method_code ORDER BY sum(amount) DESC, method_code;
 -- name: ReportShifts :many
 SELECT s.id, s.business_date, o.name AS outlet_name, d.device_code, coalesce(ob.name, '')::text AS opened_by_name,
   s.opened_at, coalesce(cb.name, '')::text AS closed_by_name, s.closed_at, s.opening_cash, s.expected_cash,
-  s.counted_cash, s.difference, s.close_note
+  s.counted_cash, s.difference, s.close_note, coalesce(a.amount, 0)::bigint AS adjustment, coalesce(a.note, '')::text AS adjustment_note
 FROM shifts s
+LEFT JOIN LATERAL (
+  SELECT sum(x.amount) AS amount, string_agg(x.reason || coalesce(' (' || ap.name || ')', ''), '; ' ORDER BY x.occurred_at, x.id) AS note
+  FROM shift_adjustments x LEFT JOIN staff ap ON ap.id = x.approved_by WHERE x.shift_id = s.id
+) a ON true
 JOIN outlets o ON o.id = s.outlet_id
 JOIN devices d ON d.id = s.device_id
 LEFT JOIN staff ob ON ob.id = s.opened_by

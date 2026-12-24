@@ -73,6 +73,8 @@ fun CartPanel(
     onSaveBill: () -> Unit,
     onVoid: () -> Unit,
     onCharge: () -> Unit,
+    onMove: () -> Unit,
+    onSplit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxSize().background(Color.White)) {
@@ -100,6 +102,14 @@ fun CartPanel(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Totals(order, payments)
+            val canSplit = payments.isEmpty() && lines.sumOf { it.qty } > 1
+            val canMove = order.status == OrderEntity.OPEN
+            if (canSplit || canMove) {
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (canSplit) SoftButton(stringResource(R.string.split_action), onSplit, Modifier.weight(1f))
+                    if (canMove) SoftButton(stringResource(R.string.move_action), onMove, Modifier.weight(1f))
+                }
+            }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SoftButton(stringResource(R.string.cart_discount), onDiscount, Modifier.weight(1f))
                 SoftButton(stringResource(R.string.cart_save_bill), onSaveBill, Modifier.weight(1f))
@@ -164,7 +174,8 @@ private fun CartHeader(
                 }
             }
         }
-        if (policy.asksName) NameField(order, policy, onInfo)
+        // a saved bill changes its name through Move table, so the kitchen hears about it
+        if (policy.asksName && order.status != OrderEntity.OPEN) NameField(order, policy, onInfo)
     }
 }
 
@@ -228,7 +239,12 @@ private fun CartLine(
             ).joinToString(" · ")
             if (detail.isNotEmpty()) Text(detail, fontSize = 13.sp, color = PosColors.muted)
             if (line.lineDiscount > 0) {
-                Text(stringResource(R.string.cart_line_discount, formatRupiah(line.lineDiscount)), fontSize = 13.sp, color = PosColors.okFg)
+                val off = stringResource(R.string.cart_line_discount, formatRupiah(line.lineDiscount))
+                Text(
+                    listOf(line.discountName, off).filter { it.isNotBlank() }.joinToString(" · "),
+                    fontSize = 13.sp,
+                    color = PosColors.okFg
+                )
             }
             if (showKitchen) {
                 when {
@@ -265,7 +281,11 @@ private fun Totals(
     payments: List<PaymentEntity>
 ) {
     AmountRow(stringResource(R.string.cart_subtotal), order.gross)
-    if (order.discountTotal > 0) AmountRow(stringResource(R.string.cart_discount_total), -order.discountTotal)
+    if (order.discountTotal > 0) {
+        val name = order.orderDiscountName
+        val label = stringResource(R.string.cart_discount_total)
+        AmountRow(if (name.isBlank()) label else "$label ($name)", -order.discountTotal)
+    }
     if (order.service > 0) AmountRow(stringResource(R.string.cart_service, percent(order.serviceRateBp)), order.service)
     if (order.tax > 0) {
         val label = "${order.taxLabel} ${percent(order.taxRateBp)}"

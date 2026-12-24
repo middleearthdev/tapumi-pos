@@ -4,7 +4,7 @@
 
 - Rilis pertama **tanpa payment gateway**. Semua metode non-tunai **dicatat** oleh kasir setelah pelanggan membayar di luar aplikasi (scan QRIS statis outlet, gesek di EDC bank, transfer).
 - Aplikasi tidak pernah meminta, menampilkan, atau menyimpan data kartu (nomor, CVV, PIN). Nomor referensi EDC/QRIS (approval code, 4–12 karakter) opsional.
-- Satu order bisa dibayar beberapa metode (split tender). Order `paid` bila Σ pembayaran ≥ total (tunai boleh lebih → kembalian).
+- **Satu order dibayar penuh dengan satu metode.** Tidak ada bayar sebagian atau campur metode (keputusan founder 2026-12-24: hampir tidak pernah dipakai dan membingungkan kasir). Pelanggan yang patungan memakai Split bill per item (`ORDERS.md`).
 
 ## Metode
 
@@ -18,7 +18,7 @@
 | `other` | nama dari owner | Metode tambahan buatan owner (mis. voucher kertas) |
 
 - Owner mengaktifkan metode per outlet (`payment_methods`, minimal satu). Metode `other` belum dibuat di P2.
-- **Split tender:** satu order boleh dibayar beberapa metode berurutan. Hanya tunai yang menerima uang lebih dari sisa tagihan (kembalian); non-tunai di atas sisa ditolak. Pembulatan tunai dihitung dari sisa tagihan saat tunai melunasi, dicatat sebagai `rounding_amount` di order.
+- **Nominal:** hanya tunai yang boleh lebih dari tagihan (kembalian); tunai yang kurang ditolak. Non-tunai selalu sebesar tagihan, jadi kasir tidak mengetik nominal. Pembulatan tunai dicatat sebagai `rounding_amount` di order. Skema `payments` dan server tetap menerima beberapa baris per order, supaya penjualan dari versi lama tidak pernah ditolak.
 - Nominal cepat tunai: uang pas, lalu pembulatan ke atas ke Rp1.000, Rp5.000, Rp10.000, Rp50.000, Rp100.000 yang lebih besar dari sisa (maksimal 4 tombol, tanpa duplikat).
 - Nomor referensi non-tunai opsional, huruf dan angka saja, maksimal 12 karakter (cukup untuk 4 digit terakhir atau nomor approval EDC, bukan nomor kartu). QRIS statis: owner bisa upload gambar QRIS outlet untuk ditampilkan di layar pelanggan/tablet (opsional, **bukan** QR dinamis).
 - Metode non-tunai tidak memengaruhi kas laci.
@@ -36,6 +36,8 @@
   4. Ringkasan shift dicetak (total per metode, jumlah transaksi, void, refund, selisih).
   - **Blind close** (opsi outlet, default aktif): kasir tidak melihat `expected_cash` sebelum menginput hitungan.
 - Shift tertutup immutable. Koreksi = event `shift_adjustment` oleh manajer/owner dengan alasan.
+  - **Dibangun:** Past shifts (tab Shift dan layar Open shift) menampilkan 30 shift terakhir yang ditutup di tablet itu. Manajer mengisi uang tunai yang benar; yang disimpan adalah selisihnya terhadap hitungan sebelumnya, plus alasan dan PIN. Jalan offline, boleh lebih dari sekali.
+  - Baris shift, termasuk selisih saat ditutup, tidak berubah. Laporan menampilkan selisih awal, koreksi, dan selisih akhir.
 - Shift yang lupa ditutup melewati `business_date` tetap terbuka; aplikasi mengingatkan, laporan memakai `business_date` tiap transaksi.
 - Open bill yang belum dibayar saat tutup shift: dipindah ke shift berikutnya di perangkat yang sama saat shift baru dibuka (peringatan di layar tutup shift: backlog).
 - Di P2 tunai masuk dihitung bersih (`payments.amount` tunai = bagian tagihan yang dibayar tunai, kembalian sudah dikurangkan), jadi `expected_cash = opening_cash + tunai bersih - refund tunai + kas masuk - kas keluar`. Vektor bersama: `testdata/cash_vectors.json`.
@@ -48,8 +50,8 @@ Pencatatan setoran kas ke bank/owner per hari: backlog setelah MVP.
 
 ## Test wajib
 
-- `expected_cash` untuk kombinasi tunai, split tender, kembalian, refund tunai di shift lain, kas masuk/keluar.
+- `expected_cash` untuk kombinasi tunai, non-tunai, kembalian, refund tunai di shift lain, kas masuk/keluar.
 - Tidak bisa membuat order tanpa shift terbuka; tidak bisa membuka dua shift di satu perangkat.
-- Shift tertutup tidak bisa diubah; adjustment tercatat terpisah.
+- Shift tertutup tidak bisa diubah; adjustment tercatat terpisah (`BillAndShiftTest`, `TestShiftAdjustmentLeavesTheClosedShiftAndCountsInReports`).
 - Pembulatan tunai tidak mengubah dasar pajak.
 - Di P2 tercakup oleh `core/order` (`OrderRulesTest`), `core/sales` (`SalesDayTest`, satu hari jualan di emulator) dan pagar SQLite (`SalesGuardsTest`).

@@ -108,7 +108,7 @@ func (s *Server) GetPaymentTotals(ctx context.Context, req apigen.GetPaymentTota
 	}
 	for _, sh := range shifts {
 		if sh.Difference != nil {
-			out.CashDifference += *sh.Difference
+			out.CashDifference += *sh.Difference + sh.Adjustment
 		}
 	}
 	return out, nil
@@ -130,7 +130,7 @@ func (s *Server) GetShiftReport(ctx context.Context, req apigen.GetShiftReportRe
 			Id: r.ID, BusinessDate: openapi_types.Date{Time: r.BusinessDate.Time}, OutletName: r.OutletName, DeviceCode: r.DeviceCode,
 			OpenedBy: r.OpenedByName, OpenedAt: r.OpenedAt, ClosedBy: optStr(r.ClosedByName), ClosedAt: r.ClosedAt,
 			OpeningCash: r.OpeningCash, ExpectedCash: r.ExpectedCash, CountedCash: r.CountedCash, Difference: r.Difference,
-			Note: r.CloseNote,
+			Note: r.CloseNote, Adjustment: r.Adjustment, AdjustmentNote: r.AdjustmentNote,
 		}
 	}
 	return apigen.GetShiftReport200JSONResponse{Items: items}, nil

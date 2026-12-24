@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { BrandLogo } from "@tapumi-pos/ui";
 import { useRouter, useSearchParams } from "next/navigation";
 
 const errors: Record<string, string> = {
@@ -29,10 +30,12 @@ function DevLogin() {
   }
 
   return (
-    <form onSubmit={submit} className="dev-login">
-      <label htmlFor="dev-email">Dev sign-in (hanya development)</label>
+    <form onSubmit={submit} className="form">
+      <label htmlFor="dev-email" className="login-divider">
+        Dev sign-in (hanya development)
+      </label>
       <input id="dev-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <button type="submit" className="secondary">
+      <button type="submit" className="btn">
         Sign in
       </button>
       {error && <p className="error">{error}</p>}
@@ -44,13 +47,22 @@ function Login() {
   const code = useSearchParams().get("error");
   return (
     <main className="login">
-      <h1>Sign in</h1>
-      <p className="muted">Masuk ke backoffice Tapumi POS dengan akun Google yang didaftarkan sebagai owner.</p>
-      {code && <p className="error">{errors[code] ?? "Gagal masuk. Coba lagi."}</p>}
-      <a className="button" href="/v1/auth/google/login">
-        Sign in with Google
-      </a>
-      {process.env.NODE_ENV === "development" && <DevLogin />}
+      <section className="card">
+        <BrandLogo height={44} />
+        <div>
+          <h1 className="sr">Sign in</h1>
+          <p className="muted">Masuk ke backoffice Tapumi POS dengan akun Google yang didaftarkan sebagai owner.</p>
+        </div>
+        {code && (
+          <p className="error" role="alert">
+            {errors[code] ?? "Gagal masuk. Coba lagi."}
+          </p>
+        )}
+        <a className="btn btn-primary" href="/v1/auth/google/login">
+          Sign in with Google
+        </a>
+        {process.env.NODE_ENV === "development" && <DevLogin />}
+      </section>
     </main>
   );
 }

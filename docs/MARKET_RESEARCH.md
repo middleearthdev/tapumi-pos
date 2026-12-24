@@ -124,7 +124,7 @@ Aturan agar tidak menjadi "satu POS untuk semua":
 | 2 | **Table** | Nilai per pelanggan lebih tinggi, tetapi butuh open bill lintas perangkat (Keputusan terbuka #9, sekarang "per perangkat") dan HP pelayan, yaitu sinkron LAN/online yang jauh lebih sulit di dunia offline-first. |
 | 3 | **Bakery** | Pasar jelas dan kurang dilayani dengan baik (POS F&B tidak punya pre-order; POS retail tidak paham F&B), tetapi butuh stok & kedaluwarsa yang belum ada di inti. |
 
-Dengan urutan ini, MVP saat ini **dipersempit**: "dine-in sederhana" tetap ada sebatas open bill ringan di satu perangkat (jenis usaha #3). Denah meja, HP pelayan, dan split bill masuk ke edisi Table, tidak ditambal ke Counter.
+Dengan urutan ini, MVP saat ini **dipersempit**: "dine-in sederhana" tetap ada sebatas open bill ringan di satu perangkat (jenis usaha #3). Denah meja, HP pelayan, dan open bill lintas perangkat masuk ke edisi Table. **Keputusan 2026-12-24:** split bill per item dan pindah meja (teks bebas) ikut dibangun di Counter.
 
 ## 6. Celah yang bisa dimanfaatkan
 

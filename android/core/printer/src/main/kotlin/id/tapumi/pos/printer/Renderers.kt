@@ -37,12 +37,12 @@ object ReceiptRenderer {
                 l.text("+ $name" + if (price > 0) " (${formatRupiah(price)})" else "", indent = 3)
             }
             if (item.note.isNotBlank()) l.text("Catatan: ${item.note}", indent = 3)
-            if (item.lineDiscount > 0) l.row("Diskon", "-" + formatRupiah(item.lineDiscount), indent = 3)
+            if (item.lineDiscount > 0) l.row(item.discountName.ifBlank { "Diskon" }, "-" + formatRupiah(item.lineDiscount), indent = 3)
         }
         l.divider()
         l.row("Subtotal", formatRupiah(d.gross))
         val orderDiscount = d.discountTotal - d.items.sumOf { it.lineDiscount }
-        if (orderDiscount > 0) l.row("Diskon", "-" + formatRupiah(orderDiscount))
+        if (orderDiscount > 0) l.row(d.discountName.ifBlank { "Diskon" }, "-" + formatRupiah(orderDiscount))
         if (d.service > 0) l.row("Service ${Labels.rate(d.serviceRateBp)}", formatRupiah(d.service))
         if (d.tax > 0 && !d.taxInclusive) l.row("${d.taxLabel} ${Labels.rate(d.taxRateBp)}", formatRupiah(d.tax))
         if (d.rounding != 0L) l.row("Pembulatan", formatRupiah(d.rounding))
@@ -116,8 +116,10 @@ object KitchenTicketRenderer {
         when (d.kind) {
             TicketKind.Void -> l.text("BATAL", Align.Center, bold = true, large = true)
             TicketKind.Add -> l.text("TAMBAHAN", Align.Center, bold = true, large = true)
+            TicketKind.Moved -> l.text("PINDAH", Align.Center, bold = true, large = true)
             TicketKind.New -> Unit
         }
+        if (d.kind == TicketKind.Moved && d.movedFrom.isNotBlank()) l.text("Dari ${d.movedFrom} ke", Align.Center)
         l.text(d.queueNo?.let { "#$it" } ?: d.receiptNo, Align.Center, bold = true, large = true)
         l.text(Labels.orderType(d.orderType), Align.Center, bold = true)
         if (d.customerName.isNotBlank()) l.text(d.customerName, Align.Center)

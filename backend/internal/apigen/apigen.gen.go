@@ -17,6 +17,75 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AdminAttentionKind.
+const (
+	DeviceRejected  AdminAttentionKind = "device_rejected"
+	DeviceStale     AdminAttentionKind = "device_stale"
+	NoSales         AdminAttentionKind = "no_sales"
+	OnboardingStuck AdminAttentionKind = "onboarding_stuck"
+)
+
+// Valid indicates whether the value is a known member of the AdminAttentionKind enum.
+func (e AdminAttentionKind) Valid() bool {
+	switch e {
+	case DeviceRejected:
+		return true
+	case DeviceStale:
+		return true
+	case NoSales:
+		return true
+	case OnboardingStuck:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminAuditKind.
+const (
+	AuditAdmin    AdminAuditKind = "admin"
+	AuditMerchant AdminAuditKind = "merchant"
+	AuditOutlet   AdminAuditKind = "outlet"
+	AuditOwner    AdminAuditKind = "owner"
+)
+
+// Valid indicates whether the value is a known member of the AdminAuditKind enum.
+func (e AdminAuditKind) Valid() bool {
+	switch e {
+	case AuditAdmin:
+		return true
+	case AuditMerchant:
+		return true
+	case AuditOutlet:
+		return true
+	case AuditOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminHealthName.
+const (
+	Database AdminHealthName = "database"
+	Redis    AdminHealthName = "redis"
+	Worker   AdminHealthName = "worker"
+)
+
+// Valid indicates whether the value is a known member of the AdminHealthName enum.
+func (e AdminHealthName) Valid() bool {
+	switch e {
+	case Database:
+		return true
+	case Redis:
+		return true
+	case Worker:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CashRoundingMode.
 const (
 	CashRoundingModeDown    CashRoundingMode = "down"
@@ -95,6 +164,24 @@ func (e DevicePairingStatusStatus) Valid() bool {
 	case Paired:
 		return true
 	case Pending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DiscountScope.
+const (
+	DiscountScopeLine  DiscountScope = "line"
+	DiscountScopeOrder DiscountScope = "order"
+)
+
+// Valid indicates whether the value is a known member of the DiscountScope enum.
+func (e DiscountScope) Valid() bool {
+	switch e {
+	case DiscountScopeLine:
+		return true
+	case DiscountScopeOrder:
 		return true
 	default:
 		return false
@@ -286,11 +373,12 @@ func (e PushDiscountKind) Valid() bool {
 
 // Defines values for PushEntity.
 const (
-	PushEntityCashMovement PushEntity = "cash_movement"
-	PushEntityOrder        PushEntity = "order"
-	PushEntityOverride     PushEntity = "override"
-	PushEntityRefund       PushEntity = "refund"
-	PushEntityShift        PushEntity = "shift"
+	PushEntityCashMovement    PushEntity = "cash_movement"
+	PushEntityOrder           PushEntity = "order"
+	PushEntityOverride        PushEntity = "override"
+	PushEntityRefund          PushEntity = "refund"
+	PushEntityShift           PushEntity = "shift"
+	PushEntityShiftAdjustment PushEntity = "shift_adjustment"
 )
 
 // Valid indicates whether the value is a known member of the PushEntity enum.
@@ -305,6 +393,8 @@ func (e PushEntity) Valid() bool {
 	case PushEntityRefund:
 		return true
 	case PushEntityShift:
+		return true
+	case PushEntityShiftAdjustment:
 		return true
 	default:
 		return false
@@ -404,6 +494,111 @@ const (
 func (e ClientHeader) Valid() bool {
 	switch e {
 	case ClientHeaderWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminCreateAdminParamsXPosClient.
+const (
+	AdminCreateAdminParamsXPosClientWeb AdminCreateAdminParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AdminCreateAdminParamsXPosClient enum.
+func (e AdminCreateAdminParamsXPosClient) Valid() bool {
+	switch e {
+	case AdminCreateAdminParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminSetAdminActiveParamsXPosClient.
+const (
+	AdminSetAdminActiveParamsXPosClientWeb AdminSetAdminActiveParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AdminSetAdminActiveParamsXPosClient enum.
+func (e AdminSetAdminActiveParamsXPosClient) Valid() bool {
+	switch e {
+	case AdminSetAdminActiveParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogoutAdminParamsXPosClient.
+const (
+	LogoutAdminParamsXPosClientWeb LogoutAdminParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the LogoutAdminParamsXPosClient enum.
+func (e LogoutAdminParamsXPosClient) Valid() bool {
+	switch e {
+	case LogoutAdminParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminCreateMerchantParamsXPosClient.
+const (
+	AdminCreateMerchantParamsXPosClientWeb AdminCreateMerchantParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AdminCreateMerchantParamsXPosClient enum.
+func (e AdminCreateMerchantParamsXPosClient) Valid() bool {
+	switch e {
+	case AdminCreateMerchantParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminUpdateMerchantParamsXPosClient.
+const (
+	AdminUpdateMerchantParamsXPosClientWeb AdminUpdateMerchantParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AdminUpdateMerchantParamsXPosClient enum.
+func (e AdminUpdateMerchantParamsXPosClient) Valid() bool {
+	switch e {
+	case AdminUpdateMerchantParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminCreateOutletParamsXPosClient.
+const (
+	AdminCreateOutletParamsXPosClientWeb AdminCreateOutletParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AdminCreateOutletParamsXPosClient enum.
+func (e AdminCreateOutletParamsXPosClient) Valid() bool {
+	switch e {
+	case AdminCreateOutletParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminUpdateOwnerParamsXPosClient.
+const (
+	AdminUpdateOwnerParamsXPosClientWeb AdminUpdateOwnerParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AdminUpdateOwnerParamsXPosClient enum.
+func (e AdminUpdateOwnerParamsXPosClient) Valid() bool {
+	switch e {
+	case AdminUpdateOwnerParamsXPosClientWeb:
 		return true
 	default:
 		return false
@@ -524,6 +719,51 @@ const (
 func (e RevokeDeviceParamsXPosClient) Valid() bool {
 	switch e {
 	case RevokeDeviceParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateDiscountPresetParamsXPosClient.
+const (
+	CreateDiscountPresetParamsXPosClientWeb CreateDiscountPresetParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateDiscountPresetParamsXPosClient enum.
+func (e CreateDiscountPresetParamsXPosClient) Valid() bool {
+	switch e {
+	case CreateDiscountPresetParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteDiscountPresetParamsXPosClient.
+const (
+	DeleteDiscountPresetParamsXPosClientWeb DeleteDiscountPresetParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteDiscountPresetParamsXPosClient enum.
+func (e DeleteDiscountPresetParamsXPosClient) Valid() bool {
+	switch e {
+	case DeleteDiscountPresetParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateDiscountPresetParamsXPosClient.
+const (
+	UpdateDiscountPresetParamsXPosClientWeb UpdateDiscountPresetParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateDiscountPresetParamsXPosClient enum.
+func (e UpdateDiscountPresetParamsXPosClient) Valid() bool {
+	switch e {
+	case UpdateDiscountPresetParamsXPosClientWeb:
 		return true
 	default:
 		return false
@@ -680,6 +920,258 @@ func (e CreateStaffActivationParamsXPosClient) Valid() bool {
 	}
 }
 
+// AdminAttention defines model for AdminAttention.
+type AdminAttention struct {
+	// Count Refused transactions.
+	Count        *int                `json:"count,omitempty"`
+	DeviceName   *string             `json:"deviceName,omitempty"`
+	Kind         AdminAttentionKind  `json:"kind"`
+	LastSaleDate *openapi_types.Date `json:"lastSaleDate,omitempty"`
+	LastSyncAt   *time.Time          `json:"lastSyncAt,omitempty"`
+	MerchantId   openapi_types.UUID  `json:"merchantId"`
+	MerchantName string              `json:"merchantName"`
+	OutletName   string              `json:"outletName"`
+}
+
+// AdminAttentionKind defines model for AdminAttentionKind.
+type AdminAttentionKind string
+
+// AdminAuditEntry defines model for AdminAuditEntry.
+type AdminAuditEntry struct {
+	Action string `json:"action"`
+
+	// AdminName Empty when the change came from the server CLI.
+	AdminName string    `json:"adminName"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Detail No personal data; the log cannot be erased.
+	Detail          string              `json:"detail"`
+	Id              openapi_types.UUID  `json:"id"`
+	MerchantId      *openapi_types.UUID `json:"merchantId,omitempty"`
+	MerchantName    *string             `json:"merchantName,omitempty"`
+	Reason          string              `json:"reason"`
+	TargetAdminName *string             `json:"targetAdminName,omitempty"`
+}
+
+// AdminAuditKind defines model for AdminAuditKind.
+type AdminAuditKind string
+
+// AdminAuditList defines model for AdminAuditList.
+type AdminAuditList struct {
+	Items      []AdminAuditEntry   `json:"items"`
+	NextCursor *openapi_types.UUID `json:"nextCursor,omitempty"`
+}
+
+// AdminDashboard defines model for AdminDashboard.
+type AdminDashboard struct {
+	Activity  []AdminAuditEntry `json:"activity"`
+	Attention []AdminAttention  `json:"attention"`
+
+	// Devices Devices that are not revoked.
+	Devices int           `json:"devices"`
+	Health  []AdminHealth `json:"health"`
+
+	// Merchants Active merchants.
+	Merchants int `json:"merchants"`
+
+	// Onboarding Outlets still being set up.
+	Onboarding int `json:"onboarding"`
+	Outlets    int `json:"outlets"`
+}
+
+// AdminDevice defines model for AdminDevice.
+type AdminDevice struct {
+	AppVersion   *string            `json:"appVersion,omitempty"`
+	DeviceCode   string             `json:"deviceCode"`
+	Id           openapi_types.UUID `json:"id"`
+	LastSyncAt   *time.Time         `json:"lastSyncAt,omitempty"`
+	MerchantId   openapi_types.UUID `json:"merchantId"`
+	MerchantName string             `json:"merchantName"`
+	Name         string             `json:"name"`
+	OutletId     openapi_types.UUID `json:"outletId"`
+	OutletName   string             `json:"outletName"`
+
+	// Rejected Transactions the server refused that still wait on the device.
+	Rejected int  `json:"rejected"`
+	Revoked  bool `json:"revoked"`
+
+	// Stale No sync for more than 24 hours.
+	Stale bool `json:"stale"`
+}
+
+// AdminDeviceList defines model for AdminDeviceList.
+type AdminDeviceList struct {
+	Items []AdminDevice `json:"items"`
+}
+
+// AdminHealth defines model for AdminHealth.
+type AdminHealth struct {
+	Name AdminHealthName `json:"name"`
+	Ok   bool            `json:"ok"`
+}
+
+// AdminHealthName defines model for AdminHealth.Name.
+type AdminHealthName string
+
+// AdminMerchant No sales figures; those belong to the owner.
+type AdminMerchant struct {
+	Active    bool               `json:"active"`
+	CreatedAt time.Time          `json:"createdAt"`
+	Devices   []AdminDevice      `json:"devices"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+	Outlets   []AdminOutlet      `json:"outlets"`
+	Owner     struct {
+		Email string `json:"email"`
+		Name  string `json:"name"`
+		Phone string `json:"phone"`
+
+		// SignedIn True once a Google account is bound.
+		SignedIn bool `json:"signedIn"`
+	} `json:"owner"`
+}
+
+// AdminMerchantInput defines model for AdminMerchantInput.
+type AdminMerchantInput struct {
+	Name       string `json:"name"`
+	OutletName string `json:"outletName"`
+
+	// OwnerEmail Google address the owner signs in with.
+	OwnerEmail string `json:"ownerEmail"`
+	OwnerName  string `json:"ownerName"`
+
+	// OwnerPhone WhatsApp number for contact only; 08… is stored as +62….
+	OwnerPhone string `json:"ownerPhone"`
+
+	// Timezone WIB, WITA or WIT.
+	Timezone OutletTimezone `json:"timezone"`
+}
+
+// AdminMerchantList defines model for AdminMerchantList.
+type AdminMerchantList struct {
+	Items []AdminMerchantSummary `json:"items"`
+}
+
+// AdminMerchantSummary defines model for AdminMerchantSummary.
+type AdminMerchantSummary struct {
+	Active    bool      `json:"active"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// DeviceIssues Devices that are stale or hold refused transactions.
+	DeviceIssues int `json:"deviceIssues"`
+
+	// Devices Devices that are not revoked.
+	Devices    int                `json:"devices"`
+	Id         openapi_types.UUID `json:"id"`
+	Name       string             `json:"name"`
+	Outlets    int                `json:"outlets"`
+	OwnerEmail string             `json:"ownerEmail"`
+	OwnerName  string             `json:"ownerName"`
+}
+
+// AdminMerchantUpdate defines model for AdminMerchantUpdate.
+type AdminMerchantUpdate struct {
+	Active bool   `json:"active"`
+	Name   string `json:"name"`
+
+	// Reason Required when deactivating; kept in the audit log.
+	Reason *string `json:"reason,omitempty"`
+}
+
+// AdminOnboarding Done or not done; never the menu or the sales behind it.
+type AdminOnboarding struct {
+	Complete      bool `json:"complete"`
+	DevicePaired  bool `json:"devicePaired"`
+	FirstSale     bool `json:"firstSale"`
+	MenuFilled    bool `json:"menuFilled"`
+	OwnerSignedIn bool `json:"ownerSignedIn"`
+	PinReady      bool `json:"pinReady"`
+
+	// Stuck Still incomplete more than 7 days after the outlet was created.
+	Stuck bool `json:"stuck"`
+}
+
+// AdminOnboardingEntry defines model for AdminOnboardingEntry.
+type AdminOnboardingEntry struct {
+	MerchantId   openapi_types.UUID `json:"merchantId"`
+	MerchantName string             `json:"merchantName"`
+	Outlet       AdminOutlet        `json:"outlet"`
+}
+
+// AdminOnboardingList defines model for AdminOnboardingList.
+type AdminOnboardingList struct {
+	Items []AdminOnboardingEntry `json:"items"`
+}
+
+// AdminOutlet defines model for AdminOutlet.
+type AdminOutlet struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Edition Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
+	Edition Edition            `json:"edition"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+
+	// Onboarding Done or not done; never the menu or the sales behind it.
+	Onboarding AdminOnboarding `json:"onboarding"`
+
+	// Timezone WIB, WITA or WIT.
+	Timezone OutletTimezone `json:"timezone"`
+}
+
+// AdminOutletInput defines model for AdminOutletInput.
+type AdminOutletInput struct {
+	Name string `json:"name"`
+
+	// Timezone WIB, WITA or WIT.
+	Timezone OutletTimezone `json:"timezone"`
+}
+
+// AdminOwnerInput defines model for AdminOwnerInput.
+type AdminOwnerInput struct {
+	Email string `json:"email"`
+	Name  string `json:"name"`
+
+	// Phone Empty removes the number.
+	Phone string `json:"phone"`
+
+	// Reason Required when the email changes; kept in the audit log.
+	Reason *string `json:"reason,omitempty"`
+}
+
+// AdminSession defines model for AdminSession.
+type AdminSession struct {
+	// BackofficeUrl Where owners sign in; used in the invitation text.
+	BackofficeUrl string             `json:"backofficeUrl"`
+	Email         string             `json:"email"`
+	Id            openapi_types.UUID `json:"id"`
+	Name          string             `json:"name"`
+}
+
+// AdminUser defines model for AdminUser.
+type AdminUser struct {
+	Active bool               `json:"active"`
+	Email  string             `json:"email"`
+	Id     openapi_types.UUID `json:"id"`
+	Name   string             `json:"name"`
+}
+
+// AdminUserInput defines model for AdminUserInput.
+type AdminUserInput struct {
+	Email string `json:"email"`
+	Name  string `json:"name"`
+}
+
+// AdminUserList defines model for AdminUserList.
+type AdminUserList struct {
+	Items []AdminUser `json:"items"`
+}
+
+// AdminUserUpdate defines model for AdminUserUpdate.
+type AdminUserUpdate struct {
+	Active bool `json:"active"`
+}
+
 // CashRoundingMode defines model for CashRoundingMode.
 type CashRoundingMode string
 
@@ -688,9 +1180,10 @@ type CashRoundingUnit int
 
 // Catalog defines model for Catalog.
 type Catalog struct {
-	Categories     []Category      `json:"categories"`
-	Items          []Item          `json:"items"`
-	ModifierGroups []ModifierGroup `json:"modifierGroups"`
+	Categories      []Category       `json:"categories"`
+	DiscountPresets []DiscountPreset `json:"discountPresets"`
+	Items           []Item           `json:"items"`
+	ModifierGroups  []ModifierGroup  `json:"modifierGroups"`
 }
 
 // Category defines model for Category.
@@ -769,6 +1262,13 @@ type DevicePairingStatus struct {
 // DevicePairingStatusStatus defines model for DevicePairingStatus.Status.
 type DevicePairingStatusStatus string
 
+// DeviceSale defines model for DeviceSale.
+type DeviceSale struct {
+	// Order The whole order as the device last saved it; open is replaced by later snapshots, paid and voided are final.
+	Order   PushOrder    `json:"order"`
+	Refunds []PushRefund `json:"refunds"`
+}
+
 // DeviceSyncIssue defines model for DeviceSyncIssue.
 type DeviceSyncIssue struct {
 	DeviceCode string             `json:"deviceCode"`
@@ -783,6 +1283,32 @@ type DeviceSyncIssue struct {
 	// Stale No sync for more than 24 hours.
 	Stale bool `json:"stale"`
 }
+
+// DiscountPreset defines model for DiscountPreset.
+type DiscountPreset struct {
+	Id       openapi_types.UUID `json:"id"`
+	Kind     PushDiscountKind   `json:"kind"`
+	Name     string             `json:"name"`
+	Position int                `json:"position"`
+	Scope    DiscountScope      `json:"scope"`
+
+	// Value Basis points for percent (1000 is 10%), whole rupiah for amount.
+	Value int64 `json:"value"`
+}
+
+// DiscountPresetInput A discount the owner allows without a manager PIN (docs/ORDERS.md).
+type DiscountPresetInput struct {
+	Kind     PushDiscountKind `json:"kind"`
+	Name     string           `json:"name"`
+	Position int              `json:"position"`
+	Scope    DiscountScope    `json:"scope"`
+
+	// Value Basis points for percent (1000 is 10%), whole rupiah for amount.
+	Value int64 `json:"value"`
+}
+
+// DiscountScope defines model for DiscountScope.
+type DiscountScope string
 
 // Edition Register flow of the outlet (docs/MARKET_RESEARCH.md §5).
 type Edition string
@@ -1053,7 +1579,7 @@ type PaymentTotal struct {
 
 // PaymentTotalsReport defines model for PaymentTotalsReport.
 type PaymentTotalsReport struct {
-	// CashDifference Sum of counted minus expected cash of the shifts closed in the period.
+	// CashDifference Sum of counted minus expected cash of the shifts closed in the period, corrections included.
 	CashDifference int64          `json:"cashDifference"`
 	Items          []PaymentTotal `json:"items"`
 }
@@ -1078,6 +1604,19 @@ type PullCategory struct {
 	Id       openapi_types.UUID `json:"id"`
 	Name     string             `json:"name"`
 	Position int                `json:"position"`
+}
+
+// PullDiscountPreset defines model for PullDiscountPreset.
+type PullDiscountPreset struct {
+	Deleted  bool               `json:"deleted"`
+	Id       openapi_types.UUID `json:"id"`
+	Kind     PushDiscountKind   `json:"kind"`
+	Name     string             `json:"name"`
+	Position int                `json:"position"`
+	Scope    DiscountScope      `json:"scope"`
+
+	// Value Basis points for percent (1000 is 10%), whole rupiah for amount.
+	Value int64 `json:"value"`
 }
 
 // PullItem defines model for PullItem.
@@ -1175,12 +1714,15 @@ type PushOrder struct {
 	Lines                   []PushOrderLine     `json:"lines"`
 	OrderDiscountApprovedBy *openapi_types.UUID `json:"orderDiscountApprovedBy,omitempty"`
 	OrderDiscountKind       *PushDiscountKind   `json:"orderDiscountKind,omitempty"`
-	OrderDiscountValue      int64               `json:"orderDiscountValue"`
-	OrderType               OrderType           `json:"orderType"`
-	OutletId                openapi_types.UUID  `json:"outletId"`
-	Payments                []PushPayment       `json:"payments"`
-	QueueNo                 *int                `json:"queueNo,omitempty"`
-	ReceiptNo               string              `json:"receiptNo"`
+
+	// OrderDiscountName Name of the discount preset; missing or empty for a manual discount.
+	OrderDiscountName  *string            `json:"orderDiscountName,omitempty"`
+	OrderDiscountValue int64              `json:"orderDiscountValue"`
+	OrderType          OrderType          `json:"orderType"`
+	OutletId           openapi_types.UUID `json:"outletId"`
+	Payments           []PushPayment      `json:"payments"`
+	QueueNo            *int               `json:"queueNo,omitempty"`
+	ReceiptNo          string             `json:"receiptNo"`
 
 	// RoundingAmount Cash rounding of the last tender, negative when rounded down.
 	RoundingAmount  int64               `json:"roundingAmount"`
@@ -1206,20 +1748,23 @@ type PushOrderLine struct {
 	CategoryName       string              `json:"categoryName"`
 	DiscountApprovedBy *openapi_types.UUID `json:"discountApprovedBy,omitempty"`
 	DiscountKind       *PushDiscountKind   `json:"discountKind,omitempty"`
-	DiscountValue      int64               `json:"discountValue"`
-	Gross              int64               `json:"gross"`
-	Id                 openapi_types.UUID  `json:"id"`
-	ItemId             openapi_types.UUID  `json:"itemId"`
-	ItemName           string              `json:"itemName"`
-	LineDiscount       int64               `json:"lineDiscount"`
-	Modifiers          []PushModifier      `json:"modifiers"`
-	Net                int64               `json:"net"`
-	Note               string              `json:"note"`
-	OrderDiscount      int64               `json:"orderDiscount"`
-	Position           int                 `json:"position"`
-	Qty                int64               `json:"qty"`
-	ServiceApplies     bool                `json:"serviceApplies"`
-	Taxable            bool                `json:"taxable"`
+
+	// DiscountName Name of the discount preset; missing or empty for a manual discount.
+	DiscountName   *string            `json:"discountName,omitempty"`
+	DiscountValue  int64              `json:"discountValue"`
+	Gross          int64              `json:"gross"`
+	Id             openapi_types.UUID `json:"id"`
+	ItemId         openapi_types.UUID `json:"itemId"`
+	ItemName       string             `json:"itemName"`
+	LineDiscount   int64              `json:"lineDiscount"`
+	Modifiers      []PushModifier     `json:"modifiers"`
+	Net            int64              `json:"net"`
+	Note           string             `json:"note"`
+	OrderDiscount  int64              `json:"orderDiscount"`
+	Position       int                `json:"position"`
+	Qty            int64              `json:"qty"`
+	ServiceApplies bool               `json:"serviceApplies"`
+	Taxable        bool               `json:"taxable"`
 
 	// UnitPrice Whole rupiah, never a float.
 	UnitPrice   Rupiah             `json:"unitPrice"`
@@ -1321,6 +1866,22 @@ type PushShift struct {
 	OutletId    openapi_types.UUID `json:"outletId"`
 }
 
+// PushShiftAdjustment A correction of the cash counted in a closed shift; the shift itself never changes (docs/PAYMENTS.md). Always approved with a manager or owner PIN.
+type PushShiftAdjustment struct {
+	// Amount Added to the counted cash and to the difference; negative when less cash was there, never 0.
+	Amount            int64              `json:"amount"`
+	ApprovedByStaffId openapi_types.UUID `json:"approvedByStaffId"`
+	DeviceId          openapi_types.UUID `json:"deviceId"`
+	Id                openapi_types.UUID `json:"id"`
+
+	// OccurredAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	OccurredAtMillis EpochMillis        `json:"occurredAtMillis"`
+	OutletId         openapi_types.UUID `json:"outletId"`
+	Reason           string             `json:"reason"`
+	ShiftId          openapi_types.UUID `json:"shiftId"`
+	StaffId          openapi_types.UUID `json:"staffId"`
+}
+
 // PushStatus defines model for PushStatus.
 type PushStatus string
 
@@ -1367,19 +1928,24 @@ type ShiftReport struct {
 
 // ShiftRow defines model for ShiftRow.
 type ShiftRow struct {
-	BusinessDate openapi_types.Date `json:"businessDate"`
-	ClosedAt     *time.Time         `json:"closedAt,omitempty"`
-	ClosedBy     *string            `json:"closedBy,omitempty"`
-	CountedCash  *int64             `json:"countedCash,omitempty"`
-	DeviceCode   string             `json:"deviceCode"`
-	Difference   *int64             `json:"difference,omitempty"`
-	ExpectedCash *int64             `json:"expectedCash,omitempty"`
-	Id           openapi_types.UUID `json:"id"`
-	Note         string             `json:"note"`
-	OpenedAt     time.Time          `json:"openedAt"`
-	OpenedBy     string             `json:"openedBy"`
-	OpeningCash  int64              `json:"openingCash"`
-	OutletName   string             `json:"outletName"`
+	// Adjustment Sum of corrections made after closing; difference stays as counted at closing.
+	Adjustment int64 `json:"adjustment"`
+
+	// AdjustmentNote Reasons and approvers of the corrections, oldest first.
+	AdjustmentNote string             `json:"adjustmentNote"`
+	BusinessDate   openapi_types.Date `json:"businessDate"`
+	ClosedAt       *time.Time         `json:"closedAt,omitempty"`
+	ClosedBy       *string            `json:"closedBy,omitempty"`
+	CountedCash    *int64             `json:"countedCash,omitempty"`
+	DeviceCode     string             `json:"deviceCode"`
+	Difference     *int64             `json:"difference,omitempty"`
+	ExpectedCash   *int64             `json:"expectedCash,omitempty"`
+	Id             openapi_types.UUID `json:"id"`
+	Note           string             `json:"note"`
+	OpenedAt       time.Time          `json:"openedAt"`
+	OpenedBy       string             `json:"openedBy"`
+	OpeningCash    int64              `json:"openingCash"`
+	OutletName     string             `json:"outletName"`
 }
 
 // StaffActivation defines model for StaffActivation.
@@ -1432,13 +1998,14 @@ type StaffUpdate struct {
 
 // SyncPull defines model for SyncPull.
 type SyncPull struct {
-	Categories     []PullCategory      `json:"categories"`
-	HasMore        bool                `json:"hasMore"`
-	Items          []PullItem          `json:"items"`
-	ModifierGroups []PullModifierGroup `json:"modifierGroups"`
-	NextCursor     int64               `json:"nextCursor"`
-	Outlet         *OutletSettings     `json:"outlet,omitempty"`
-	Staff          []PullStaff         `json:"staff"`
+	Categories      []PullCategory       `json:"categories"`
+	DiscountPresets []PullDiscountPreset `json:"discountPresets"`
+	HasMore         bool                 `json:"hasMore"`
+	Items           []PullItem           `json:"items"`
+	ModifierGroups  []PullModifierGroup  `json:"modifierGroups"`
+	NextCursor      int64                `json:"nextCursor"`
+	Outlet          *OutletSettings      `json:"outlet,omitempty"`
+	Staff           []PullStaff          `json:"staff"`
 }
 
 // SyncPushItem One outbox row; exactly the field named by entity is set.
@@ -1460,6 +2027,9 @@ type SyncPushItem struct {
 
 	// Shift Sent when opened and again when closed; a closed shift is final.
 	Shift *PushShift `json:"shift,omitempty"`
+
+	// ShiftAdjustment A correction of the cash counted in a closed shift; the shift itself never changes (docs/PAYMENTS.md). Always approved with a manager or owner PIN.
+	ShiftAdjustment *PushShiftAdjustment `json:"shiftAdjustment,omitempty"`
 }
 
 // SyncPushItemResult defines model for SyncPushItemResult.
@@ -1546,6 +2116,9 @@ type VoidsRefundsReport struct {
 	Items []VoidRefundRow `json:"items"`
 }
 
+// AdminMerchantId defines model for AdminMerchantId.
+type AdminMerchantId = openapi_types.UUID
+
 // ClientHeader defines model for ClientHeader.
 type ClientHeader string
 
@@ -1557,6 +2130,77 @@ type ReportOutlet = openapi_types.UUID
 
 // ReportTo defines model for ReportTo.
 type ReportTo = openapi_types.Date
+
+// AdminCreateAdminParams defines parameters for AdminCreateAdmin.
+type AdminCreateAdminParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient AdminCreateAdminParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// AdminCreateAdminParamsXPosClient defines parameters for AdminCreateAdmin.
+type AdminCreateAdminParamsXPosClient string
+
+// AdminSetAdminActiveParams defines parameters for AdminSetAdminActive.
+type AdminSetAdminActiveParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient AdminSetAdminActiveParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// AdminSetAdminActiveParamsXPosClient defines parameters for AdminSetAdminActive.
+type AdminSetAdminActiveParamsXPosClient string
+
+// AdminListAuditParams defines parameters for AdminListAudit.
+type AdminListAuditParams struct {
+	Cursor     *openapi_types.UUID `form:"cursor,omitempty" json:"cursor,omitempty"`
+	MerchantId *openapi_types.UUID `form:"merchantId,omitempty" json:"merchantId,omitempty"`
+	AdminId    *openapi_types.UUID `form:"adminId,omitempty" json:"adminId,omitempty"`
+	Kind       *AdminAuditKind     `form:"kind,omitempty" json:"kind,omitempty"`
+}
+
+// LogoutAdminParams defines parameters for LogoutAdmin.
+type LogoutAdminParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient LogoutAdminParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// LogoutAdminParamsXPosClient defines parameters for LogoutAdmin.
+type LogoutAdminParamsXPosClient string
+
+// AdminCreateMerchantParams defines parameters for AdminCreateMerchant.
+type AdminCreateMerchantParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient AdminCreateMerchantParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// AdminCreateMerchantParamsXPosClient defines parameters for AdminCreateMerchant.
+type AdminCreateMerchantParamsXPosClient string
+
+// AdminUpdateMerchantParams defines parameters for AdminUpdateMerchant.
+type AdminUpdateMerchantParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient AdminUpdateMerchantParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// AdminUpdateMerchantParamsXPosClient defines parameters for AdminUpdateMerchant.
+type AdminUpdateMerchantParamsXPosClient string
+
+// AdminCreateOutletParams defines parameters for AdminCreateOutlet.
+type AdminCreateOutletParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient AdminCreateOutletParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// AdminCreateOutletParamsXPosClient defines parameters for AdminCreateOutlet.
+type AdminCreateOutletParamsXPosClient string
+
+// AdminUpdateOwnerParams defines parameters for AdminUpdateOwner.
+type AdminUpdateOwnerParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient AdminUpdateOwnerParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// AdminUpdateOwnerParamsXPosClient defines parameters for AdminUpdateOwner.
+type AdminUpdateOwnerParamsXPosClient string
 
 // LogoutOwnerParams defines parameters for LogoutOwner.
 type LogoutOwnerParams struct {
@@ -1629,6 +2273,33 @@ type RevokeDeviceParams struct {
 
 // RevokeDeviceParamsXPosClient defines parameters for RevokeDevice.
 type RevokeDeviceParamsXPosClient string
+
+// CreateDiscountPresetParams defines parameters for CreateDiscountPreset.
+type CreateDiscountPresetParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient CreateDiscountPresetParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// CreateDiscountPresetParamsXPosClient defines parameters for CreateDiscountPreset.
+type CreateDiscountPresetParamsXPosClient string
+
+// DeleteDiscountPresetParams defines parameters for DeleteDiscountPreset.
+type DeleteDiscountPresetParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient DeleteDiscountPresetParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// DeleteDiscountPresetParamsXPosClient defines parameters for DeleteDiscountPreset.
+type DeleteDiscountPresetParamsXPosClient string
+
+// UpdateDiscountPresetParams defines parameters for UpdateDiscountPreset.
+type UpdateDiscountPresetParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient UpdateDiscountPresetParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// UpdateDiscountPresetParamsXPosClient defines parameters for UpdateDiscountPreset.
+type UpdateDiscountPresetParamsXPosClient string
 
 // CreateItemParams defines parameters for CreateItem.
 type CreateItemParams struct {
@@ -1804,11 +2475,35 @@ type CreateStaffActivationParams struct {
 // CreateStaffActivationParamsXPosClient defines parameters for CreateStaffActivation.
 type CreateStaffActivationParamsXPosClient string
 
+// FindDeviceSaleParams defines parameters for FindDeviceSale.
+type FindDeviceSaleParams struct {
+	// ReceiptNo The full receipt number; upper and lower case are the same.
+	ReceiptNo string `form:"receiptNo" json:"receiptNo"`
+}
+
 // PullChangesParams defines parameters for PullChanges.
 type PullChangesParams struct {
 	// Cursor nextCursor of the previous page; 0 or absent for a full download.
 	Cursor *int64 `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
+
+// AdminCreateAdminJSONRequestBody defines body for AdminCreateAdmin for application/json ContentType.
+type AdminCreateAdminJSONRequestBody = AdminUserInput
+
+// AdminSetAdminActiveJSONRequestBody defines body for AdminSetAdminActive for application/json ContentType.
+type AdminSetAdminActiveJSONRequestBody = AdminUserUpdate
+
+// AdminCreateMerchantJSONRequestBody defines body for AdminCreateMerchant for application/json ContentType.
+type AdminCreateMerchantJSONRequestBody = AdminMerchantInput
+
+// AdminUpdateMerchantJSONRequestBody defines body for AdminUpdateMerchant for application/json ContentType.
+type AdminUpdateMerchantJSONRequestBody = AdminMerchantUpdate
+
+// AdminCreateOutletJSONRequestBody defines body for AdminCreateOutlet for application/json ContentType.
+type AdminCreateOutletJSONRequestBody = AdminOutletInput
+
+// AdminUpdateOwnerJSONRequestBody defines body for AdminUpdateOwner for application/json ContentType.
+type AdminUpdateOwnerJSONRequestBody = AdminOwnerInput
 
 // UpdateOutletSettingsJSONRequestBody defines body for UpdateOutletSettings for application/json ContentType.
 type UpdateOutletSettingsJSONRequestBody = OutletSettingsInput
@@ -1821,6 +2516,12 @@ type UpdateCategoryJSONRequestBody = CategoryInput
 
 // CreateDevicePairingJSONRequestBody defines body for CreateDevicePairing for application/json ContentType.
 type CreateDevicePairingJSONRequestBody = DevicePairingInput
+
+// CreateDiscountPresetJSONRequestBody defines body for CreateDiscountPreset for application/json ContentType.
+type CreateDiscountPresetJSONRequestBody = DiscountPresetInput
+
+// UpdateDiscountPresetJSONRequestBody defines body for UpdateDiscountPreset for application/json ContentType.
+type UpdateDiscountPresetJSONRequestBody = DiscountPresetInput
 
 // CreateItemJSONRequestBody defines body for CreateItem for application/json ContentType.
 type CreateItemJSONRequestBody = ItemInput
@@ -1854,6 +2555,51 @@ type PushChangesJSONRequestBody = SyncPushRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// AdminListAdmins Platform admins
+	// (GET /v1/admin/admins)
+	AdminListAdmins(w http.ResponseWriter, r *http.Request)
+	// AdminCreateAdmin Let a Google email sign in to the platform admin
+	// (POST /v1/admin/admins)
+	AdminCreateAdmin(w http.ResponseWriter, r *http.Request, params AdminCreateAdminParams)
+	// AdminSetAdminActive Deactivate or reactivate an admin
+	// (PUT /v1/admin/admins/{adminId})
+	AdminSetAdminActive(w http.ResponseWriter, r *http.Request, adminId openapi_types.UUID, params AdminSetAdminActiveParams)
+	// AdminListAudit Changes made by platform admins
+	// (GET /v1/admin/audit)
+	AdminListAudit(w http.ResponseWriter, r *http.Request, params AdminListAuditParams)
+	// LogoutAdmin End the admin session and clear the cookie
+	// (POST /v1/admin/auth/logout)
+	LogoutAdmin(w http.ResponseWriter, r *http.Request, params LogoutAdminParams)
+	// GetAdminSession The signed-in platform admin
+	// (GET /v1/admin/auth/session)
+	GetAdminSession(w http.ResponseWriter, r *http.Request)
+	// AdminDashboard What needs attention across active merchants
+	// (GET /v1/admin/dashboard)
+	AdminDashboard(w http.ResponseWriter, r *http.Request)
+	// AdminListDevices Every cashier device with its sync state
+	// (GET /v1/admin/devices)
+	AdminListDevices(w http.ResponseWriter, r *http.Request)
+	// AdminListMerchants Every merchant with owner and device counts
+	// (GET /v1/admin/merchants)
+	AdminListMerchants(w http.ResponseWriter, r *http.Request)
+	// AdminCreateMerchant Create a merchant with its owner and first outlet
+	// (POST /v1/admin/merchants)
+	AdminCreateMerchant(w http.ResponseWriter, r *http.Request, params AdminCreateMerchantParams)
+	// AdminGetMerchant One merchant with outlets and devices
+	// (GET /v1/admin/merchants/{merchantId})
+	AdminGetMerchant(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId)
+	// AdminUpdateMerchant Rename, deactivate or reactivate a merchant
+	// (PUT /v1/admin/merchants/{merchantId})
+	AdminUpdateMerchant(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminUpdateMerchantParams)
+	// AdminCreateOutlet Add a Counter outlet
+	// (POST /v1/admin/merchants/{merchantId}/outlets)
+	AdminCreateOutlet(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminCreateOutletParams)
+	// AdminUpdateOwner Change the owner's name or Google email
+	// (PUT /v1/admin/merchants/{merchantId}/owner)
+	AdminUpdateOwner(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminUpdateOwnerParams)
+	// AdminListOnboarding Setup checklist of every outlet of an active merchant
+	// (GET /v1/admin/onboarding)
+	AdminListOnboarding(w http.ResponseWriter, r *http.Request)
 	// LogoutOwner End the owner session and clear the cookie
 	// (POST /v1/auth/logout)
 	LogoutOwner(w http.ResponseWriter, r *http.Request, params LogoutOwnerParams)
@@ -1896,6 +2642,15 @@ type ServerInterface interface {
 	// RevokeDevice Revoke a device; its token stops working
 	// (DELETE /v1/backoffice/outlets/{outletId}/devices/{deviceId})
 	RevokeDevice(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, deviceId openapi_types.UUID, params RevokeDeviceParams)
+	// CreateDiscountPreset Add a discount preset
+	// (POST /v1/backoffice/outlets/{outletId}/discount-presets)
+	CreateDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateDiscountPresetParams)
+	// DeleteDiscountPreset Delete a discount preset; sales that used it keep their discount
+	// (DELETE /v1/backoffice/outlets/{outletId}/discount-presets/{presetId})
+	DeleteDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, presetId openapi_types.UUID, params DeleteDiscountPresetParams)
+	// UpdateDiscountPreset Replace a discount preset
+	// (PUT /v1/backoffice/outlets/{outletId}/discount-presets/{presetId})
+	UpdateDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, presetId openapi_types.UUID, params UpdateDiscountPresetParams)
 	// CreateItem Add an item with its Varian and Tambahan groups
 	// (POST /v1/backoffice/outlets/{outletId}/items)
 	CreateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateItemParams)
@@ -1956,6 +2711,9 @@ type ServerInterface interface {
 	// ClaimDevicePairing Pair this device with a code from the backoffice
 	// (POST /v1/device/pairing)
 	ClaimDevicePairing(w http.ResponseWriter, r *http.Request)
+	// FindDeviceSale A paid sale of the device's outlet with every refund on it, from any tablet
+	// (GET /v1/device/sales)
+	FindDeviceSale(w http.ResponseWriter, r *http.Request, params FindDeviceSaleParams)
 	// ActivateStaffPin Set a staff PIN with the activation code from the backoffice
 	// (POST /v1/device/staff/{staffId}/activate)
 	ActivateStaffPin(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID)
@@ -1973,6 +2731,96 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// AdminListAdmins Platform admins
+// (GET /v1/admin/admins)
+func (_ Unimplemented) AdminListAdmins(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminCreateAdmin Let a Google email sign in to the platform admin
+// (POST /v1/admin/admins)
+func (_ Unimplemented) AdminCreateAdmin(w http.ResponseWriter, r *http.Request, params AdminCreateAdminParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminSetAdminActive Deactivate or reactivate an admin
+// (PUT /v1/admin/admins/{adminId})
+func (_ Unimplemented) AdminSetAdminActive(w http.ResponseWriter, r *http.Request, adminId openapi_types.UUID, params AdminSetAdminActiveParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminListAudit Changes made by platform admins
+// (GET /v1/admin/audit)
+func (_ Unimplemented) AdminListAudit(w http.ResponseWriter, r *http.Request, params AdminListAuditParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// LogoutAdmin End the admin session and clear the cookie
+// (POST /v1/admin/auth/logout)
+func (_ Unimplemented) LogoutAdmin(w http.ResponseWriter, r *http.Request, params LogoutAdminParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminSession The signed-in platform admin
+// (GET /v1/admin/auth/session)
+func (_ Unimplemented) GetAdminSession(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminDashboard What needs attention across active merchants
+// (GET /v1/admin/dashboard)
+func (_ Unimplemented) AdminDashboard(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminListDevices Every cashier device with its sync state
+// (GET /v1/admin/devices)
+func (_ Unimplemented) AdminListDevices(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminListMerchants Every merchant with owner and device counts
+// (GET /v1/admin/merchants)
+func (_ Unimplemented) AdminListMerchants(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminCreateMerchant Create a merchant with its owner and first outlet
+// (POST /v1/admin/merchants)
+func (_ Unimplemented) AdminCreateMerchant(w http.ResponseWriter, r *http.Request, params AdminCreateMerchantParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminGetMerchant One merchant with outlets and devices
+// (GET /v1/admin/merchants/{merchantId})
+func (_ Unimplemented) AdminGetMerchant(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminUpdateMerchant Rename, deactivate or reactivate a merchant
+// (PUT /v1/admin/merchants/{merchantId})
+func (_ Unimplemented) AdminUpdateMerchant(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminUpdateMerchantParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminCreateOutlet Add a Counter outlet
+// (POST /v1/admin/merchants/{merchantId}/outlets)
+func (_ Unimplemented) AdminCreateOutlet(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminCreateOutletParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminUpdateOwner Change the owner's name or Google email
+// (PUT /v1/admin/merchants/{merchantId}/owner)
+func (_ Unimplemented) AdminUpdateOwner(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminUpdateOwnerParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminListOnboarding Setup checklist of every outlet of an active merchant
+// (GET /v1/admin/onboarding)
+func (_ Unimplemented) AdminListOnboarding(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // LogoutOwner End the owner session and clear the cookie
 // (POST /v1/auth/logout)
@@ -2055,6 +2903,24 @@ func (_ Unimplemented) ListOutletDevices(w http.ResponseWriter, r *http.Request,
 // RevokeDevice Revoke a device; its token stops working
 // (DELETE /v1/backoffice/outlets/{outletId}/devices/{deviceId})
 func (_ Unimplemented) RevokeDevice(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, deviceId openapi_types.UUID, params RevokeDeviceParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDiscountPreset Add a discount preset
+// (POST /v1/backoffice/outlets/{outletId}/discount-presets)
+func (_ Unimplemented) CreateDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateDiscountPresetParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteDiscountPreset Delete a discount preset; sales that used it keep their discount
+// (DELETE /v1/backoffice/outlets/{outletId}/discount-presets/{presetId})
+func (_ Unimplemented) DeleteDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, presetId openapi_types.UUID, params DeleteDiscountPresetParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateDiscountPreset Replace a discount preset
+// (PUT /v1/backoffice/outlets/{outletId}/discount-presets/{presetId})
+func (_ Unimplemented) UpdateDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, presetId openapi_types.UUID, params UpdateDiscountPresetParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2178,6 +3044,12 @@ func (_ Unimplemented) ClaimDevicePairing(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// FindDeviceSale A paid sale of the device's outlet with every refund on it, from any tablet
+// (GET /v1/device/sales)
+func (_ Unimplemented) FindDeviceSale(w http.ResponseWriter, r *http.Request, params FindDeviceSaleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ActivateStaffPin Set a staff PIN with the activation code from the backoffice
 // (POST /v1/device/staff/{staffId}/activate)
 func (_ Unimplemented) ActivateStaffPin(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID) {
@@ -2210,6 +3082,539 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// AdminListAdmins operation middleware
+func (siw *ServerInterfaceWrapper) AdminListAdmins(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminListAdmins(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminCreateAdmin operation middleware
+func (siw *ServerInterfaceWrapper) AdminCreateAdmin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminCreateAdminParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient AdminCreateAdminParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminCreateAdmin(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminSetAdminActive operation middleware
+func (siw *ServerInterfaceWrapper) AdminSetAdminActive(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "adminId" -------------
+	var adminId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "adminId", chi.URLParam(r, "adminId"), &adminId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "adminId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminSetAdminActiveParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient AdminSetAdminActiveParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminSetAdminActive(w, r, adminId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminListAudit operation middleware
+func (siw *ServerInterfaceWrapper) AdminListAudit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminListAuditParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "merchantId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "merchantId", r.URL.Query(), &params.MerchantId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "merchantId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "merchantId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "adminId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "adminId", r.URL.Query(), &params.AdminId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "adminId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "adminId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminListAudit(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LogoutAdmin operation middleware
+func (siw *ServerInterfaceWrapper) LogoutAdmin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LogoutAdminParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient LogoutAdminParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogoutAdmin(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminSession operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminDashboard operation middleware
+func (siw *ServerInterfaceWrapper) AdminDashboard(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminDashboard(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminListDevices operation middleware
+func (siw *ServerInterfaceWrapper) AdminListDevices(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminListDevices(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminListMerchants operation middleware
+func (siw *ServerInterfaceWrapper) AdminListMerchants(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminListMerchants(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminCreateMerchant operation middleware
+func (siw *ServerInterfaceWrapper) AdminCreateMerchant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminCreateMerchantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient AdminCreateMerchantParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminCreateMerchant(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminGetMerchant operation middleware
+func (siw *ServerInterfaceWrapper) AdminGetMerchant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "merchantId" -------------
+	var merchantId AdminMerchantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "merchantId", chi.URLParam(r, "merchantId"), &merchantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "merchantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminGetMerchant(w, r, merchantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminUpdateMerchant operation middleware
+func (siw *ServerInterfaceWrapper) AdminUpdateMerchant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "merchantId" -------------
+	var merchantId AdminMerchantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "merchantId", chi.URLParam(r, "merchantId"), &merchantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "merchantId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminUpdateMerchantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient AdminUpdateMerchantParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminUpdateMerchant(w, r, merchantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminCreateOutlet operation middleware
+func (siw *ServerInterfaceWrapper) AdminCreateOutlet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "merchantId" -------------
+	var merchantId AdminMerchantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "merchantId", chi.URLParam(r, "merchantId"), &merchantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "merchantId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminCreateOutletParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient AdminCreateOutletParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminCreateOutlet(w, r, merchantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminUpdateOwner operation middleware
+func (siw *ServerInterfaceWrapper) AdminUpdateOwner(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "merchantId" -------------
+	var merchantId AdminMerchantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "merchantId", chi.URLParam(r, "merchantId"), &merchantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "merchantId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminUpdateOwnerParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient AdminUpdateOwnerParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminUpdateOwner(w, r, merchantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminListOnboarding operation middleware
+func (siw *ServerInterfaceWrapper) AdminListOnboarding(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminListOnboarding(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // LogoutOwner operation middleware
 func (siw *ServerInterfaceWrapper) LogoutOwner(w http.ResponseWriter, r *http.Request) {
@@ -2802,6 +4207,186 @@ func (siw *ServerInterfaceWrapper) RevokeDevice(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeDevice(w, r, outletId, deviceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDiscountPreset operation middleware
+func (siw *ServerInterfaceWrapper) CreateDiscountPreset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDiscountPresetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient CreateDiscountPresetParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDiscountPreset(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDiscountPreset operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDiscountPreset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "presetId" -------------
+	var presetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "presetId", chi.URLParam(r, "presetId"), &presetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "presetId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteDiscountPresetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient DeleteDiscountPresetParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDiscountPreset(w, r, outletId, presetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDiscountPreset operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDiscountPreset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "presetId" -------------
+	var presetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "presetId", chi.URLParam(r, "presetId"), &presetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "presetId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateDiscountPresetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient UpdateDiscountPresetParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDiscountPreset(w, r, outletId, presetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3842,6 +5427,39 @@ func (siw *ServerInterfaceWrapper) ClaimDevicePairing(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// FindDeviceSale operation middleware
+func (siw *ServerInterfaceWrapper) FindDeviceSale(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FindDeviceSaleParams
+
+	// ------------- Required query parameter "receiptNo" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "receiptNo", r.URL.Query(), &params.ReceiptNo, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "receiptNo"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "receiptNo", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FindDeviceSale(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ActivateStaffPin operation middleware
 func (siw *ServerInterfaceWrapper) ActivateStaffPin(w http.ResponseWriter, r *http.Request) {
 
@@ -4076,6 +5694,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}/categories/{categoryId}", wrapper.UpdateCategory)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/discount-presets", wrapper.CreateDiscountPreset)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/backoffice/outlets/{outletId}/discount-presets/{presetId}", wrapper.DeleteDiscountPreset)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}/discount-presets/{presetId}", wrapper.UpdateDiscountPreset)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/items", wrapper.CreateItem)
 	})
 	r.Group(func(r chi.Router) {
@@ -4145,6 +5772,51 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/backoffice/reports/tax", wrapper.GetTaxReport)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/auth/session", wrapper.GetAdminSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/auth/logout", wrapper.LogoutAdmin)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/dashboard", wrapper.AdminDashboard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/onboarding", wrapper.AdminListOnboarding)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/merchants", wrapper.AdminListMerchants)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/merchants", wrapper.AdminCreateMerchant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/merchants/{merchantId}", wrapper.AdminGetMerchant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/admin/merchants/{merchantId}", wrapper.AdminUpdateMerchant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/admin/merchants/{merchantId}/owner", wrapper.AdminUpdateOwner)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/merchants/{merchantId}/outlets", wrapper.AdminCreateOutlet)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/devices", wrapper.AdminListDevices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/audit", wrapper.AdminListAudit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/admins", wrapper.AdminListAdmins)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/admins", wrapper.AdminCreateAdmin)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/admin/admins/{adminId}", wrapper.AdminSetAdminActive)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/device/pairing", wrapper.ClaimDevicePairing)
 	})
 	r.Group(func(r chi.Router) {
@@ -4154,6 +5826,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/device/sync/push", wrapper.PushChanges)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/device/sales", wrapper.FindDeviceSale)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/device/staff/{staffId}/activate", wrapper.ActivateStaffPin)
 	})
 
@@ -4161,6 +5836,890 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 }
 
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type AdminListAdminsRequestObject struct {
+}
+
+type AdminListAdminsResponseObject interface {
+	VisitAdminListAdminsResponse(w http.ResponseWriter) error
+}
+
+type AdminListAdmins200JSONResponse AdminUserList
+
+func (response AdminListAdmins200JSONResponse) VisitAdminListAdminsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListAdmins401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminListAdmins401ApplicationProblemPlusJSONResponse) VisitAdminListAdminsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateAdminRequestObject struct {
+	Params AdminCreateAdminParams
+	Body   *AdminCreateAdminJSONRequestBody
+}
+
+type AdminCreateAdminResponseObject interface {
+	VisitAdminCreateAdminResponse(w http.ResponseWriter) error
+}
+
+type AdminCreateAdmin201JSONResponse AdminUserList
+
+func (response AdminCreateAdmin201JSONResponse) VisitAdminCreateAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateAdmin400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminCreateAdmin400ApplicationProblemPlusJSONResponse) VisitAdminCreateAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateAdmin401ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateAdmin401ApplicationProblemPlusJSONResponse) VisitAdminCreateAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateAdmin403ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateAdmin403ApplicationProblemPlusJSONResponse) VisitAdminCreateAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateAdmin409ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateAdmin409ApplicationProblemPlusJSONResponse) VisitAdminCreateAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminSetAdminActiveRequestObject struct {
+	AdminId openapi_types.UUID `json:"adminId"`
+	Params  AdminSetAdminActiveParams
+	Body    *AdminSetAdminActiveJSONRequestBody
+}
+
+type AdminSetAdminActiveResponseObject interface {
+	VisitAdminSetAdminActiveResponse(w http.ResponseWriter) error
+}
+
+type AdminSetAdminActive200JSONResponse AdminUserList
+
+func (response AdminSetAdminActive200JSONResponse) VisitAdminSetAdminActiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminSetAdminActive400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminSetAdminActive400ApplicationProblemPlusJSONResponse) VisitAdminSetAdminActiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminSetAdminActive401ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminSetAdminActive401ApplicationProblemPlusJSONResponse) VisitAdminSetAdminActiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminSetAdminActive403ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminSetAdminActive403ApplicationProblemPlusJSONResponse) VisitAdminSetAdminActiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminSetAdminActive404ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminSetAdminActive404ApplicationProblemPlusJSONResponse) VisitAdminSetAdminActiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminSetAdminActive409ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminSetAdminActive409ApplicationProblemPlusJSONResponse) VisitAdminSetAdminActiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListAuditRequestObject struct {
+	Params AdminListAuditParams
+}
+
+type AdminListAuditResponseObject interface {
+	VisitAdminListAuditResponse(w http.ResponseWriter) error
+}
+
+type AdminListAudit200JSONResponse AdminAuditList
+
+func (response AdminListAudit200JSONResponse) VisitAdminListAuditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListAudit401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminListAudit401ApplicationProblemPlusJSONResponse) VisitAdminListAuditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogoutAdminRequestObject struct {
+	Params LogoutAdminParams
+}
+
+type LogoutAdminResponseObject interface {
+	VisitLogoutAdminResponse(w http.ResponseWriter) error
+}
+
+type LogoutAdmin204ResponseHeaders struct {
+	SetCookie *string
+}
+
+type LogoutAdmin204Response struct {
+	Headers LogoutAdmin204ResponseHeaders
+}
+
+func (response LogoutAdmin204Response) VisitLogoutAdminResponse(w http.ResponseWriter) error {
+	if response.Headers.SetCookie != nil {
+		w.Header().Set("Set-Cookie", fmt.Sprint(*response.Headers.SetCookie))
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+type LogoutAdmin401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response LogoutAdmin401ApplicationProblemPlusJSONResponse) VisitLogoutAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogoutAdmin403ApplicationProblemPlusJSONResponse Problem
+
+func (response LogoutAdmin403ApplicationProblemPlusJSONResponse) VisitLogoutAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminSessionRequestObject struct {
+}
+
+type GetAdminSessionResponseObject interface {
+	VisitGetAdminSessionResponse(w http.ResponseWriter) error
+}
+
+type GetAdminSession200JSONResponse AdminSession
+
+func (response GetAdminSession200JSONResponse) VisitGetAdminSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminSession401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAdminSession401ApplicationProblemPlusJSONResponse) VisitGetAdminSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminDashboardRequestObject struct {
+}
+
+type AdminDashboardResponseObject interface {
+	VisitAdminDashboardResponse(w http.ResponseWriter) error
+}
+
+type AdminDashboard200JSONResponse AdminDashboard
+
+func (response AdminDashboard200JSONResponse) VisitAdminDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminDashboard401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminDashboard401ApplicationProblemPlusJSONResponse) VisitAdminDashboardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListDevicesRequestObject struct {
+}
+
+type AdminListDevicesResponseObject interface {
+	VisitAdminListDevicesResponse(w http.ResponseWriter) error
+}
+
+type AdminListDevices200JSONResponse AdminDeviceList
+
+func (response AdminListDevices200JSONResponse) VisitAdminListDevicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListDevices401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminListDevices401ApplicationProblemPlusJSONResponse) VisitAdminListDevicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListMerchantsRequestObject struct {
+}
+
+type AdminListMerchantsResponseObject interface {
+	VisitAdminListMerchantsResponse(w http.ResponseWriter) error
+}
+
+type AdminListMerchants200JSONResponse AdminMerchantList
+
+func (response AdminListMerchants200JSONResponse) VisitAdminListMerchantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListMerchants401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminListMerchants401ApplicationProblemPlusJSONResponse) VisitAdminListMerchantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateMerchantRequestObject struct {
+	Params AdminCreateMerchantParams
+	Body   *AdminCreateMerchantJSONRequestBody
+}
+
+type AdminCreateMerchantResponseObject interface {
+	VisitAdminCreateMerchantResponse(w http.ResponseWriter) error
+}
+
+type AdminCreateMerchant201JSONResponse AdminMerchant
+
+func (response AdminCreateMerchant201JSONResponse) VisitAdminCreateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateMerchant400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminCreateMerchant400ApplicationProblemPlusJSONResponse) VisitAdminCreateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateMerchant401ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateMerchant401ApplicationProblemPlusJSONResponse) VisitAdminCreateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateMerchant403ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateMerchant403ApplicationProblemPlusJSONResponse) VisitAdminCreateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateMerchant409ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateMerchant409ApplicationProblemPlusJSONResponse) VisitAdminCreateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminGetMerchantRequestObject struct {
+	MerchantId AdminMerchantId `json:"merchantId"`
+}
+
+type AdminGetMerchantResponseObject interface {
+	VisitAdminGetMerchantResponse(w http.ResponseWriter) error
+}
+
+type AdminGetMerchant200JSONResponse AdminMerchant
+
+func (response AdminGetMerchant200JSONResponse) VisitAdminGetMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminGetMerchant401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminGetMerchant401ApplicationProblemPlusJSONResponse) VisitAdminGetMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminGetMerchant404ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminGetMerchant404ApplicationProblemPlusJSONResponse) VisitAdminGetMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateMerchantRequestObject struct {
+	MerchantId AdminMerchantId `json:"merchantId"`
+	Params     AdminUpdateMerchantParams
+	Body       *AdminUpdateMerchantJSONRequestBody
+}
+
+type AdminUpdateMerchantResponseObject interface {
+	VisitAdminUpdateMerchantResponse(w http.ResponseWriter) error
+}
+
+type AdminUpdateMerchant200JSONResponse AdminMerchant
+
+func (response AdminUpdateMerchant200JSONResponse) VisitAdminUpdateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateMerchant400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminUpdateMerchant400ApplicationProblemPlusJSONResponse) VisitAdminUpdateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateMerchant401ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminUpdateMerchant401ApplicationProblemPlusJSONResponse) VisitAdminUpdateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateMerchant403ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminUpdateMerchant403ApplicationProblemPlusJSONResponse) VisitAdminUpdateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateMerchant404ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminUpdateMerchant404ApplicationProblemPlusJSONResponse) VisitAdminUpdateMerchantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateOutletRequestObject struct {
+	MerchantId AdminMerchantId `json:"merchantId"`
+	Params     AdminCreateOutletParams
+	Body       *AdminCreateOutletJSONRequestBody
+}
+
+type AdminCreateOutletResponseObject interface {
+	VisitAdminCreateOutletResponse(w http.ResponseWriter) error
+}
+
+type AdminCreateOutlet201JSONResponse AdminMerchant
+
+func (response AdminCreateOutlet201JSONResponse) VisitAdminCreateOutletResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateOutlet400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminCreateOutlet400ApplicationProblemPlusJSONResponse) VisitAdminCreateOutletResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateOutlet401ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateOutlet401ApplicationProblemPlusJSONResponse) VisitAdminCreateOutletResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateOutlet403ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateOutlet403ApplicationProblemPlusJSONResponse) VisitAdminCreateOutletResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateOutlet404ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminCreateOutlet404ApplicationProblemPlusJSONResponse) VisitAdminCreateOutletResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateOwnerRequestObject struct {
+	MerchantId AdminMerchantId `json:"merchantId"`
+	Params     AdminUpdateOwnerParams
+	Body       *AdminUpdateOwnerJSONRequestBody
+}
+
+type AdminUpdateOwnerResponseObject interface {
+	VisitAdminUpdateOwnerResponse(w http.ResponseWriter) error
+}
+
+type AdminUpdateOwner200JSONResponse AdminMerchant
+
+func (response AdminUpdateOwner200JSONResponse) VisitAdminUpdateOwnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateOwner400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminUpdateOwner400ApplicationProblemPlusJSONResponse) VisitAdminUpdateOwnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateOwner401ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminUpdateOwner401ApplicationProblemPlusJSONResponse) VisitAdminUpdateOwnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateOwner403ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminUpdateOwner403ApplicationProblemPlusJSONResponse) VisitAdminUpdateOwnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateOwner404ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminUpdateOwner404ApplicationProblemPlusJSONResponse) VisitAdminUpdateOwnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminUpdateOwner409ApplicationProblemPlusJSONResponse Problem
+
+func (response AdminUpdateOwner409ApplicationProblemPlusJSONResponse) VisitAdminUpdateOwnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListOnboardingRequestObject struct {
+}
+
+type AdminListOnboardingResponseObject interface {
+	VisitAdminListOnboardingResponse(w http.ResponseWriter) error
+}
+
+type AdminListOnboarding200JSONResponse AdminOnboardingList
+
+func (response AdminListOnboarding200JSONResponse) VisitAdminListOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListOnboarding401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdminListOnboarding401ApplicationProblemPlusJSONResponse) VisitAdminListOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type LogoutOwnerRequestObject struct {
 	Params LogoutOwnerParams
@@ -5003,6 +7562,233 @@ func (response RevokeDevice403ApplicationProblemPlusJSONResponse) VisitRevokeDev
 type RevokeDevice404ApplicationProblemPlusJSONResponse Problem
 
 func (response RevokeDevice404ApplicationProblemPlusJSONResponse) VisitRevokeDeviceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDiscountPresetRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   CreateDiscountPresetParams
+	Body     *CreateDiscountPresetJSONRequestBody
+}
+
+type CreateDiscountPresetResponseObject interface {
+	VisitCreateDiscountPresetResponse(w http.ResponseWriter) error
+}
+
+type CreateDiscountPreset201JSONResponse DiscountPreset
+
+func (response CreateDiscountPreset201JSONResponse) VisitCreateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDiscountPreset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDiscountPreset400ApplicationProblemPlusJSONResponse) VisitCreateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDiscountPreset401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDiscountPreset401ApplicationProblemPlusJSONResponse) VisitCreateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDiscountPreset403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDiscountPreset403ApplicationProblemPlusJSONResponse) VisitCreateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDiscountPreset404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateDiscountPreset404ApplicationProblemPlusJSONResponse) VisitCreateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDiscountPresetRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	PresetId openapi_types.UUID `json:"presetId"`
+	Params   DeleteDiscountPresetParams
+}
+
+type DeleteDiscountPresetResponseObject interface {
+	VisitDeleteDiscountPresetResponse(w http.ResponseWriter) error
+}
+
+type DeleteDiscountPreset204Response struct {
+}
+
+func (response DeleteDiscountPreset204Response) VisitDeleteDiscountPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDiscountPreset401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDiscountPreset401ApplicationProblemPlusJSONResponse) VisitDeleteDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDiscountPreset403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDiscountPreset403ApplicationProblemPlusJSONResponse) VisitDeleteDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDiscountPreset404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteDiscountPreset404ApplicationProblemPlusJSONResponse) VisitDeleteDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDiscountPresetRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	PresetId openapi_types.UUID `json:"presetId"`
+	Params   UpdateDiscountPresetParams
+	Body     *UpdateDiscountPresetJSONRequestBody
+}
+
+type UpdateDiscountPresetResponseObject interface {
+	VisitUpdateDiscountPresetResponse(w http.ResponseWriter) error
+}
+
+type UpdateDiscountPreset200JSONResponse DiscountPreset
+
+func (response UpdateDiscountPreset200JSONResponse) VisitUpdateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDiscountPreset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDiscountPreset400ApplicationProblemPlusJSONResponse) VisitUpdateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDiscountPreset401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDiscountPreset401ApplicationProblemPlusJSONResponse) VisitUpdateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDiscountPreset403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDiscountPreset403ApplicationProblemPlusJSONResponse) VisitUpdateDiscountPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDiscountPreset404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateDiscountPreset404ApplicationProblemPlusJSONResponse) VisitUpdateDiscountPresetResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -6397,6 +9183,86 @@ func (response ClaimDevicePairing429ApplicationProblemPlusJSONResponse) VisitCla
 	return err
 }
 
+type FindDeviceSaleRequestObject struct {
+	Params FindDeviceSaleParams
+}
+
+type FindDeviceSaleResponseObject interface {
+	VisitFindDeviceSaleResponse(w http.ResponseWriter) error
+}
+
+type FindDeviceSale200JSONResponse DeviceSale
+
+func (response FindDeviceSale200JSONResponse) VisitFindDeviceSaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindDeviceSale400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response FindDeviceSale400ApplicationProblemPlusJSONResponse) VisitFindDeviceSaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindDeviceSale401ApplicationProblemPlusJSONResponse Problem
+
+func (response FindDeviceSale401ApplicationProblemPlusJSONResponse) VisitFindDeviceSaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindDeviceSale403ApplicationProblemPlusJSONResponse Problem
+
+func (response FindDeviceSale403ApplicationProblemPlusJSONResponse) VisitFindDeviceSaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindDeviceSale404ApplicationProblemPlusJSONResponse Problem
+
+func (response FindDeviceSale404ApplicationProblemPlusJSONResponse) VisitFindDeviceSaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ActivateStaffPinRequestObject struct {
 	StaffId openapi_types.UUID `json:"staffId"`
 	Body    *ActivateStaffPinJSONRequestBody
@@ -6657,6 +9523,51 @@ func (response GetHealth503ApplicationProblemPlusJSONResponse) VisitGetHealthRes
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// AdminListAdmins Platform admins
+	// (GET /v1/admin/admins)
+	AdminListAdmins(ctx context.Context, request AdminListAdminsRequestObject) (AdminListAdminsResponseObject, error)
+	// AdminCreateAdmin Let a Google email sign in to the platform admin
+	// (POST /v1/admin/admins)
+	AdminCreateAdmin(ctx context.Context, request AdminCreateAdminRequestObject) (AdminCreateAdminResponseObject, error)
+	// AdminSetAdminActive Deactivate or reactivate an admin
+	// (PUT /v1/admin/admins/{adminId})
+	AdminSetAdminActive(ctx context.Context, request AdminSetAdminActiveRequestObject) (AdminSetAdminActiveResponseObject, error)
+	// AdminListAudit Changes made by platform admins
+	// (GET /v1/admin/audit)
+	AdminListAudit(ctx context.Context, request AdminListAuditRequestObject) (AdminListAuditResponseObject, error)
+	// LogoutAdmin End the admin session and clear the cookie
+	// (POST /v1/admin/auth/logout)
+	LogoutAdmin(ctx context.Context, request LogoutAdminRequestObject) (LogoutAdminResponseObject, error)
+	// GetAdminSession The signed-in platform admin
+	// (GET /v1/admin/auth/session)
+	GetAdminSession(ctx context.Context, request GetAdminSessionRequestObject) (GetAdminSessionResponseObject, error)
+	// AdminDashboard What needs attention across active merchants
+	// (GET /v1/admin/dashboard)
+	AdminDashboard(ctx context.Context, request AdminDashboardRequestObject) (AdminDashboardResponseObject, error)
+	// AdminListDevices Every cashier device with its sync state
+	// (GET /v1/admin/devices)
+	AdminListDevices(ctx context.Context, request AdminListDevicesRequestObject) (AdminListDevicesResponseObject, error)
+	// AdminListMerchants Every merchant with owner and device counts
+	// (GET /v1/admin/merchants)
+	AdminListMerchants(ctx context.Context, request AdminListMerchantsRequestObject) (AdminListMerchantsResponseObject, error)
+	// AdminCreateMerchant Create a merchant with its owner and first outlet
+	// (POST /v1/admin/merchants)
+	AdminCreateMerchant(ctx context.Context, request AdminCreateMerchantRequestObject) (AdminCreateMerchantResponseObject, error)
+	// AdminGetMerchant One merchant with outlets and devices
+	// (GET /v1/admin/merchants/{merchantId})
+	AdminGetMerchant(ctx context.Context, request AdminGetMerchantRequestObject) (AdminGetMerchantResponseObject, error)
+	// AdminUpdateMerchant Rename, deactivate or reactivate a merchant
+	// (PUT /v1/admin/merchants/{merchantId})
+	AdminUpdateMerchant(ctx context.Context, request AdminUpdateMerchantRequestObject) (AdminUpdateMerchantResponseObject, error)
+	// AdminCreateOutlet Add a Counter outlet
+	// (POST /v1/admin/merchants/{merchantId}/outlets)
+	AdminCreateOutlet(ctx context.Context, request AdminCreateOutletRequestObject) (AdminCreateOutletResponseObject, error)
+	// AdminUpdateOwner Change the owner's name or Google email
+	// (PUT /v1/admin/merchants/{merchantId}/owner)
+	AdminUpdateOwner(ctx context.Context, request AdminUpdateOwnerRequestObject) (AdminUpdateOwnerResponseObject, error)
+	// AdminListOnboarding Setup checklist of every outlet of an active merchant
+	// (GET /v1/admin/onboarding)
+	AdminListOnboarding(ctx context.Context, request AdminListOnboardingRequestObject) (AdminListOnboardingResponseObject, error)
 	// LogoutOwner End the owner session and clear the cookie
 	// (POST /v1/auth/logout)
 	LogoutOwner(ctx context.Context, request LogoutOwnerRequestObject) (LogoutOwnerResponseObject, error)
@@ -6699,6 +9610,15 @@ type StrictServerInterface interface {
 	// RevokeDevice Revoke a device; its token stops working
 	// (DELETE /v1/backoffice/outlets/{outletId}/devices/{deviceId})
 	RevokeDevice(ctx context.Context, request RevokeDeviceRequestObject) (RevokeDeviceResponseObject, error)
+	// CreateDiscountPreset Add a discount preset
+	// (POST /v1/backoffice/outlets/{outletId}/discount-presets)
+	CreateDiscountPreset(ctx context.Context, request CreateDiscountPresetRequestObject) (CreateDiscountPresetResponseObject, error)
+	// DeleteDiscountPreset Delete a discount preset; sales that used it keep their discount
+	// (DELETE /v1/backoffice/outlets/{outletId}/discount-presets/{presetId})
+	DeleteDiscountPreset(ctx context.Context, request DeleteDiscountPresetRequestObject) (DeleteDiscountPresetResponseObject, error)
+	// UpdateDiscountPreset Replace a discount preset
+	// (PUT /v1/backoffice/outlets/{outletId}/discount-presets/{presetId})
+	UpdateDiscountPreset(ctx context.Context, request UpdateDiscountPresetRequestObject) (UpdateDiscountPresetResponseObject, error)
 	// CreateItem Add an item with its Varian and Tambahan groups
 	// (POST /v1/backoffice/outlets/{outletId}/items)
 	CreateItem(ctx context.Context, request CreateItemRequestObject) (CreateItemResponseObject, error)
@@ -6759,6 +9679,9 @@ type StrictServerInterface interface {
 	// ClaimDevicePairing Pair this device with a code from the backoffice
 	// (POST /v1/device/pairing)
 	ClaimDevicePairing(ctx context.Context, request ClaimDevicePairingRequestObject) (ClaimDevicePairingResponseObject, error)
+	// FindDeviceSale A paid sale of the device's outlet with every refund on it, from any tablet
+	// (GET /v1/device/sales)
+	FindDeviceSale(ctx context.Context, request FindDeviceSaleRequestObject) (FindDeviceSaleResponseObject, error)
 	// ActivateStaffPin Set a staff PIN with the activation code from the backoffice
 	// (POST /v1/device/staff/{staffId}/activate)
 	ActivateStaffPin(ctx context.Context, request ActivateStaffPinRequestObject) (ActivateStaffPinResponseObject, error)
@@ -6810,6 +9733,430 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// AdminListAdmins operation middleware
+func (sh *strictHandler) AdminListAdmins(w http.ResponseWriter, r *http.Request) {
+	var request AdminListAdminsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminListAdmins(ctx, request.(AdminListAdminsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminListAdmins")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminListAdminsResponseObject); ok {
+		if err := validResponse.VisitAdminListAdminsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminCreateAdmin operation middleware
+func (sh *strictHandler) AdminCreateAdmin(w http.ResponseWriter, r *http.Request, params AdminCreateAdminParams) {
+	var request AdminCreateAdminRequestObject
+
+	request.Params = params
+
+	var body AdminCreateAdminJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminCreateAdmin(ctx, request.(AdminCreateAdminRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminCreateAdmin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminCreateAdminResponseObject); ok {
+		if err := validResponse.VisitAdminCreateAdminResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminSetAdminActive operation middleware
+func (sh *strictHandler) AdminSetAdminActive(w http.ResponseWriter, r *http.Request, adminId openapi_types.UUID, params AdminSetAdminActiveParams) {
+	var request AdminSetAdminActiveRequestObject
+
+	request.AdminId = adminId
+	request.Params = params
+
+	var body AdminSetAdminActiveJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminSetAdminActive(ctx, request.(AdminSetAdminActiveRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminSetAdminActive")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminSetAdminActiveResponseObject); ok {
+		if err := validResponse.VisitAdminSetAdminActiveResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminListAudit operation middleware
+func (sh *strictHandler) AdminListAudit(w http.ResponseWriter, r *http.Request, params AdminListAuditParams) {
+	var request AdminListAuditRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminListAudit(ctx, request.(AdminListAuditRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminListAudit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminListAuditResponseObject); ok {
+		if err := validResponse.VisitAdminListAuditResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LogoutAdmin operation middleware
+func (sh *strictHandler) LogoutAdmin(w http.ResponseWriter, r *http.Request, params LogoutAdminParams) {
+	var request LogoutAdminRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LogoutAdmin(ctx, request.(LogoutAdminRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogoutAdmin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogoutAdminResponseObject); ok {
+		if err := validResponse.VisitLogoutAdminResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminSession operation middleware
+func (sh *strictHandler) GetAdminSession(w http.ResponseWriter, r *http.Request) {
+	var request GetAdminSessionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminSession(ctx, request.(GetAdminSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminSessionResponseObject); ok {
+		if err := validResponse.VisitGetAdminSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminDashboard operation middleware
+func (sh *strictHandler) AdminDashboard(w http.ResponseWriter, r *http.Request) {
+	var request AdminDashboardRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminDashboard(ctx, request.(AdminDashboardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminDashboard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminDashboardResponseObject); ok {
+		if err := validResponse.VisitAdminDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminListDevices operation middleware
+func (sh *strictHandler) AdminListDevices(w http.ResponseWriter, r *http.Request) {
+	var request AdminListDevicesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminListDevices(ctx, request.(AdminListDevicesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminListDevices")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminListDevicesResponseObject); ok {
+		if err := validResponse.VisitAdminListDevicesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminListMerchants operation middleware
+func (sh *strictHandler) AdminListMerchants(w http.ResponseWriter, r *http.Request) {
+	var request AdminListMerchantsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminListMerchants(ctx, request.(AdminListMerchantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminListMerchants")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminListMerchantsResponseObject); ok {
+		if err := validResponse.VisitAdminListMerchantsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminCreateMerchant operation middleware
+func (sh *strictHandler) AdminCreateMerchant(w http.ResponseWriter, r *http.Request, params AdminCreateMerchantParams) {
+	var request AdminCreateMerchantRequestObject
+
+	request.Params = params
+
+	var body AdminCreateMerchantJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminCreateMerchant(ctx, request.(AdminCreateMerchantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminCreateMerchant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminCreateMerchantResponseObject); ok {
+		if err := validResponse.VisitAdminCreateMerchantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminGetMerchant operation middleware
+func (sh *strictHandler) AdminGetMerchant(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId) {
+	var request AdminGetMerchantRequestObject
+
+	request.MerchantId = merchantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminGetMerchant(ctx, request.(AdminGetMerchantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminGetMerchant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminGetMerchantResponseObject); ok {
+		if err := validResponse.VisitAdminGetMerchantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminUpdateMerchant operation middleware
+func (sh *strictHandler) AdminUpdateMerchant(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminUpdateMerchantParams) {
+	var request AdminUpdateMerchantRequestObject
+
+	request.MerchantId = merchantId
+	request.Params = params
+
+	var body AdminUpdateMerchantJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminUpdateMerchant(ctx, request.(AdminUpdateMerchantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminUpdateMerchant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminUpdateMerchantResponseObject); ok {
+		if err := validResponse.VisitAdminUpdateMerchantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminCreateOutlet operation middleware
+func (sh *strictHandler) AdminCreateOutlet(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminCreateOutletParams) {
+	var request AdminCreateOutletRequestObject
+
+	request.MerchantId = merchantId
+	request.Params = params
+
+	var body AdminCreateOutletJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminCreateOutlet(ctx, request.(AdminCreateOutletRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminCreateOutlet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminCreateOutletResponseObject); ok {
+		if err := validResponse.VisitAdminCreateOutletResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminUpdateOwner operation middleware
+func (sh *strictHandler) AdminUpdateOwner(w http.ResponseWriter, r *http.Request, merchantId AdminMerchantId, params AdminUpdateOwnerParams) {
+	var request AdminUpdateOwnerRequestObject
+
+	request.MerchantId = merchantId
+	request.Params = params
+
+	var body AdminUpdateOwnerJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminUpdateOwner(ctx, request.(AdminUpdateOwnerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminUpdateOwner")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminUpdateOwnerResponseObject); ok {
+		if err := validResponse.VisitAdminUpdateOwnerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminListOnboarding operation middleware
+func (sh *strictHandler) AdminListOnboarding(w http.ResponseWriter, r *http.Request) {
+	var request AdminListOnboardingRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminListOnboarding(ctx, request.(AdminListOnboardingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminListOnboarding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminListOnboardingResponseObject); ok {
+		if err := validResponse.VisitAdminListOnboardingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // LogoutOwner operation middleware
@@ -7205,6 +10552,103 @@ func (sh *strictHandler) RevokeDevice(w http.ResponseWriter, r *http.Request, ou
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeDeviceResponseObject); ok {
 		if err := validResponse.VisitRevokeDeviceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDiscountPreset operation middleware
+func (sh *strictHandler) CreateDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateDiscountPresetParams) {
+	var request CreateDiscountPresetRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	var body CreateDiscountPresetJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDiscountPreset(ctx, request.(CreateDiscountPresetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDiscountPreset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDiscountPresetResponseObject); ok {
+		if err := validResponse.VisitCreateDiscountPresetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDiscountPreset operation middleware
+func (sh *strictHandler) DeleteDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, presetId openapi_types.UUID, params DeleteDiscountPresetParams) {
+	var request DeleteDiscountPresetRequestObject
+
+	request.OutletId = outletId
+	request.PresetId = presetId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteDiscountPreset(ctx, request.(DeleteDiscountPresetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDiscountPreset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDiscountPresetResponseObject); ok {
+		if err := validResponse.VisitDeleteDiscountPresetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDiscountPreset operation middleware
+func (sh *strictHandler) UpdateDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, presetId openapi_types.UUID, params UpdateDiscountPresetParams) {
+	var request UpdateDiscountPresetRequestObject
+
+	request.OutletId = outletId
+	request.PresetId = presetId
+	request.Params = params
+
+	var body UpdateDiscountPresetJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateDiscountPreset(ctx, request.(UpdateDiscountPresetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDiscountPreset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDiscountPresetResponseObject); ok {
+		if err := validResponse.VisitUpdateDiscountPresetResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7789,6 +11233,32 @@ func (sh *strictHandler) ClaimDevicePairing(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ClaimDevicePairingResponseObject); ok {
 		if err := validResponse.VisitClaimDevicePairingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FindDeviceSale operation middleware
+func (sh *strictHandler) FindDeviceSale(w http.ResponseWriter, r *http.Request, params FindDeviceSaleParams) {
+	var request FindDeviceSaleRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.FindDeviceSale(ctx, request.(FindDeviceSaleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FindDeviceSale")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FindDeviceSaleResponseObject); ok {
+		if err := validResponse.VisitFindDeviceSaleResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

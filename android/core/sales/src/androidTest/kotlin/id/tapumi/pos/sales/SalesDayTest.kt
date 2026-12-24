@@ -121,7 +121,7 @@ class SalesDayTest {
             assertEquals(6_750L, o1.tax)
             assertEquals(74_250L, o1.total)
             val pay1 = sales.pay(o1.id, PaymentMethod.Cash, 100_000, "", "st1").ok()
-            assertTrue(pay1.settled)
+            assertEquals(OrderEntity.PAID, pay1.order.status)
             assertEquals(74_000L, pay1.payment.amount)
             assertEquals(26_000L, pay1.payment.changeAmount)
             assertEquals(-250L, pay1.order.roundingAmount)
@@ -144,16 +144,16 @@ class SalesDayTest {
             assertEquals("preparing", db.sales().order(o1.id)!!.prepStatus)
             assertEquals(Sales.Reason.OrderFinal, sales.addItem(o1.id, "st1", roti(), emptyList()).reason())
 
-            // order 2: split QRIS + cash
+            // order 2: QRIS for the whole bill; a part of it is refused and leaves no trace
             val o2 = sales.addItem(null, "st1", roti(), emptyList()).ok()
-            assertEquals(Sales.Reason.MoreThanDue, sales.pay(o2.id, PaymentMethod.QrisStatic, 99_999, "", "st1").reason())
-            val part = sales.pay(o2.id, PaymentMethod.QrisStatic, 10_000, "AB12", "st1").ok()
-            assertTrue(!part.settled)
-            assertEquals(OrderEntity.OPEN, part.order.status)
-            assertEquals(Sales.Reason.PartlyPaid, sales.void(o2.id, "salah", "st1", null).reason())
-            val rest = sales.pay(o2.id, PaymentMethod.Cash, 6_500, "", "st1").ok()
-            assertTrue(rest.settled)
-            assertEquals("A1-261213-0002", rest.order.receiptNo)
+            assertEquals(Sales.Reason.InvalidAmount, sales.pay(o2.id, PaymentMethod.QrisStatic, 99_999, "", "st1").reason())
+            assertEquals(Sales.Reason.NotEnough, sales.pay(o2.id, PaymentMethod.QrisStatic, 10_000, "", "st1").reason())
+            assertEquals(Sales.Reason.NotEnough, sales.pay(o2.id, PaymentMethod.Cash, 10_000, "", "st1").reason())
+            assertTrue(db.sales().payments(o2.id).isEmpty())
+            assertEquals(OrderEntity.DRAFT, db.sales().order(o2.id)!!.status)
+            val whole = sales.pay(o2.id, PaymentMethod.QrisStatic, 16_500, "AB12", "st1").ok()
+            assertEquals(OrderEntity.PAID, whole.order.status)
+            assertEquals("A1-261213-0002", whole.order.receiptNo)
 
             // order 3: Open bill then voided with a reason
             val o3 = sales.addItem(null, "st1", kopi(), listOf(sugar)).ok()
@@ -184,14 +184,14 @@ class SalesDayTest {
             val o5 = sales.addItem(null, "st1", roti(), emptyList()).ok()
             sales.saveOpenBill(o5.id).ok()
 
-            // close: expected = 200.000 + 74.000 + 6.500 + 50.000 - 20.000 = 310.500
+            // close: expected = 200.000 + 74.000 + 50.000 - 20.000 = 304.000; QRIS is not in the drawer
             val summary = sales.shiftSummary(shift.id)!!
-            assertEquals(310_500L, summary.expectedCash)
+            assertEquals(304_000L, summary.expectedCash)
             assertEquals(2, summary.paidOrders)
             assertEquals(1, summary.voidedOrders)
             assertEquals(1, summary.openBills)
-            assertEquals(Sales.Reason.NoteRequired, sales.closeShift("st1", 310_000, "").reason())
-            val closed = sales.closeShift("st1", 310_000, "Kurang Rp500").ok()
+            assertEquals(Sales.Reason.NoteRequired, sales.closeShift("st1", 303_500, "").reason())
+            val closed = sales.closeShift("st1", 303_500, "Kurang Rp500").ok()
             assertEquals(-500L, closed.shift.difference)
 
             // the outbox survives a crash: reopen the database file

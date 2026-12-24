@@ -11,6 +11,7 @@ import id.tapumi.pos.api.generated.models.PushOrderStatus
 import id.tapumi.pos.api.generated.models.PushOverride
 import id.tapumi.pos.api.generated.models.PushRefund
 import id.tapumi.pos.api.generated.models.PushShift
+import id.tapumi.pos.api.generated.models.PushShiftAdjustment
 import id.tapumi.pos.db.CashMovementEntity
 import id.tapumi.pos.db.OrderEntity
 import id.tapumi.pos.db.OrderLineEntity
@@ -19,6 +20,7 @@ import id.tapumi.pos.db.OverrideEntity
 import id.tapumi.pos.db.PaymentEntity
 import id.tapumi.pos.db.RefundEntity
 import id.tapumi.pos.db.RefundLineEntity
+import id.tapumi.pos.db.ShiftAdjustmentEntity
 import id.tapumi.pos.db.ShiftEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,7 +40,7 @@ class OutboxContractTest {
                 createdAtMillis = 1_000, updatedAtMillis = 2_000, closedAtMillis = 2_000,
                 orderDiscountKind = "percent", orderDiscountValue = 1_000, orderDiscountApprovedBy = id,
                 taxRateBp = 1_000, taxLabel = "PBJT", gross = 50_000, discountTotal = 5_000, subtotal = 45_000,
-                tax = 4_500, total = 49_500, roundingAmount = -500
+                tax = 4_500, total = 49_500, roundingAmount = -500, orderDiscountName = "Promo Senin"
             )
         val line =
             OrderLineEntity(
@@ -54,6 +56,7 @@ class OutboxContractTest {
         assertEquals(PushOrderStatus.paid, dto.status)
         assertEquals(OrderType.dine_in, dto.orderType)
         assertEquals(PushDiscountKind.percent, dto.orderDiscountKind)
+        assertEquals("Promo Senin", dto.orderDiscountName)
         assertEquals(-500L, dto.roundingAmount)
         assertEquals(2L, dto.lines.single().qty)
         assertEquals("Less", dto.lines.single().modifiers.single().name)
@@ -76,6 +79,14 @@ class OutboxContractTest {
 
         val ov = OverrideEntity(id, "void_order", id, id, id, "Salah input", 4_000)
         assertEquals("void_order", json.decodeFromString(PushOverride.serializer(), Outbox.override(ov)).action)
+    }
+
+    @Test
+    fun shiftAdjustmentDecodes() {
+        val row = ShiftAdjustmentEntity(id, id, id, id, -2_000, "Salah hitung", id, id, 6_000)
+        val dto = json.decodeFromString(PushShiftAdjustment.serializer(), Outbox.adjustment(row))
+        assertEquals(-2_000L, dto.amount)
+        assertEquals("Salah hitung", dto.reason)
     }
 
     @Test

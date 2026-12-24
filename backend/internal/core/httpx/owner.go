@@ -19,11 +19,37 @@ type OwnerResolver interface {
 	Resolve(ctx context.Context, token string) (auth.Owner, error)
 }
 
+// AdminResolver is implemented by auth.AdminService.
+type AdminResolver interface {
+	Resolve(ctx context.Context, token string) (auth.Admin, error)
+}
+
 // RequireOwner resolves the psid cookie, enforces the CSRF header on writes and scopes the request to the owner's merchant.
 func RequireOwner(res OwnerResolver, log *slog.Logger) func(http.Handler) http.Handler {
+	return requireCookie(auth.CookieName, log, func(ctx context.Context, token string) (context.Context, error) {
+		o, err := res.Resolve(ctx, token)
+		if err != nil {
+			return nil, err
+		}
+		return tenantctx.WithMerchant(auth.WithOwner(ctx, o), o.MerchantID), nil
+	})
+}
+
+// RequireAdmin resolves the pasid cookie and enforces the CSRF header on writes; it never sets a merchant.
+func RequireAdmin(res AdminResolver, log *slog.Logger) func(http.Handler) http.Handler {
+	return requireCookie(auth.AdminCookieName, log, func(ctx context.Context, token string) (context.Context, error) {
+		a, err := res.Resolve(ctx, token)
+		if err != nil {
+			return nil, err
+		}
+		return auth.WithAdmin(ctx, a), nil
+	})
+}
+
+func requireCookie(name string, log *slog.Logger, resolve func(context.Context, string) (context.Context, error)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			c, err := r.Cookie(auth.CookieName)
+			c, err := r.Cookie(name)
 			if err != nil {
 				problem.Write(w, r, problem.Unauthorized())
 				return
@@ -32,17 +58,16 @@ func RequireOwner(res OwnerResolver, log *slog.Logger) func(http.Handler) http.H
 				problem.Write(w, r, problem.New(http.StatusForbidden, problem.CodeCSRF, ""))
 				return
 			}
-			o, err := res.Resolve(r.Context(), c.Value)
+			ctx, err := resolve(r.Context(), c.Value)
 			switch {
 			case errors.Is(err, auth.ErrNoSession):
 				problem.Write(w, r, problem.Unauthorized())
 				return
 			case err != nil:
-				log.ErrorContext(r.Context(), "owner session", "request_id", RequestIDFrom(r.Context()), "err", err)
+				log.ErrorContext(r.Context(), "web session", "cookie", name, "request_id", RequestIDFrom(r.Context()), "err", err)
 				problem.Write(w, r, problem.Internal())
 				return
 			}
-			ctx := tenantctx.WithMerchant(auth.WithOwner(r.Context(), o), o.MerchantID)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

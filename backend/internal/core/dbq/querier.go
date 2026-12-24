@@ -6,19 +6,30 @@ package dbq
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 type Querier interface {
+	AdminInsertOutlet(ctx context.Context, arg AdminInsertOutletParams) error
+	AdminListDevices(ctx context.Context, arg AdminListDevicesParams) ([]AdminListDevicesRow, error)
+	AdminListMerchants(ctx context.Context, staleBefore time.Time) ([]AdminListMerchantsRow, error)
+	AdminListOutlets(ctx context.Context, merchantID uuid.NullUUID) ([]AdminListOutletsRow, error)
+	AdminUpdateMerchant(ctx context.Context, arg AdminUpdateMerchantParams) error
+	AdminUpdateOwner(ctx context.Context, arg AdminUpdateOwnerParams) error
+	AssignOwnersToOutlet(ctx context.Context, arg AssignOwnersToOutletParams) error
+	BindAdminGoogle(ctx context.Context, arg BindAdminGoogleParams) (int64, error)
 	BindOwnerGoogle(ctx context.Context, arg BindOwnerGoogleParams) (int64, error)
 	CategoryInOutlet(ctx context.Context, arg CategoryInOutletParams) (bool, error)
 	CountGroupsInOutlet(ctx context.Context, arg CountGroupsInOutletParams) (int64, error)
 	CountOutlets(ctx context.Context, ids []uuid.UUID) (int64, error)
+	CreateAdminSession(ctx context.Context, arg CreateAdminSessionParams) error
 	CreateOwnerSession(ctx context.Context, arg CreateOwnerSessionParams) error
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
 	DeleteDailyItemSales(ctx context.Context, arg DeleteDailyItemSalesParams) error
 	DeleteDailyPaymentTotals(ctx context.Context, arg DeleteDailyPaymentTotalsParams) error
+	DeleteDiscountPreset(ctx context.Context, arg DeleteDiscountPresetParams) (int64, error)
 	DeleteItem(ctx context.Context, arg DeleteItemParams) (int64, error)
 	DeleteItemGroups(ctx context.Context, itemID uuid.UUID) error
 	DeleteModifierGroup(ctx context.Context, arg DeleteModifierGroupParams) (int64, error)
@@ -27,9 +38,13 @@ type Querier interface {
 	DeletePushRejections(ctx context.Context, arg DeletePushRejectionsParams) error
 	DeleteStaffOutlets(ctx context.Context, staffID uuid.UUID) error
 	DeleteVariantsExcept(ctx context.Context, arg DeleteVariantsExceptParams) error
+	FindPaidOrder(ctx context.Context, arg FindPaidOrderParams) (Order, error)
+	GetActiveAdminByEmail(ctx context.Context, email string) (PlatformAdmin, error)
+	GetAdminSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetAdminSessionByTokenHashRow, error)
 	GetDailySales(ctx context.Context, arg GetDailySalesParams) (DailySale, error)
 	GetDeviceByTokenHash(ctx context.Context, tokenHash []byte) (Device, error)
 	GetItem(ctx context.Context, arg GetItemParams) (Item, error)
+	GetMerchantOwner(ctx context.Context, merchantID uuid.UUID) (GetMerchantOwnerRow, error)
 	GetModifierGroup(ctx context.Context, arg GetModifierGroupParams) (ModifierGroup, error)
 	GetOrderForPush(ctx context.Context, id uuid.UUID) (GetOrderForPushRow, error)
 	GetOrderForRefund(ctx context.Context, arg GetOrderForRefundParams) (GetOrderForRefundRow, error)
@@ -40,34 +55,51 @@ type Querier interface {
 	GetShiftForPush(ctx context.Context, id uuid.UUID) (GetShiftForPushRow, error)
 	GetStaff(ctx context.Context, id uuid.UUID) (GetStaffRow, error)
 	GetStaffForActivation(ctx context.Context, arg GetStaffForActivationParams) (GetStaffForActivationRow, error)
+	InsertAdminAudit(ctx context.Context, arg InsertAdminAuditParams) error
 	InsertCashMovement(ctx context.Context, arg InsertCashMovementParams) (int64, error)
 	InsertCategory(ctx context.Context, arg InsertCategoryParams) (Category, error)
 	InsertDevice(ctx context.Context, arg InsertDeviceParams) (Device, error)
+	InsertDiscountPreset(ctx context.Context, arg InsertDiscountPresetParams) (DiscountPreset, error)
 	InsertItem(ctx context.Context, arg InsertItemParams) (Item, error)
 	InsertItemGroup(ctx context.Context, arg InsertItemGroupParams) error
+	InsertMerchant(ctx context.Context, arg InsertMerchantParams) error
 	InsertModifierGroup(ctx context.Context, arg InsertModifierGroupParams) (ModifierGroup, error)
 	InsertOpenOrder(ctx context.Context, arg InsertOpenOrderParams) error
 	InsertOrderLine(ctx context.Context, arg InsertOrderLineParams) error
 	InsertOverride(ctx context.Context, arg InsertOverrideParams) (int64, error)
 	InsertPayment(ctx context.Context, arg InsertPaymentParams) error
+	InsertPlatformAdmin(ctx context.Context, arg InsertPlatformAdminParams) (int64, error)
 	InsertRefund(ctx context.Context, arg InsertRefundParams) (int64, error)
 	InsertRefundLine(ctx context.Context, arg InsertRefundLineParams) error
 	InsertShift(ctx context.Context, arg InsertShiftParams) error
+	InsertShiftAdjustment(ctx context.Context, arg InsertShiftAdjustmentParams) (int64, error)
 	InsertStaff(ctx context.Context, arg InsertStaffParams) error
 	InsertStaffOutlet(ctx context.Context, arg InsertStaffOutletParams) error
 	ItemsUsingGroup(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
 	ListActiveOwnersByEmail(ctx context.Context, email *string) ([]ListActiveOwnersByEmailRow, error)
+	ListAdminAudit(ctx context.Context, arg ListAdminAuditParams) ([]ListAdminAuditRow, error)
 	ListCategories(ctx context.Context, outletID uuid.UUID) ([]Category, error)
+	ListDiscountPresets(ctx context.Context, outletID uuid.UUID) ([]DiscountPreset, error)
 	ListItemGroupsForItems(ctx context.Context, itemIds []uuid.UUID) ([]ItemModifierGroup, error)
 	ListItems(ctx context.Context, outletID uuid.UUID) ([]Item, error)
 	ListModifierGroups(ctx context.Context, outletID uuid.UUID) ([]ModifierGroup, error)
 	ListModifiersForGroups(ctx context.Context, groupIds []uuid.UUID) ([]Modifier, error)
+	ListOrderLines(ctx context.Context, orderID uuid.UUID) ([]OrderLine, error)
+	ListOrderPayments(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
+	ListOrderRefundLines(ctx context.Context, arg ListOrderRefundLinesParams) ([]RefundLine, error)
+	ListOrderRefunds(ctx context.Context, arg ListOrderRefundsParams) ([]Refund, error)
 	ListOutletDevices(ctx context.Context, outletID uuid.UUID) ([]Device, error)
 	ListOutlets(ctx context.Context) ([]Outlet, error)
+	ListPlatformAdmins(ctx context.Context) ([]PlatformAdmin, error)
 	ListStaff(ctx context.Context) ([]ListStaffRow, error)
 	ListVariantsForItems(ctx context.Context, itemIds []uuid.UUID) ([]Variant, error)
+	LockMerchant(ctx context.Context, id uuid.UUID) (Merchant, error)
+	LockOwnerEmails(ctx context.Context) error
+	LockPlatformAdmin(ctx context.Context, id uuid.UUID) (PlatformAdmin, error)
 	MarkDeviceSynced(ctx context.Context, arg MarkDeviceSyncedParams) error
+	OwnerEmailTaken(ctx context.Context, arg OwnerEmailTakenParams) (bool, error)
 	PullCategories(ctx context.Context, arg PullCategoriesParams) ([]Category, error)
+	PullDiscountPresets(ctx context.Context, arg PullDiscountPresetsParams) ([]DiscountPreset, error)
 	PullItems(ctx context.Context, arg PullItemsParams) ([]Item, error)
 	PullModifierGroups(ctx context.Context, arg PullModifierGroupsParams) ([]ModifierGroup, error)
 	PullStaff(ctx context.Context, arg PullStaffParams) ([]PullStaffRow, error)
@@ -82,13 +114,18 @@ type Querier interface {
 	ReportTax(ctx context.Context, arg ReportTaxParams) ([]ReportTaxRow, error)
 	ReportVoidedItems(ctx context.Context, arg ReportVoidedItemsParams) ([]ReportVoidedItemsRow, error)
 	ReportVoidedOrders(ctx context.Context, arg ReportVoidedOrdersParams) ([]ReportVoidedOrdersRow, error)
+	RevokeAdminSession(ctx context.Context, arg RevokeAdminSessionParams) error
+	RevokeAdminSessions(ctx context.Context, arg RevokeAdminSessionsParams) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (int64, error)
 	RevokeOwnerSession(ctx context.Context, arg RevokeOwnerSessionParams) error
+	RevokeOwnerSessions(ctx context.Context, arg RevokeOwnerSessionsParams) error
 	RollupDailyItemSales(ctx context.Context, arg RollupDailyItemSalesParams) error
 	RollupDailyPaymentTotals(ctx context.Context, arg RollupDailyPaymentTotalsParams) error
 	RollupDailySales(ctx context.Context, arg RollupDailySalesParams) error
 	SetItemAvailable(ctx context.Context, arg SetItemAvailableParams) (Item, error)
 	SetOrderStatus(ctx context.Context, arg SetOrderStatusParams) error
+	SetOwnerPhone(ctx context.Context, arg SetOwnerPhoneParams) error
+	SetPlatformAdminActive(ctx context.Context, arg SetPlatformAdminActiveParams) error
 	SetStaffActivation(ctx context.Context, arg SetStaffActivationParams) error
 	SetStaffPin(ctx context.Context, arg SetStaffPinParams) error
 	TouchDevice(ctx context.Context, arg TouchDeviceParams) error
@@ -98,6 +135,7 @@ type Querier interface {
 	UncategorizeItems(ctx context.Context, categoryID uuid.NullUUID) error
 	UnlinkGroup(ctx context.Context, groupID uuid.UUID) error
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
+	UpdateDiscountPreset(ctx context.Context, arg UpdateDiscountPresetParams) (DiscountPreset, error)
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, error)
 	UpdateModifierGroup(ctx context.Context, arg UpdateModifierGroupParams) (ModifierGroup, error)
 	UpdateOpenOrder(ctx context.Context, arg UpdateOpenOrderParams) error
@@ -109,9 +147,11 @@ type Querier interface {
 	UpsertModifier(ctx context.Context, arg UpsertModifierParams) error
 	UpsertOutlet(ctx context.Context, arg UpsertOutletParams) error
 	UpsertOwner(ctx context.Context, arg UpsertOwnerParams) error
+	UpsertPlatformAdmin(ctx context.Context, arg UpsertPlatformAdminParams) (PlatformAdmin, error)
 	UpsertPushRejection(ctx context.Context, arg UpsertPushRejectionParams) error
 	UpsertVariant(ctx context.Context, arg UpsertVariantParams) error
 	UsedDeviceCodes(ctx context.Context, outletID uuid.UUID) ([]string, error)
+	WorkerHealthy(ctx context.Context, arg WorkerHealthyParams) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

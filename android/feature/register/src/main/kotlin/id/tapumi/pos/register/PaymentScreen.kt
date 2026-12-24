@@ -95,15 +95,7 @@ fun PaymentScreen(
                 Modifier.weight(1f).fillMaxHeight().padding(horizontal = 32.dp, vertical = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        stringResource(R.string.pay_title),
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(stringResource(R.string.pay_split_help), fontSize = 14.sp, color = PosColors.muted)
-                }
+                Text(stringResource(R.string.pay_title), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     methods.forEach { m ->
                         MethodButton(methodLabel(m.code), methodIcon(m), m == method, Modifier.weight(1f)) { method = m }
@@ -166,7 +158,8 @@ fun PaymentScreen(
                         }
                         error?.let { Text(it, color = PosColors.unavailable, fontSize = 15.sp) }
                     }
-                    AmountPad(amount, { amount = it }, Modifier.width(340.dp), keyHeight = 68.dp)
+                    // non-cash is always the whole bill, so there is nothing to type
+                    if (cash) AmountPad(amount, { amount = it }, Modifier.width(340.dp), keyHeight = 68.dp)
                 }
                 val label = methodLabel(method.code)
                 ChargeButton(
@@ -178,7 +171,7 @@ fun PaymentScreen(
                         stringResource(R.string.pay_confirm_other, label, formatRupiah(amount))
                     },
                     onClick = { onPay(method, amount, reference) },
-                    enabled = amount > 0,
+                    enabled = amount > 0 && amount >= due,
                     amountColor = PosColors.highlight,
                     height = 76.dp,
                     modifier = Modifier.fillMaxWidth()
@@ -219,11 +212,7 @@ private fun Summary(
             val who =
                 listOfNotNull(order.customerName.takeIf { it.isNotBlank() }, order.queueNo?.let { "#$it" }, orderTypeLabel(order.orderType))
             Text(who.joinToString(" · "), color = soft, fontSize = 15.sp)
-            Text(
-                stringResource(if (payments.isEmpty()) R.string.pay_total else R.string.pay_remaining),
-                color = soft,
-                fontSize = 15.sp
-            )
+            Text(stringResource(R.string.pay_total), color = soft, fontSize = 15.sp)
             Text(formatRupiah(due), color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 56.sp)
             roundedFrom?.let { Text(stringResource(R.string.pay_rounded, formatRupiah(it)), color = soft, fontSize = 14.sp) }
         }

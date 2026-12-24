@@ -14,3 +14,16 @@ func OwnerFrom(ctx context.Context) (Owner, bool) {
 	o, ok := ctx.Value(ctxKey{}).(Owner)
 	return o, ok
 }
+
+type adminKey struct{}
+
+// WithAdmin must only be called by the admin session middleware.
+func WithAdmin(ctx context.Context, a Admin) context.Context {
+	return context.WithValue(ctx, adminKey{}, a)
+}
+
+// AdminFrom returns the signed-in platform admin, if any.
+func AdminFrom(ctx context.Context) (Admin, bool) {
+	a, ok := ctx.Value(adminKey{}).(Admin)
+	return a, ok
+}

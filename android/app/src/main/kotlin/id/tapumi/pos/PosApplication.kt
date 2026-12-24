@@ -17,6 +17,7 @@ import id.tapumi.pos.sync.DevicePairing
 import id.tapumi.pos.sync.MasterDataSync
 import id.tapumi.pos.sync.OutboxPusher
 import id.tapumi.pos.sync.PosApi
+import id.tapumi.pos.sync.SaleLookup
 import id.tapumi.pos.sync.SyncHost
 import id.tapumi.pos.sync.SyncScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,7 @@ class PosApplication :
     private val api by lazy { PosApi(BuildConfig.API_BASE_URL, tokens::read, BuildConfig.VERSION_NAME) }
     override val masterDataSync by lazy { MasterDataSync(database, api, clock) }
     override val outboxPusher by lazy { OutboxPusher(database, api, clock) }
+    val saleLookup by lazy { SaleLookup(database, api) }
     val pairing by lazy { DevicePairing(database, api, tokens, clock) }
     val staffLogin by lazy { StaffLogin(database.staff(), PinHasher(Argon2KtRaw()), clock, api, masterDataSync) }
     val staffSession by lazy { StaffSession(clock) }

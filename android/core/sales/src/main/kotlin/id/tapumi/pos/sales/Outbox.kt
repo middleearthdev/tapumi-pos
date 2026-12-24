@@ -8,6 +8,7 @@ import id.tapumi.pos.db.OverrideEntity
 import id.tapumi.pos.db.PaymentEntity
 import id.tapumi.pos.db.RefundEntity
 import id.tapumi.pos.db.RefundLineEntity
+import id.tapumi.pos.db.ShiftAdjustmentEntity
 import id.tapumi.pos.db.ShiftEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -19,6 +20,7 @@ internal object Outbox {
     const val CASH_MOVEMENT = "cash_movement"
     const val OVERRIDE = "override"
     const val REFUND = "refund"
+    const val SHIFT_ADJUSTMENT = "shift_adjustment"
 
     val json = Json { encodeDefaults = true }
 
@@ -52,7 +54,8 @@ internal object Outbox {
         val lineDiscount: Long,
         val orderDiscount: Long,
         val net: Long,
-        val modifiers: List<Modifier>
+        val modifiers: List<Modifier>,
+        val discountName: String
     )
 
     @Serializable
@@ -102,7 +105,8 @@ internal object Outbox {
         val voidedByStaffId: String?,
         val voidApprovedBy: String?,
         val lines: List<Line>,
-        val payments: List<Payment>
+        val payments: List<Payment>,
+        val orderDiscountName: String
     )
 
     @Serializable
@@ -142,6 +146,19 @@ internal object Outbox {
         val requestedByStaffId: String,
         val approvedByStaffId: String,
         val reason: String,
+        val occurredAtMillis: Long
+    )
+
+    @Serializable
+    data class ShiftAdjustment(
+        val id: String,
+        val shiftId: String,
+        val outletId: String,
+        val deviceId: String,
+        val amount: Long,
+        val reason: String,
+        val staffId: String,
+        val approvedByStaffId: String,
         val occurredAtMillis: Long
     )
 
@@ -190,7 +207,8 @@ internal object Outbox {
                         l.id, l.position, l.itemId, l.variantId, l.itemName, l.variantName, l.categoryName,
                         l.unitPrice, l.qty, l.note, l.taxable, l.serviceApplies, l.discountKind, l.discountValue,
                         l.discountApprovedBy, l.gross, l.lineDiscount, l.orderDiscount, l.net,
-                        byLine[l.id].orEmpty().map { Modifier(it.groupId, it.modifierId, it.groupName, it.name, it.price) }
+                        byLine[l.id].orEmpty().map { Modifier(it.groupId, it.modifierId, it.groupName, it.name, it.price) },
+                        l.discountName
                     )
                 },
                 pays.map {
@@ -198,7 +216,8 @@ internal object Outbox {
                         it.id, it.shiftId, it.method, it.amount, it.tendered, it.changeAmount,
                         it.reference, it.staffId, it.occurredAtMillis
                     )
-                }
+                },
+                o.orderDiscountName
             )
         return json.encodeToString(Order.serializer(), dto)
     }
@@ -222,6 +241,14 @@ internal object Outbox {
         json.encodeToString(
             Override.serializer(),
             Override(o.id, o.action, o.entityId, o.requestedByStaffId, o.approvedByStaffId, o.reason, o.occurredAtMillis)
+        )
+
+    fun adjustment(a: ShiftAdjustmentEntity): String =
+        json.encodeToString(
+            ShiftAdjustment.serializer(),
+            ShiftAdjustment(
+                a.id, a.shiftId, a.outletId, a.deviceId, a.amount, a.reason, a.staffId, a.approvedByStaffId, a.occurredAtMillis
+            )
         )
 
     fun refund(

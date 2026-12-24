@@ -22,6 +22,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
 	"github.com/middleearthdev/tapumi-pos/internal/httpapi"
+	"github.com/middleearthdev/tapumi-pos/internal/platform"
 	"github.com/middleearthdev/tapumi-pos/internal/report"
 	"github.com/middleearthdev/tapumi-pos/internal/staff"
 	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
@@ -58,6 +59,7 @@ func run() error {
 	defer func() { _ = rdb.Close() }()
 
 	authSvc := &auth.Service{Pool: pool, Clock: clock.Real{}, Log: log}
+	adminAuth := &auth.AdminService{Pool: pool, Clock: clock.Real{}}
 	devices := device.NewService(pool, clock.Real{})
 	staffSvc := staff.NewService(pool, clock.Real{})
 	inserter, err := jobs.NewInserter(pool, log)
@@ -65,28 +67,34 @@ func run() error {
 		return err
 	}
 	secure := !cfg.IsDev()
-	handler := httpapi.Router(httpapi.Deps{
-		Log:        log,
-		Version:    cfg.Version,
-		DB:         pool,
-		Redis:      redisx.Pinger{Client: rdb},
-		Devices:    devices,
-		DeviceSvc:  devices,
-		Pairer:     &device.Pairer{Svc: devices, Redis: rdb},
-		Tenants:    tenant.NewService(pool),
-		Auth:       authSvc,
-		Catalog:    catalog.NewService(pool),
-		Staff:      staffSvc,
-		Sync:       &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices},
-		Pusher:     &possync.Pusher{Pool: pool, Jobs: inserter, Clock: clock.Real{}, Log: log},
-		Reports:    &report.Service{Pool: pool, Clock: clock.Real{}},
-		Limiter:    ratelimit.New(rdb),
-		TrustProxy: cfg.TrustProxy,
-		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{
+	webLogin := func(realm auth.Realm, siteURL string) *auth.WebLogin {
+		return &auth.WebLogin{Realm: realm, Log: log, Redis: rdb, Cfg: auth.WebConfig{
 			GoogleClientID: cfg.GoogleClientID, GoogleClientSecret: cfg.GoogleClientSecret,
-			BackofficeURL: cfg.BackofficeURL, CookieSecure: secure, DevLogin: cfg.IsDev(),
-		}},
-		CookieSecure: secure,
+			SiteURL: siteURL, CookieSecure: secure, DevLogin: cfg.IsDev(),
+		}}
+	}
+	handler := httpapi.Router(httpapi.Deps{
+		Log:           log,
+		Version:       cfg.Version,
+		DB:            pool,
+		Redis:         redisx.Pinger{Client: rdb},
+		Devices:       devices,
+		DeviceSvc:     devices,
+		Pairer:        &device.Pairer{Svc: devices, Redis: rdb},
+		Tenants:       tenant.NewService(pool),
+		Auth:          authSvc,
+		Catalog:       catalog.NewService(pool),
+		Staff:         staffSvc,
+		Sync:          &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices},
+		Pusher:        &possync.Pusher{Pool: pool, Jobs: inserter, Clock: clock.Real{}, Log: log},
+		Reports:       &report.Service{Pool: pool, Clock: clock.Real{}},
+		Limiter:       ratelimit.New(rdb),
+		TrustProxy:    cfg.TrustProxy,
+		AdminAuth:     adminAuth,
+		Platform:      &platform.Service{Pool: pool, Clock: clock.Real{}},
+		BackofficeURL: cfg.BackofficeURL,
+		WebLogins:     []*auth.WebLogin{webLogin(auth.OwnerRealm(authSvc), cfg.BackofficeURL), webLogin(auth.AdminRealm(adminAuth), cfg.AdminURL)},
+		CookieSecure:  secure,
 	})
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

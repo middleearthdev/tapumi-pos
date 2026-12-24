@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pairing_title">Set up device</string>
-    <string name="pairing_step1">Di backoffice, buka Devices → Set up device.</string>
+    <string name="pairing_step1">Di backoffice, buka Cashiers &amp; Devices → Set up device.</string>
     <string name="pairing_step2">Arahkan kamera tablet ke kode QR di layar.</string>
     <string name="pairing_step3">Atau ketik kode 6 karakternya, lalu ketuk Connect.</string>
     <string name="pairing_scan_hint">Arahkan ke kode QR di backoffice</string>

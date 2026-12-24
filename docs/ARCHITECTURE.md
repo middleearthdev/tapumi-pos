@@ -34,6 +34,7 @@ Kriteria: cepat, hemat resource, APK kecil, dukungan printer/hardware luas.
 |---|---|
 | API | `api.pos.tapumi.app/v1` |
 | Backoffice | `pos.tapumi.app` |
+| Admin platform (tim Tapumi) | `admin.pos.tapumi.app` |
 | APK (sebelum Play Store) | `pos.tapumi.app/android` |
 
 ## Modul backend (`backend/internal/`)
@@ -50,6 +51,7 @@ Kriteria: cepat, hemat resource, APK kecil, dukungan printer/hardware luas.
 | `sync` | endpoint push/pull, `change_seq`, tombstone, status per perangkat |
 | `report` | agregat harian (tabel ringkasan diisi job), export CSV |
 | `tapumi` | client API Tapumi (P5): stempel, menu, ketersediaan |
+| `platform` | admin platform: merchant, owner, outlet, kesehatan tablet, audit (`ADMIN.md`) |
 | `billing` | langganan (pola Tapumi; keputusan terbuka) |
 
 Aturan modul sama dengan Tapumi: modul lain dipanggil lewat interface `service`, tidak query tabel modul lain; event lintas modul lewat job River; jangan panggil modul lain dari dalam transaksi.

@@ -167,6 +167,8 @@ func lastOccurred(it apigen.SyncPushItem) *int64 {
 		return &it.Override.OccurredAtMillis
 	case it.Refund != nil:
 		return &it.Refund.OccurredAtMillis
+	case it.ShiftAdjustment != nil:
+		return &it.ShiftAdjustment.OccurredAtMillis
 	}
 	return nil
 }
@@ -205,6 +207,11 @@ func (p *Pusher) store(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d device.
 			return reject(CodeValidation, "refund missing")
 		}
 		err = p.storeRefund(ctx, tx, q, d, r, *it.Refund)
+	case apigen.PushEntityShiftAdjustment:
+		if it.ShiftAdjustment == nil {
+			return reject(CodeValidation, "shiftAdjustment missing")
+		}
+		err = p.storeAdjustment(ctx, q, d, *it.ShiftAdjustment)
 	default:
 		return reject(CodeValidation, "unknown entity %q", it.Entity)
 	}
@@ -231,6 +238,13 @@ func optMillis(ms *int64) *time.Time {
 	}
 	t := millis(*ms)
 	return &t
+}
+
+func text(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 func nullID(id *uuid.UUID) uuid.NullUUID {
@@ -383,6 +397,7 @@ func (p *Pusher) storeOrder(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d de
 			ServiceTaxable: o.ServiceTaxable, Gross: o.Gross, DiscountTotal: o.DiscountTotal, Subtotal: o.Subtotal,
 			Service: o.Service, Tax: o.Tax, Total: o.Total, RoundingAmount: o.RoundingAmount, VoidReason: o.VoidReason,
 			VoidedBy: nullID(o.VoidedByStaffId), VoidApprovedBy: nullID(o.VoidApprovedBy), Flags: flags, ReceivedAt: now,
+			OrderDiscountName: text(o.OrderDiscountName),
 		})
 	case err != nil:
 		return err
@@ -401,6 +416,7 @@ func (p *Pusher) storeOrder(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d de
 			ServiceTaxable: o.ServiceTaxable, Gross: o.Gross, DiscountTotal: o.DiscountTotal, Subtotal: o.Subtotal,
 			Service: o.Service, Tax: o.Tax, Total: o.Total, RoundingAmount: o.RoundingAmount, VoidReason: o.VoidReason,
 			VoidedBy: nullID(o.VoidedByStaffId), VoidApprovedBy: nullID(o.VoidApprovedBy), Flags: flags, ReceivedAt: now,
+			OrderDiscountName: text(o.OrderDiscountName),
 		})
 	}
 	if err != nil {
@@ -438,6 +454,7 @@ func (p *Pusher) storeChildren(ctx context.Context, q *dbq.Queries, o apigen.Pus
 			Quantity: l.Qty, Note: l.Note, Taxable: l.Taxable, ServiceApplies: l.ServiceApplies, DiscountKind: kind,
 			DiscountValue: l.DiscountValue, DiscountApprovedBy: nullID(l.DiscountApprovedBy), Gross: l.Gross,
 			LineDiscount: l.LineDiscount, OrderDiscount: l.OrderDiscount, LineNet: l.Net, Modifiers: mods,
+			DiscountName: text(l.DiscountName),
 		}); err != nil {
 			return err
 		}
@@ -473,6 +490,32 @@ func (p *Pusher) storeCash(ctx context.Context, q *dbq.Queries, d device.Device,
 		ID: c.Id, OutletID: d.OutletID, DeviceID: d.ID, ShiftID: c.ShiftId, Kind: string(c.Kind), Amount: c.Amount,
 		Reason: c.Reason, StaffID: c.StaffId, ApprovedBy: nullID(c.ApprovedByStaffId),
 		OccurredAt: millis(c.OccurredAtMillis), ReceivedAt: p.Clock.Now(),
+	})
+	if err == nil && n == 0 {
+		return errDuplicate
+	}
+	return err
+}
+
+// storeAdjustment adds a correction next to a closed shift; the shift row itself is never touched.
+func (p *Pusher) storeAdjustment(ctx context.Context, q *dbq.Queries, d device.Device, a apigen.PushShiftAdjustment) error {
+	if a.OutletId != d.OutletID || a.DeviceId != d.ID {
+		return reject(CodeValidation, "adjustment of another device")
+	}
+	// a shift that has not arrived yet does not refuse its correction, like every other missing reference
+	sh, err := q.GetShiftForPush(ctx, a.ShiftId)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return err
+	case sh.DeviceID != d.ID:
+		return reject(CodeValidation, "shift of another device")
+	case sh.ClosedAt == nil:
+		return reject(CodeValidation, "shift is still open")
+	}
+	n, err := q.InsertShiftAdjustment(ctx, dbq.InsertShiftAdjustmentParams{
+		ID: a.Id, OutletID: d.OutletID, DeviceID: d.ID, ShiftID: a.ShiftId, Amount: a.Amount, Reason: a.Reason,
+		StaffID: a.StaffId, ApprovedBy: a.ApprovedByStaffId, OccurredAt: millis(a.OccurredAtMillis), ReceivedAt: p.Clock.Now(),
 	})
 	if err == nil && n == 0 {
 		return errDuplicate
