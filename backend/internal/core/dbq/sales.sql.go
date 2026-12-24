@@ -51,8 +51,22 @@ func (q *Queries) DeleteOrderLines(ctx context.Context, orderID uuid.UUID) error
 	return err
 }
 
+const deletePushRejections = `-- name: DeletePushRejections :exec
+DELETE FROM push_rejections WHERE device_id = $1 AND outbox_id = ANY($2::uuid[])
+`
+
+type DeletePushRejectionsParams struct {
+	DeviceID  uuid.UUID
+	OutboxIds []uuid.UUID
+}
+
+func (q *Queries) DeletePushRejections(ctx context.Context, arg DeletePushRejectionsParams) error {
+	_, err := q.db.Exec(ctx, deletePushRejections, arg.DeviceID, arg.OutboxIds)
+	return err
+}
+
 const getDailySales = `-- name: GetDailySales :one
-SELECT merchant_id, outlet_id, business_date, orders, voids, gross, discounts, subtotal, service, tax, total, rounding, updated_at FROM daily_sales WHERE outlet_id = $1 AND business_date = $2::date
+SELECT merchant_id, outlet_id, business_date, orders, voids, gross, discounts, subtotal, service, tax, total, rounding, updated_at, tax_base, refunds, refund_amount FROM daily_sales WHERE outlet_id = $1 AND business_date = $2::date
 `
 
 type GetDailySalesParams struct {
@@ -77,6 +91,9 @@ func (q *Queries) GetDailySales(ctx context.Context, arg GetDailySalesParams) (D
 		&i.Total,
 		&i.Rounding,
 		&i.UpdatedAt,
+		&i.TaxBase,
+		&i.Refunds,
+		&i.RefundAmount,
 	)
 	return i, err
 }
@@ -95,6 +112,31 @@ func (q *Queries) GetOrderForPush(ctx context.Context, id uuid.UUID) (GetOrderFo
 	row := q.db.QueryRow(ctx, getOrderForPush, id)
 	var i GetOrderForPushRow
 	err := row.Scan(&i.ID, &i.DeviceID, &i.Status)
+	return i, err
+}
+
+const getOrderForRefund = `-- name: GetOrderForRefund :one
+SELECT o.status, (o.total + o.rounding_amount)::bigint AS paid,
+  (SELECT coalesce(sum(r.amount), 0) FROM refunds r WHERE r.order_id = o.id)::bigint AS refunded
+FROM orders o WHERE o.id = $1 AND o.outlet_id = $2
+FOR UPDATE OF o
+`
+
+type GetOrderForRefundParams struct {
+	ID       uuid.UUID
+	OutletID uuid.UUID
+}
+
+type GetOrderForRefundRow struct {
+	Status   string
+	Paid     int64
+	Refunded int64
+}
+
+func (q *Queries) GetOrderForRefund(ctx context.Context, arg GetOrderForRefundParams) (GetOrderForRefundRow, error) {
+	row := q.db.QueryRow(ctx, getOrderForRefund, arg.ID, arg.OutletID)
+	var i GetOrderForRefundRow
+	err := row.Scan(&i.Status, &i.Paid, &i.Refunded)
 	return i, err
 }
 
@@ -380,6 +422,78 @@ func (q *Queries) InsertPayment(ctx context.Context, arg InsertPaymentParams) er
 	return err
 }
 
+const insertRefund = `-- name: InsertRefund :execrows
+INSERT INTO refunds (id, merchant_id, outlet_id, device_id, order_id, shift_id, business_date, method_code, amount,
+  reference, reason, staff_id, approved_by, flags, occurred_at, received_at)
+VALUES ($1, app_merchant_id(), $2, $3, $4, $5, $6, $7, $8,
+  $9, $10, $11, $12, $13, $14, $15)
+ON CONFLICT (id) DO NOTHING
+`
+
+type InsertRefundParams struct {
+	ID           uuid.UUID
+	OutletID     uuid.UUID
+	DeviceID     uuid.UUID
+	OrderID      uuid.UUID
+	ShiftID      uuid.UUID
+	BusinessDate pgtype.Date
+	MethodCode   string
+	Amount       int64
+	Reference    string
+	Reason       string
+	StaffID      uuid.UUID
+	ApprovedBy   uuid.UUID
+	Flags        []string
+	OccurredAt   time.Time
+	ReceivedAt   time.Time
+}
+
+func (q *Queries) InsertRefund(ctx context.Context, arg InsertRefundParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertRefund,
+		arg.ID,
+		arg.OutletID,
+		arg.DeviceID,
+		arg.OrderID,
+		arg.ShiftID,
+		arg.BusinessDate,
+		arg.MethodCode,
+		arg.Amount,
+		arg.Reference,
+		arg.Reason,
+		arg.StaffID,
+		arg.ApprovedBy,
+		arg.Flags,
+		arg.OccurredAt,
+		arg.ReceivedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const insertRefundLine = `-- name: InsertRefundLine :exec
+INSERT INTO refund_lines (refund_id, merchant_id, order_line_id, quantity, amount)
+VALUES ($1, app_merchant_id(), $2, $3, $4)
+`
+
+type InsertRefundLineParams struct {
+	RefundID    uuid.UUID
+	OrderLineID uuid.UUID
+	Quantity    int64
+	Amount      int64
+}
+
+func (q *Queries) InsertRefundLine(ctx context.Context, arg InsertRefundLineParams) error {
+	_, err := q.db.Exec(ctx, insertRefundLine,
+		arg.RefundID,
+		arg.OrderLineID,
+		arg.Quantity,
+		arg.Amount,
+	)
+	return err
+}
+
 const insertShift = `-- name: InsertShift :exec
 INSERT INTO shifts (id, merchant_id, outlet_id, device_id, opened_by, opened_at, opening_cash, business_date,
   closed_by, closed_at, counted_cash, expected_cash, difference, close_note, flags, received_at)
@@ -429,9 +543,10 @@ func (q *Queries) InsertShift(ctx context.Context, arg InsertShiftParams) error 
 
 const rollupDailyItemSales = `-- name: RollupDailyItemSales :exec
 INSERT INTO daily_item_sales (merchant_id, outlet_id, business_date, item_id, variant_id, item_name, variant_name,
-  quantity, gross, net)
+  category_name, quantity, gross, net)
 SELECT $1, $2, $3::date, l.item_id, l.variant_id,
   (array_agg(l.item_name ORDER BY o.closed_at DESC))[1], (array_agg(l.variant_name ORDER BY o.closed_at DESC))[1],
+  (array_agg(l.category_name ORDER BY o.closed_at DESC))[1],
   sum(l.quantity)::bigint, sum(l.gross)::bigint, sum(l.line_net)::bigint
 FROM order_lines l JOIN orders o ON o.id = l.order_id
 WHERE o.outlet_id = $2 AND o.business_date = $3::date AND o.status = 'paid'
@@ -450,11 +565,18 @@ func (q *Queries) RollupDailyItemSales(ctx context.Context, arg RollupDailyItemS
 }
 
 const rollupDailyPaymentTotals = `-- name: RollupDailyPaymentTotals :exec
-INSERT INTO daily_payment_totals (merchant_id, outlet_id, business_date, method_code, payments, amount)
-SELECT $1, $2, $3::date, p.method_code, count(*)::int, sum(p.amount)::bigint
-FROM payments p JOIN orders o ON o.id = p.order_id
-WHERE o.outlet_id = $2 AND o.business_date = $3::date AND o.status = 'paid'
-GROUP BY p.method_code
+INSERT INTO daily_payment_totals (merchant_id, outlet_id, business_date, method_code, payments, amount, refunds, refund_amount)
+SELECT $1, $2, $3::date, m.method_code,
+  sum(m.payments)::int, sum(m.amount)::bigint, sum(m.refunds)::int, sum(m.refund_amount)::bigint
+FROM (
+  SELECT p.method_code, 1 AS payments, p.amount, 0 AS refunds, 0::bigint AS refund_amount
+  FROM payments p JOIN orders o ON o.id = p.order_id
+  WHERE o.outlet_id = $2 AND o.business_date = $3::date AND o.status = 'paid'
+  UNION ALL
+  SELECT r.method_code, 0, 0::bigint, 1, r.amount
+  FROM refunds r WHERE r.outlet_id = $2 AND r.business_date = $3::date
+) m
+GROUP BY m.method_code
 `
 
 type RollupDailyPaymentTotalsParams struct {
@@ -470,21 +592,29 @@ func (q *Queries) RollupDailyPaymentTotals(ctx context.Context, arg RollupDailyP
 
 const rollupDailySales = `-- name: RollupDailySales :exec
 INSERT INTO daily_sales (merchant_id, outlet_id, business_date, orders, voids, gross, discounts, subtotal, service,
-  tax, total, rounding, updated_at)
+  tax, total, rounding, tax_base, refunds, refund_amount, updated_at)
 SELECT $1, $2, $3::date,
-  count(*) FILTER (WHERE status = 'paid'), count(*) FILTER (WHERE status = 'voided'),
-  coalesce(sum(gross) FILTER (WHERE status = 'paid'), 0)::bigint,
-  coalesce(sum(discount_total) FILTER (WHERE status = 'paid'), 0)::bigint,
-  coalesce(sum(subtotal) FILTER (WHERE status = 'paid'), 0)::bigint,
-  coalesce(sum(service) FILTER (WHERE status = 'paid'), 0)::bigint,
-  coalesce(sum(tax) FILTER (WHERE status = 'paid'), 0)::bigint,
-  coalesce(sum(total) FILTER (WHERE status = 'paid'), 0)::bigint,
-  coalesce(sum(rounding_amount) FILTER (WHERE status = 'paid'), 0)::bigint,
+  count(*) FILTER (WHERE o.status = 'paid'), count(*) FILTER (WHERE o.status = 'voided'),
+  coalesce(sum(o.gross) FILTER (WHERE o.status = 'paid'), 0)::bigint,
+  coalesce(sum(o.discount_total) FILTER (WHERE o.status = 'paid'), 0)::bigint,
+  coalesce(sum(o.subtotal) FILTER (WHERE o.status = 'paid'), 0)::bigint,
+  coalesce(sum(o.service) FILTER (WHERE o.status = 'paid'), 0)::bigint,
+  coalesce(sum(o.tax) FILTER (WHERE o.status = 'paid'), 0)::bigint,
+  coalesce(sum(o.total) FILTER (WHERE o.status = 'paid'), 0)::bigint,
+  coalesce(sum(o.rounding_amount) FILTER (WHERE o.status = 'paid'), 0)::bigint,
+  coalesce(sum(coalesce(l.taxable_net, 0) + CASE WHEN o.service_taxable THEN o.service ELSE 0 END
+    - CASE WHEN o.tax_inclusive THEN o.tax ELSE 0 END) FILTER (WHERE o.status = 'paid' AND o.tax_rate_bp > 0), 0)::bigint,
+  (SELECT count(*) FROM refunds r WHERE r.outlet_id = $2 AND r.business_date = $3::date),
+  (SELECT coalesce(sum(r.amount), 0) FROM refunds r
+    WHERE r.outlet_id = $2 AND r.business_date = $3::date)::bigint,
   now()
-FROM orders WHERE outlet_id = $2 AND business_date = $3::date
+FROM orders o
+LEFT JOIN LATERAL (SELECT sum(ol.line_net) AS taxable_net FROM order_lines ol WHERE ol.order_id = o.id AND ol.taxable) l ON true
+WHERE o.outlet_id = $2 AND o.business_date = $3::date
 ON CONFLICT (outlet_id, business_date) DO UPDATE SET orders = EXCLUDED.orders, voids = EXCLUDED.voids,
   gross = EXCLUDED.gross, discounts = EXCLUDED.discounts, subtotal = EXCLUDED.subtotal, service = EXCLUDED.service,
-  tax = EXCLUDED.tax, total = EXCLUDED.total, rounding = EXCLUDED.rounding, updated_at = now()
+  tax = EXCLUDED.tax, total = EXCLUDED.total, rounding = EXCLUDED.rounding, tax_base = EXCLUDED.tax_base,
+  refunds = EXCLUDED.refunds, refund_amount = EXCLUDED.refund_amount, updated_at = now()
 `
 
 type RollupDailySalesParams struct {
@@ -631,6 +761,33 @@ func (q *Queries) UpdateOpenShift(ctx context.Context, arg UpdateOpenShiftParams
 		arg.CloseNote,
 		arg.Flags,
 		arg.ID,
+	)
+	return err
+}
+
+const upsertPushRejection = `-- name: UpsertPushRejection :exec
+INSERT INTO push_rejections (outbox_id, merchant_id, outlet_id, device_id, entity, code, received_at)
+VALUES ($1, app_merchant_id(), $2, $3, $4, $5, $6)
+ON CONFLICT (outbox_id) DO UPDATE SET code = EXCLUDED.code, received_at = EXCLUDED.received_at
+`
+
+type UpsertPushRejectionParams struct {
+	OutboxID   uuid.UUID
+	OutletID   uuid.UUID
+	DeviceID   uuid.UUID
+	Entity     string
+	Code       string
+	ReceivedAt time.Time
+}
+
+func (q *Queries) UpsertPushRejection(ctx context.Context, arg UpsertPushRejectionParams) error {
+	_, err := q.db.Exec(ctx, upsertPushRejection,
+		arg.OutboxID,
+		arg.OutletID,
+		arg.DeviceID,
+		arg.Entity,
+		arg.Code,
+		arg.ReceivedAt,
 	)
 	return err
 }

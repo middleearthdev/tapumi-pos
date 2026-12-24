@@ -14,6 +14,7 @@ tags:
   - name: catalog
   - name: staff
   - name: devices
+  - name: reports
 paths:
   /v1/health:
     get:
@@ -728,6 +729,180 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/backoffice/reports/summary:
+    parameters:
+      - $ref: "#/components/parameters/ReportFrom"
+      - $ref: "#/components/parameters/ReportTo"
+      - $ref: "#/components/parameters/ReportOutlet"
+    get:
+      operationId: getSalesSummary
+      tags: [reports]
+      summary: Sales totals per business date, compared with the period before
+      description: >-
+        Only synced data; syncIssues names devices whose sales may still be missing (docs/REPORTS.md).
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesSummary"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/reports/items:
+    parameters:
+      - $ref: "#/components/parameters/ReportFrom"
+      - $ref: "#/components/parameters/ReportTo"
+      - $ref: "#/components/parameters/ReportOutlet"
+    get:
+      operationId: getItemSales
+      tags: [reports]
+      summary: Sales per item and Varian
+      description: >-
+        Refunds are not deducted here; they are listed in voids-refunds.
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemSalesReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/reports/payments:
+    parameters:
+      - $ref: "#/components/parameters/ReportFrom"
+      - $ref: "#/components/parameters/ReportTo"
+      - $ref: "#/components/parameters/ReportOutlet"
+    get:
+      operationId: getPaymentTotals
+      tags: [reports]
+      summary: Totals per payment method
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentTotalsReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/reports/shifts:
+    parameters:
+      - $ref: "#/components/parameters/ReportFrom"
+      - $ref: "#/components/parameters/ReportTo"
+      - $ref: "#/components/parameters/ReportOutlet"
+    get:
+      operationId: getShiftReport
+      tags: [reports]
+      summary: Closed and open shifts with their cash difference
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/reports/voids-refunds:
+    parameters:
+      - $ref: "#/components/parameters/ReportFrom"
+      - $ref: "#/components/parameters/ReportTo"
+      - $ref: "#/components/parameters/ReportOutlet"
+    get:
+      operationId: getVoidsRefunds
+      tags: [reports]
+      summary: Voided orders, voided kitchen items and refunds
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoidsRefundsReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/reports/hourly:
+    parameters:
+      - $ref: "#/components/parameters/ReportFrom"
+      - $ref: "#/components/parameters/ReportTo"
+      - $ref: "#/components/parameters/ReportOutlet"
+    get:
+      operationId: getHourlySales
+      tags: [reports]
+      summary: Paid orders per local hour of the outlet
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HourlySalesReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/reports/tax:
+    parameters:
+      - $ref: "#/components/parameters/ReportFrom"
+      - $ref: "#/components/parameters/ReportTo"
+      - $ref: "#/components/parameters/ReportOutlet"
+    get:
+      operationId: getTaxReport
+      tags: [reports]
+      summary: Tax base and tax per calendar month of the business date and outlet
+      description: >-
+        Refunds are listed next to the tax and do not reduce it.
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaxReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/device/pairing:
     post:
       operationId: claimDevicePairing
@@ -788,7 +963,8 @@ paths:
       summary: Send outbox events made on the device
       description: >-
         Idempotent by entity id: a repeated item answers duplicate. Each item is stored in its own transaction and
-        answered on its own; HTTP 200 even when some are rejected (docs/OFFLINE_SYNC.md → Push).
+        answered on its own; HTTP 200 even when some are rejected (docs/OFFLINE_SYNC.md → Push). A revoked device
+        may still push: events up to its revokedAt are stored, later ones are rejected with device_revoked.
       security:
         - deviceToken: []
       requestBody:
@@ -843,6 +1019,24 @@ paths:
           $ref: "#/components/responses/Problem"
 components:
   parameters:
+    ReportFrom:
+      name: from
+      in: query
+      required: true
+      description: First business date, inclusive.
+      schema: {type: string, format: date}
+    ReportTo:
+      name: to
+      in: query
+      required: true
+      description: Last business date, inclusive; at most 366 days after from.
+      schema: {type: string, format: date}
+    ReportOutlet:
+      name: outletId
+      in: query
+      required: false
+      description: One outlet; every outlet of the merchant when absent.
+      schema: {type: string, format: uuid}
     ClientHeader:
       name: X-Pos-Client
       in: header
@@ -1546,9 +1740,47 @@ components:
         reason: {type: string}
         occurredAtMillis:
           $ref: "#/components/schemas/EpochMillis"
+    PushRefundLine:
+      type: object
+      required: [orderLineId, qty, amount]
+      properties:
+        orderLineId: {type: string, format: uuid}
+        qty: {type: integer, format: int64, minimum: 1}
+        amount:
+          $ref: "#/components/schemas/Rupiah"
+    PushRefund:
+      type: object
+      description: >-
+        Money given back on a paid order; the order itself never changes (docs/ORDERS.md). lines is empty for a refund
+        by amount. Always approved with a manager or owner PIN.
+      required: [id, orderId, shiftId, outletId, deviceId, businessDate, method, amount, reference, reason, staffId, approvedByStaffId, occurredAtMillis, lines]
+      properties:
+        id: {type: string, format: uuid}
+        orderId: {type: string, format: uuid}
+        shiftId:
+          type: string
+          format: uuid
+          description: The shift open when the money was given back, not the shift of the sale.
+        outletId: {type: string, format: uuid}
+        deviceId: {type: string, format: uuid}
+        businessDate: {type: string, format: date}
+        method:
+          $ref: "#/components/schemas/PaymentMethodCode"
+        amount:
+          $ref: "#/components/schemas/Rupiah"
+        reference: {type: string}
+        reason: {type: string}
+        staffId: {type: string, format: uuid}
+        approvedByStaffId: {type: string, format: uuid}
+        occurredAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/PushRefundLine"
     PushEntity:
       type: string
-      enum: [order, shift, cash_movement, override]
+      enum: [order, shift, cash_movement, override, refund]
     SyncPushItem:
       type: object
       description: One outbox row; exactly the field named by entity is set.
@@ -1568,6 +1800,8 @@ components:
           $ref: "#/components/schemas/PushCashMovement"
         override:
           $ref: "#/components/schemas/PushOverride"
+        refund:
+          $ref: "#/components/schemas/PushRefund"
     SyncPushRequest:
       type: object
       required: [items]
@@ -1590,7 +1824,7 @@ components:
           $ref: "#/components/schemas/PushStatus"
         code:
           type: string
-          description: Set when rejected, e.g. validation_failed; never retried automatically.
+          description: Set when rejected (validation_failed, receipt_conflict, device_revoked for events after the device was removed); never retried automatically.
     SyncPushResult:
       type: object
       required: [results, serverTime]
@@ -1603,3 +1837,202 @@ components:
           type: string
           format: date-time
           description: Server clock, for the device's clock-skew warning.
+    SalesTotals:
+      type: object
+      description: >-
+        Paid orders of the period; refunds count on the business date they were given back. received = total + rounding
+        - refundAmount.
+      required: [orders, voids, gross, discounts, subtotal, service, tax, total, rounding, refunds, refundAmount, received, average]
+      properties:
+        orders: {type: integer}
+        voids: {type: integer}
+        gross: {type: integer, format: int64}
+        discounts: {type: integer, format: int64}
+        subtotal:
+          type: integer
+          format: int64
+          description: Net sales after discounts.
+        service: {type: integer, format: int64}
+        tax: {type: integer, format: int64}
+        total: {type: integer, format: int64}
+        rounding: {type: integer, format: int64}
+        refunds: {type: integer}
+        refundAmount: {type: integer, format: int64}
+        received: {type: integer, format: int64}
+        average:
+          type: integer
+          format: int64
+          description: (total + rounding) per paid order, rounded to whole rupiah; 0 without orders.
+    DaySales:
+      type: object
+      required: [businessDate, totals]
+      properties:
+        businessDate: {type: string, format: date}
+        totals:
+          $ref: "#/components/schemas/SalesTotals"
+    DeviceSyncIssue:
+      type: object
+      required: [deviceId, deviceName, deviceCode, outletName, stale, rejected]
+      properties:
+        deviceId: {type: string, format: uuid}
+        deviceName: {type: string}
+        deviceCode: {type: string}
+        outletName: {type: string}
+        lastSyncAt: {type: string, format: date-time}
+        stale:
+          type: boolean
+          description: No sync for more than 24 hours.
+        rejected:
+          type: integer
+          description: Transactions the server refused that still wait on the device.
+    SalesSummary:
+      type: object
+      required: [current, previous, previousFrom, previousTo, days, syncIssues]
+      properties:
+        current:
+          $ref: "#/components/schemas/SalesTotals"
+        previous:
+          $ref: "#/components/schemas/SalesTotals"
+        previousFrom: {type: string, format: date}
+        previousTo: {type: string, format: date}
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DaySales"
+        syncIssues:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceSyncIssue"
+    ItemSales:
+      type: object
+      required: [itemId, variantId, itemName, variantName, categoryName, quantity, gross, net]
+      properties:
+        itemId: {type: string, format: uuid}
+        variantId: {type: string, format: uuid}
+        itemName: {type: string}
+        variantName: {type: string}
+        categoryName: {type: string}
+        quantity: {type: integer, format: int64}
+        gross: {type: integer, format: int64}
+        net: {type: integer, format: int64}
+    ItemSalesReport:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemSales"
+    PaymentTotal:
+      type: object
+      required: [method, payments, amount, refunds, refundAmount]
+      properties:
+        method: {type: string}
+        payments: {type: integer}
+        amount: {type: integer, format: int64}
+        refunds: {type: integer}
+        refundAmount: {type: integer, format: int64}
+    PaymentTotalsReport:
+      type: object
+      required: [items, cashDifference]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentTotal"
+        cashDifference:
+          type: integer
+          format: int64
+          description: Sum of counted minus expected cash of the shifts closed in the period.
+    ShiftRow:
+      type: object
+      required: [id, businessDate, outletName, deviceCode, openedBy, openedAt, openingCash, note]
+      properties:
+        id: {type: string, format: uuid}
+        businessDate: {type: string, format: date}
+        outletName: {type: string}
+        deviceCode: {type: string}
+        openedBy: {type: string}
+        openedAt: {type: string, format: date-time}
+        closedBy: {type: string}
+        closedAt: {type: string, format: date-time}
+        openingCash: {type: integer, format: int64}
+        expectedCash: {type: integer, format: int64}
+        countedCash: {type: integer, format: int64}
+        difference: {type: integer, format: int64}
+        note: {type: string}
+    ShiftReport:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftRow"
+    VoidRefundKind:
+      type: string
+      enum: [void_order, void_item, refund]
+    VoidRefundRow:
+      type: object
+      required: [id, kind, businessDate, occurredAt, outletName, receiptNo, reason, staff, approvedBy]
+      properties:
+        id: {type: string, format: uuid}
+        kind:
+          $ref: "#/components/schemas/VoidRefundKind"
+        businessDate: {type: string, format: date}
+        occurredAt: {type: string, format: date-time}
+        outletName: {type: string}
+        receiptNo:
+          type: string
+          description: Empty for a voided kitchen item, whose line is gone from the order.
+        amount:
+          type: integer
+          format: int64
+          description: Order total or refunded amount; absent for void_item.
+        method: {type: string}
+        reason: {type: string}
+        staff: {type: string}
+        approvedBy: {type: string}
+    VoidsRefundsReport:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoidRefundRow"
+    HourSales:
+      type: object
+      required: [hour, orders, total]
+      properties:
+        hour: {type: integer, minimum: 0, maximum: 23}
+        orders: {type: integer}
+        total: {type: integer, format: int64}
+    HourlySalesReport:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/HourSales"
+    TaxMonth:
+      type: object
+      required: [month, outletId, outletName, taxBase, tax, refundAmount]
+      properties:
+        month:
+          type: string
+          description: YYYY-MM of the business date.
+        outletId: {type: string, format: uuid}
+        outletName: {type: string}
+        taxBase: {type: integer, format: int64}
+        tax: {type: integer, format: int64}
+        refundAmount: {type: integer, format: int64}
+    TaxReport:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxMonth"

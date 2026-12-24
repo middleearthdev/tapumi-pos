@@ -94,4 +94,23 @@ class SalesGuardsTest {
             mustAbort { sales.updateShift(closed.copy(countedCash = 90_000)) }
             sales.insertShift(shift(id = "s2"))
         }
+
+    @Test
+    fun refundsNeedAPaidOrderAndAreAppendOnly() =
+        runBlocking {
+            val refund = RefundEntity("r1", "ord1", "s1", "o1", "d1", "2026-12-13", "cash", 5_000, "", "Salah", "st1", "mgr1", 3)
+            sales.insertShift(shift())
+            sales.insertOrder(order(OrderEntity.OPEN))
+            mustAbort { sales.insertRefund(refund) }
+            sales.updateOrder(order(OrderEntity.PAID))
+            sales.insertRefund(refund)
+            sales.insertRefundLines(listOf(RefundLineEntity("r1", "l1", 1, 5_000)))
+            val raw = db.openHelper.writableDatabase
+            mustAbort { raw.execSQL("UPDATE refunds SET amount = 1") }
+            mustAbort { raw.execSQL("DELETE FROM refunds") }
+            mustAbort { raw.execSQL("UPDATE refund_lines SET qty = 9") }
+            mustAbort { raw.execSQL("DELETE FROM refund_lines") }
+            db.outbox().setRefundState("r1", SyncStates.SYNCED)
+            assertEquals(SyncStates.SYNCED, sales.refund("r1")!!.syncState)
+        }
 }

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pairing_title">Set up device</string>
-    <string name="pairing_steps">Di backoffice, buka Devices → Set up device. Arahkan kamera ke kode QR, atau ketik kode 6 karakternya di sini.</string>
+    <string name="pairing_step1">Di backoffice, buka Devices → Set up device.</string>
+    <string name="pairing_step2">Arahkan kamera tablet ke kode QR di layar.</string>
+    <string name="pairing_step3">Atau ketik kode 6 karakternya, lalu ketuk Connect.</string>
+    <string name="pairing_scan_hint">Arahkan ke kode QR di backoffice</string>
     <string name="pairing_code_label">Kode perangkat</string>
     <string name="pairing_connect">Connect</string>
     <string name="pairing_online_only">Langkah ini butuh internet. Setelah terhubung, kasir tetap bisa berjualan saat offline.</string>

@@ -24,7 +24,8 @@ Berbeda dengan Tapumi Bisnis Android (yang meniru iOS 1:1), aplikasi kasir **tid
 /core/money               perhitungan harga/pajak/pembulatan, hari bisnis (vektor test sama dengan Go)
 /core/order               aturan kasir murni JVM: UUIDv7, Varian/Tambahan, tender & kembalian, kas laci, kebijakan preset
 /core/sales               repositori jualan di atas Room: shift, keranjang, bayar, void, override, outbox
-/core/printer             renderer struk, ESC/POS, transport
+/core/printer             JVM murni: model struk/tiket/ringkasan shift, renderer 32/48 kolom, encoder ESC/POS teks + raster
+/core/printer-android     transport Bluetooth/LAN/USB, rasterizer Canvas, antrean per printer, pengaturan printer, `PrintDocs` dari Room
 /core/auth                token perangkat, sesi PIN, override
 /core/designsystem        token & komponen
 /feature/onboarding       pairing perangkat (scan QR / ketik kode)
@@ -35,7 +36,7 @@ Berbeda dengan Tapumi Bisnis Android (yang meniru iOS 1:1), aplikasi kasir **tid
 /feature/register-bakery  alur edisi Bakery (dibuat saat fasenya tiba)
 /feature/orders           open bill, riwayat, refund
 /feature/shift            buka/tutup shift, kas masuk/keluar
-/feature/settings         printer, sinkron, perangkat, tentang
+/feature/settings         printer (dibangun P3), sinkron, perangkat, tentang
 ```
 
 ## Edisi & ukuran aplikasi
@@ -53,10 +54,19 @@ Diputuskan 2026-12-13 (latar belakang di `MARKET_RESEARCH.md` §5):
 
 ## Layar utama (landscape)
 
-- **Register:** kiri = tab kategori + grid item (kartu besar, min 96 dp, nama + harga terendah, tanda Tidak tersedia), atas = cari + scan; kanan (±38%) = keranjang: tipe pesanan, label, baris (tap untuk ubah Varian/Tambahan/catatan/jumlah/diskon), ringkasan subtotal/service/pajak/total, tombol **Charge** besar.
-- **Pay:** total besar, pilihan metode, input tunai dengan nominal cepat, split tender, kembalian besar; setelah bayar: Print receipt / No receipt / Scan member (P5) / New order.
-- Header: outlet, staf aktif (tap = ganti staf/kunci), status sinkron, shift.
+Desain acuan: kanvas "Redesign kasir tablet" (6 layar, 1280×800). Warna dan komponen bersama ada di `core/designsystem` (`PosColors`, `PosIcons`, `QtyStepper`, `StatusPill`, `ChargeButton`).
+
+- **Rel kiri (96 dp):** Register, Open Bills, Orders (preset Dengan dapur), Receipts, Shift, dengan badge jumlah; tombol Lock berisi inisial staf di bawah. Menu dan keranjang mendapat tinggi layar penuh.
+- **Header terang:** outlet + "Shift {staf} · dibuka {jam} · Kasir {kode}", kolom **cari menu atau scan barcode** (hanya di Register; scanner HID mengetik kode lalu Enter, kode cocok langsung masuk keranjang), pil status sinkron berwarna (hijau tersinkron, kuning offline/gagal, merah ditolak/jam salah), tombol Settings.
+- **Register:** kiri = pil kategori + grid kartu (140 dp, strip warna per kategori dari urutannya, inisial nama, harga terendah, angka jumlah di keranjang, kartu Tidak tersedia diredupkan); pencarian mencari di semua kategori. Kanan (lebar tetap 440 dp) = keranjang: nomor antrean kuning, nama/meja + nomor struk dan jam, tipe pesanan (segmented), baris dengan stepper 44 dp dan status dapur ("Di dapur: n", "Di dapur: n · m baru", "Baru, belum ke dapur") untuk Open bill preset Dengan dapur, ringkasan, Discount / Save bill / Void, tombol **Charge** dengan nominal.
+- **Pay (layar penuh):** panel kiri ungu berisi total, rincian, dan Diterima/Kembalian (kuning) yang selalu terlihat; kanan = 5 tombol metode, nominal cepat (Uang pas + pecahan terdekat), keypad besar, tombol Confirm payment yang menyebut ulang metode, nominal, dan kembalian.
+- **Lunas (layar penuh):** kembalian sangat besar, nomor antrean, status struk/laci/dapur (struk mengikuti hasil cetak sebenarnya), New order / Print receipt again; kembali otomatis ke pesanan baru setelah 5 detik kecuali kasir menyentuh layar. Preset Cepat tetap memakai banner singkat.
+- **Void item yang sudah ke dapur:** satu sheet kanan berisi jumlah yang dibatalkan, alasan (Pelanggan batal, Salah input, Stok habis, Lainnya), pilih manajer + PIN; tombol merah "Void n item · cetak BATAL".
+- **Open Bills:** kartu per bill, urut paling lama: lama menunggu (hijau < 20 mnt, kuning, merah ≥ 45 mnt), ringkasan item, status dapur, total, Open dan **Charge** langsung dari kartu.
+- **Close shift (layar penuh):** langkah 1 Hitung kas per pecahan (100rb–100, tombol +/− atau ketik jumlah), 2 Lihat selisih (kas seharusnya baru tampil di sini bila blind close), 3 Tutup & cetak. Yang disimpan tetap total kas (`CashDrawer.counted`), rincian pecahan tidak disimpan.
 - Target sentuh ≥ 48 dp, angka uang ≥ 20 sp, kontras tinggi (tablet di bawah lampu/terik).
+
+- **Halaman lain** (Shift, Receipts, Settings, Pairing, buka shift) memakai komponen bersama di `core/designsystem/Page.kt`: `PageHeader` (judul besar + satu baris keterangan), `SectionCard`, `InfoRow`, `StatTile` (angka ringkas di atas), `ActionTile` (aksi dengan ikon dan bantuan, yang utama ungu penuh), `NoticeBar` (peringatan/galat, termasuk gagal cetak), dan `AmountBox`. Alasan kas masuk/keluar dan buka laci punya pilihan cepat yang mengisi kolom alasan; kasir tetap bisa mengetik sendiri.
 
 ## Kinerja
 

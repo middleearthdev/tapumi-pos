@@ -28,7 +28,7 @@
 - Shift milik **satu perangkat** (bukan satu staf): staf boleh berganti di tengah shift dengan PIN, setiap transaksi mencatat staf yang membuatnya.
 - **Open shift:** modal awal (`opening_cash`), staf pembuka, `opened_at`. Satu perangkat hanya punya satu shift terbuka.
 - **Kas masuk/keluar:** nominal + alasan (mis. beli es batu). Kas keluar di atas batas outlet (`cash_out_limit`, default Rp100.000) butuh PIN manajer.
-- **Buka laci tanpa transaksi** ("No sale"): butuh PIN manajer, tercatat.
+- **Buka laci tanpa transaksi** ("No sale"): butuh PIN manajer, tercatat. **Dibangun (P3):** tombol Open drawer di tab Shift → alasan → PIN manajer/owner → `cash_movements` jenis `no_sale` nominal 0 + override `no_sale`, lalu perintah laci ke printer struk. Tidak mengubah kas yang seharusnya.
 - **Close shift:**
   1. Kasir menghitung kas fisik (input per pecahan atau total).
   2. Sistem menghitung `expected_cash = opening_cash + tunai masuk - kembalian - refund tunai + kas masuk - kas keluar`.
@@ -39,6 +39,7 @@
 - Shift yang lupa ditutup melewati `business_date` tetap terbuka; aplikasi mengingatkan, laporan memakai `business_date` tiap transaksi.
 - Open bill yang belum dibayar saat tutup shift: dipindah ke shift berikutnya di perangkat yang sama saat shift baru dibuka (peringatan di layar tutup shift: backlog).
 - Di P2 tunai masuk dihitung bersih (`payments.amount` tunai = bagian tagihan yang dibayar tunai, kembalian sudah dikurangkan), jadi `expected_cash = opening_cash + tunai bersih - refund tunai + kas masuk - kas keluar`. Vektor bersama: `testdata/cash_vectors.json`.
+- Refund (P4) dicatat dengan metode pengembaliannya sendiri; hanya refund **tunai** yang mengurangi `expected_cash`, di shift tempat uangnya keluar. Refund non-tunai dikembalikan staf lewat EDC/transfer lalu dicatat; aplikasi tidak memindahkan uang.
 - Persetujuan manajer: pilih nama manajer/owner yang punya PIN di perangkat, masukkan PIN, diverifikasi **offline** dengan hash yang sama seperti login staf (kunci 15 menit setelah 5 salah). Setiap persetujuan tercatat di `overrides` (aksi, entitas, peminta, penyetuju).
 
 ## Setoran (backlog)

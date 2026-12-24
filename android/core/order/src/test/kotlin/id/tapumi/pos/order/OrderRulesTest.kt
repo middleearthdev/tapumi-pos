@@ -35,6 +35,19 @@ class OrderRulesTest {
     }
 
     @Test
+    fun countedCashAddsEveryDenomination() {
+        val pieces = listOf(6L, 8, 12, 9, 7, 3, 4, 5, 0, 0)
+        assertEquals(1_377_500L, CashDrawer.counted(pieces))
+        assertEquals(0L, CashDrawer.counted(List(CashDrawer.DENOMINATIONS.size) { 0L }))
+        assertEquals(100L, CashDrawer.counted(List(9) { 0L } + 1L))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun countedCashRejectsNegativePieces() {
+        CashDrawer.counted(listOf(-1L) + List(9) { 0L })
+    }
+
+    @Test
     fun uuid7IsVersion7AndSortedWithinOneMillisecond() {
         val gen = Uuid7({ 1_765_600_000_000L })
         val ids = List(5000) { gen.next() }

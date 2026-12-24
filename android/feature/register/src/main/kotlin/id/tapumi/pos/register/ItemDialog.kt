@@ -4,29 +4,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import id.tapumi.pos.designsystem.ChoicePill
+import id.tapumi.pos.designsystem.PosAlertDialog
+import id.tapumi.pos.designsystem.PosColors
+import id.tapumi.pos.designsystem.QtyStepper
+import id.tapumi.pos.designsystem.SoftButton
 import id.tapumi.pos.money.formatRupiah
 import id.tapumi.pos.order.Modifiers
 import id.tapumi.pos.sales.CartItem
@@ -54,19 +57,19 @@ fun ItemDialog(
     val variant = item.variants.firstOrNull { it.id == variantId }
     val problems = Modifiers.validate(item.groups, chosen)
     val unit = variant?.let { Modifiers.unitPrice(it.price, item.groups, chosen) }
-    AlertDialog(
+    PosAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(item.name) },
+        title = { Text(item.name, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(
                 Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (item.variants.size > 1) {
-                    Text(stringResource(R.string.item_variant), style = MaterialTheme.typography.titleSmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.item_variant), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PosColors.ink)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         item.variants.forEach { v ->
-                            FilterChip(
+                            ChoicePill(
                                 selected = v.id == variantId,
                                 onClick = { variantId = v.id },
                                 label = { Text("${v.name.ifBlank { item.name }} · ${formatRupiah(v.price)}") }
@@ -82,11 +85,11 @@ fun ItemDialog(
                             g.maxSelect > 0 -> stringResource(R.string.item_pick_up_to, g.maxSelect)
                             else -> stringResource(R.string.item_optional)
                         }
-                    Text("${g.name} · $rule", style = MaterialTheme.typography.titleSmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${g.name} · $rule", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PosColors.ink)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         g.options.forEach { o ->
                             val label = if (o.price > 0) "${o.name} +${formatRupiah(o.price)}" else o.name
-                            FilterChip(
+                            ChoicePill(
                                 selected = o.id in chosen[g.id].orEmpty(),
                                 enabled = o.available,
                                 onClick = { chosen = chosen + (g.id to Modifiers.toggle(g, chosen[g.id].orEmpty(), o.id)) },
@@ -95,11 +98,14 @@ fun ItemDialog(
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { if (qty > 1) qty-- }) { Text("−") }
-                    Text(qty.toString(), style = MaterialTheme.typography.titleLarge)
-                    OutlinedButton(onClick = { if (qty < 999) qty++ }) { Text("+") }
-                }
+                QtyStepper(
+                    qty,
+                    onMinus = { if (qty > 1) qty-- },
+                    onPlus = { if (qty < 999) qty++ },
+                    minusLabel = stringResource(R.string.qty_minus),
+                    plusLabel = stringResource(R.string.qty_plus),
+                    size = 52.dp
+                )
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it.take(60) },
@@ -113,6 +119,8 @@ fun ItemDialog(
         confirmButton = {
             Button(
                 enabled = variant != null && problems.isEmpty(),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.height(52.dp),
                 onClick = {
                     val v = variant ?: return@Button
                     onAdd(
@@ -136,8 +144,8 @@ fun ItemDialog(
                         )
                     )
                 }
-            ) { Text(stringResource(R.string.item_add, formatRupiah((unit ?: 0) * qty))) }
+            ) { Text(stringResource(R.string.item_add, formatRupiah((unit ?: 0) * qty)), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+        dismissButton = { SoftButton(stringResource(R.string.action_cancel), onDismiss, height = 52.dp) }
     )
 }

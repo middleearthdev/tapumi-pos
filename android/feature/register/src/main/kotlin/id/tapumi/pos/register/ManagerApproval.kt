@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,8 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import id.tapumi.pos.designsystem.ChoicePill
 import id.tapumi.pos.designsystem.PIN_LENGTH
 import id.tapumi.pos.designsystem.PinPad
+import id.tapumi.pos.designsystem.PosAlertDialog
 import id.tapumi.pos.designsystem.PosColors
 
 /** A manager or owner who can approve an override on this device. */
@@ -82,7 +82,7 @@ fun ManagerApprovalDialog(
         pin = ""
         busy = false
     }
-    AlertDialog(
+    PosAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.approval_title)) },
         text = {
@@ -95,7 +95,7 @@ fun ManagerApprovalDialog(
                     else ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             list.forEach { a ->
-                                FilterChip(selected = chosen == a, onClick = {
+                                ChoicePill(selected = chosen == a, onClick = {
                                     chosen = a
                                     pin = ""
                                     message = null

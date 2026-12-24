@@ -1,5 +1,6 @@
 package id.tapumi.pos.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
@@ -105,7 +106,9 @@ data class OrderLineEntity(
     val gross: Long = 0,
     val lineDiscount: Long = 0,
     val orderDiscount: Long = 0,
-    val net: Long = 0
+    val net: Long = 0,
+    /** Quantity already printed to the kitchen; taking a line below it is a void item (docs/ORDERS.md). */
+    @ColumnInfo(defaultValue = "0") val kitchenQty: Long = 0
 )
 
 @Entity(tableName = "order_line_modifiers", primaryKeys = ["lineId", "position"])
@@ -133,6 +136,40 @@ data class PaymentEntity(
     val reference: String = "",
     val staffId: String,
     val occurredAtMillis: Long
+)
+
+/** Money given back on a paid order, from the drawer of the shift open at that time; the order never changes (CLAUDE.md rule 2). */
+@Entity(tableName = "refunds", indices = [Index("orderId"), Index("shiftId")])
+data class RefundEntity(
+    @PrimaryKey val id: String,
+    val orderId: String,
+    val shiftId: String,
+    val outletId: String,
+    val deviceId: String,
+    val businessDate: String,
+    val method: String,
+    val amount: Long,
+    val reference: String = "",
+    val reason: String,
+    val staffId: String,
+    val approvedByStaffId: String,
+    val occurredAtMillis: Long,
+    val syncState: String = SyncStates.PENDING
+)
+
+/** Items that came back; none for a refund by amount. */
+@Entity(tableName = "refund_lines", primaryKeys = ["refundId", "orderLineId"], indices = [Index("orderLineId")])
+data class RefundLineEntity(
+    val refundId: String,
+    val orderLineId: String,
+    val qty: Long,
+    val amount: Long
+)
+
+/** Total already given back per order, for the receipts list. */
+data class OrderRefunded(
+    val orderId: String,
+    val amount: Long
 )
 
 /** Cash in/out of the drawer during a shift. */
@@ -181,13 +218,27 @@ data class OutboxEntity(
     val lastError: String = ""
 )
 
+/** An outbox row the server refused, with the receipt it belongs to when it is an order. */
+data class RejectedOutboxRow(
+    val id: String,
+    val entity: String,
+    val entityId: String,
+    val createdAtMillis: Long,
+    val lastError: String,
+    val receiptNo: String?,
+    val total: Long?
+)
+
 /** Cash figures of one shift for the close screen and its summary. */
 data class ShiftTotals(
     val cashSales: Long,
     val cashIn: Long,
     val cashOut: Long,
     val paidOrders: Int,
-    val voidedOrders: Int
+    val voidedOrders: Int,
+    val cashRefunds: Long,
+    val refunds: Int,
+    val refundTotal: Long
 )
 
 data class MethodTotal(
@@ -230,14 +281,72 @@ interface SalesDao {
 
     @Query(
         """
+        SELECT l.* FROM order_lines l JOIN orders o ON o.id = l.orderId
+        WHERE o.status = 'open' ORDER BY l.orderId, l.position
+        """
+    )
+    fun observeOpenBillLines(): Flow<List<OrderLineEntity>>
+
+    @Query(
+        """
         SELECT * FROM orders WHERE status = 'paid' AND prepStatus IN ('preparing', 'ready')
         ORDER BY closedAtMillis
         """
     )
     fun observeKitchenQueue(): Flow<List<OrderEntity>>
 
+    @Query(
+        """
+        SELECT l.* FROM order_lines l JOIN orders o ON o.id = l.orderId
+        WHERE o.status = 'paid' AND o.prepStatus IN ('preparing', 'ready') ORDER BY l.orderId, l.position
+        """
+    )
+    fun observeKitchenQueueLines(): Flow<List<OrderLineEntity>>
+
+    @Query(
+        """
+        SELECT m.* FROM order_line_modifiers m JOIN orders o ON o.id = m.orderId
+        WHERE o.status = 'paid' AND o.prepStatus IN ('preparing', 'ready') ORDER BY m.lineId, m.position
+        """
+    )
+    fun observeKitchenQueueModifiers(): Flow<List<OrderLineModifierEntity>>
+
     @Query("SELECT * FROM orders WHERE shiftId = :shiftId AND status IN ('paid', 'voided') ORDER BY closedAtMillis DESC")
     fun observeClosedOrders(shiftId: String): Flow<List<OrderEntity>>
+
+    /** Every closed order still on the device, found by receipt number or name; instr has no wildcards to escape. */
+    @Query(
+        """
+        SELECT * FROM orders WHERE status IN ('paid', 'voided')
+          AND (:query = '' OR instr(lower(COALESCE(receiptNo, '')), lower(:query)) > 0 OR instr(lower(customerName), lower(:query)) > 0)
+        ORDER BY closedAtMillis DESC LIMIT :limit
+        """
+    )
+    fun observeHistory(
+        query: String,
+        limit: Int
+    ): Flow<List<OrderEntity>>
+
+    @Insert
+    suspend fun insertRefund(refund: RefundEntity)
+
+    @Insert
+    suspend fun insertRefundLines(lines: List<RefundLineEntity>)
+
+    @Query("SELECT * FROM refunds WHERE id = :id")
+    suspend fun refund(id: String): RefundEntity?
+
+    @Query("SELECT * FROM refunds WHERE orderId = :orderId ORDER BY occurredAtMillis")
+    suspend fun refundsOf(orderId: String): List<RefundEntity>
+
+    @Query("SELECT * FROM refund_lines WHERE refundId = :refundId")
+    suspend fun refundLines(refundId: String): List<RefundLineEntity>
+
+    @Query("SELECT l.* FROM refund_lines l JOIN refunds r ON r.id = l.refundId WHERE r.orderId = :orderId")
+    suspend fun refundLinesOfOrder(orderId: String): List<RefundLineEntity>
+
+    @Query("SELECT orderId, SUM(amount) AS amount FROM refunds GROUP BY orderId")
+    fun observeRefunded(): Flow<List<OrderRefunded>>
 
     @Insert
     suspend fun insertOrder(order: OrderEntity)
@@ -303,6 +412,9 @@ interface SalesDao {
     @Insert
     suspend fun insertOverride(row: OverrideEntity)
 
+    @Query("SELECT * FROM overrides ORDER BY occurredAtMillis")
+    suspend fun overrides(): List<OverrideEntity>
+
     @Query(
         """
         SELECT
@@ -311,7 +423,10 @@ interface SalesDao {
           COALESCE((SELECT SUM(amount) FROM cash_movements WHERE shiftId = :shiftId AND kind = 'in'), 0) AS cashIn,
           COALESCE((SELECT SUM(amount) FROM cash_movements WHERE shiftId = :shiftId AND kind = 'out'), 0) AS cashOut,
           (SELECT COUNT(*) FROM orders WHERE shiftId = :shiftId AND status = 'paid') AS paidOrders,
-          (SELECT COUNT(*) FROM orders WHERE shiftId = :shiftId AND status = 'voided') AS voidedOrders
+          (SELECT COUNT(*) FROM orders WHERE shiftId = :shiftId AND status = 'voided') AS voidedOrders,
+          COALESCE((SELECT SUM(amount) FROM refunds WHERE shiftId = :shiftId AND method = 'cash'), 0) AS cashRefunds,
+          (SELECT COUNT(*) FROM refunds WHERE shiftId = :shiftId) AS refunds,
+          COALESCE((SELECT SUM(amount) FROM refunds WHERE shiftId = :shiftId), 0) AS refundTotal
         """
     )
     suspend fun shiftTotals(shiftId: String): ShiftTotals
@@ -354,6 +469,21 @@ interface OutboxDao {
     @Query("SELECT COUNT(*) FROM sync_outbox WHERE lastError != ''")
     fun observeFailedCount(): Flow<Int>
 
+    @Query(
+        """
+        SELECT s.id, s.entity, s.entityId, s.createdAtMillis, s.lastError, o.receiptNo, o.total + o.roundingAmount AS total
+        FROM sync_outbox s LEFT JOIN orders o ON s.entity = 'order' AND o.id = s.entityId
+        WHERE s.lastError != '' ORDER BY s.createdAtMillis, s.id
+        """
+    )
+    fun observeRejected(): Flow<List<RejectedOutboxRow>>
+
+    @Query("SELECT * FROM sync_outbox WHERE lastError != ''")
+    suspend fun rejected(): List<OutboxEntity>
+
+    @Query("UPDATE sync_outbox SET lastError = '' WHERE lastError != ''")
+    suspend fun clearRejections()
+
     @Query("DELETE FROM sync_outbox WHERE id IN (:ids)")
     suspend fun delete(ids: List<String>)
 
@@ -392,6 +522,12 @@ interface OutboxDao {
 
     @Query("UPDATE overrides SET syncState = :state WHERE id = :id")
     suspend fun setOverrideState(
+        id: String,
+        state: String
+    )
+
+    @Query("UPDATE refunds SET syncState = :state WHERE id = :id")
+    suspend fun setRefundState(
         id: String,
         state: String
     )

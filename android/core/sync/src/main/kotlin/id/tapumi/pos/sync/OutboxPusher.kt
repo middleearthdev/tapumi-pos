@@ -6,6 +6,7 @@ import id.tapumi.pos.api.generated.models.PushCashMovement
 import id.tapumi.pos.api.generated.models.PushEntity
 import id.tapumi.pos.api.generated.models.PushOrder
 import id.tapumi.pos.api.generated.models.PushOverride
+import id.tapumi.pos.api.generated.models.PushRefund
 import id.tapumi.pos.api.generated.models.PushShift
 import id.tapumi.pos.api.generated.models.PushStatus
 import id.tapumi.pos.api.generated.models.SyncPushItem
@@ -13,6 +14,7 @@ import id.tapumi.pos.api.generated.models.SyncPushRequest
 import id.tapumi.pos.auth.Clock
 import id.tapumi.pos.db.OutboxEntity
 import id.tapumi.pos.db.PosDatabase
+import id.tapumi.pos.db.RejectedOutboxRow
 import id.tapumi.pos.db.SyncStateEntity
 import id.tapumi.pos.db.SyncStates
 import java.time.Instant
@@ -38,17 +40,24 @@ class OutboxPusher(
     val pending: Flow<Int> = db.outbox().observePendingCount()
     val failed: Flow<Int> = db.outbox().observeFailedCount()
 
+    /** Rows the server refused; they stay on the device until sent again by hand (Settings → Sync). */
+    val rejected: Flow<List<RejectedOutboxRow>> = db.outbox().observeRejected()
+
+    /** When the server last answered a push, device clock. */
+    val lastPushMillis: Flow<Long?> = db.device().observeSyncValue(KEY_LAST_PUSH).map { it?.toLongOrNull() }
+
     /** Device clock minus server clock at the last push, null before the first one. */
     val clockSkewMillis: Flow<Long?> = db.device().observeSyncValue(KEY_CLOCK_SKEW).map { it?.toLongOrNull() }
 
     suspend fun push(): SyncState =
         mutex.withLock {
             val device = db.device().get() ?: return SyncState.Idle
-            if (device.revoked) return SyncState.Revoked.also { state.value = it }
+            // a removed device still sends: the server keeps what happened before the revoke (docs/OFFLINE_SYNC.md)
+            val idle = if (device.revoked) SyncState.Revoked else SyncState.Idle
             state.value = SyncState.Running
             repeat(MAX_BATCHES) {
                 val rows = db.outbox().pending(BATCH)
-                if (rows.isEmpty()) return SyncState.Idle.also { state.value = it }
+                if (rows.isEmpty()) return idle.also { state.value = it }
                 val (items, broken) = rows.partitionDecoded()
                 if (broken.isNotEmpty()) reject(broken.map { it.id to "payload_invalid" }, rows)
                 if (items.isEmpty()) return@repeat
@@ -71,13 +80,25 @@ class OutboxPusher(
                             reject(rejected.map { it.id to (it.code ?: "rejected") }, rows)
                             updateEntityStates(rows)
                             recordSkew(sentAt, res.value.serverTime)
+                            db.device().putSync(SyncStateEntity(KEY_LAST_PUSH, clock.nowMillis().toString()))
                         }
                         // a reply that acknowledged nothing would loop forever
                         if (done.isEmpty() && rejected.isEmpty()) return SyncState.Failed.also { state.value = it }
                     }
                 }
             }
-            SyncState.Idle.also { state.value = it }
+            idle.also { state.value = it }
+        }
+
+    /** Puts every refused row back in line, e.g. after the owner fixed the cause; the next push sends them. */
+    suspend fun retryRejected() =
+        mutex.withLock {
+            val rows = db.outbox().rejected()
+            if (rows.isEmpty()) return@withLock
+            db.withTransaction {
+                db.outbox().clearRejections()
+                updateEntityStates(rows)
+            }
         }
 
     private fun List<OutboxEntity>.partitionDecoded(): Pair<List<SyncPushItem>, List<OutboxEntity>> {
@@ -121,6 +142,7 @@ class OutboxPusher(
                 SHIFT -> dao.setShiftState(row.entityId, s)
                 CASH_MOVEMENT -> dao.setCashMovementState(row.entityId, s)
                 OVERRIDE -> dao.setOverrideState(row.entityId, s)
+                REFUND -> dao.setRefundState(row.entityId, s)
             }
         }
     }
@@ -138,7 +160,9 @@ class OutboxPusher(
         const val SHIFT = "shift"
         const val CASH_MOVEMENT = "cash_movement"
         const val OVERRIDE = "override"
+        const val REFUND = "refund"
         const val KEY_CLOCK_SKEW = "clock_skew_millis"
+        const val KEY_LAST_PUSH = "last_push_millis"
 
         /** Server batch limit (api/openapi.yaml → SyncPushRequest). */
         const val BATCH = 100
@@ -170,6 +194,7 @@ class OutboxPusher(
                         PushEntity.`override`,
                         `override` = json.decodeFromString(PushOverride.serializer(), row.payloadJson)
                     )
+                REFUND -> SyncPushItem(row.id, PushEntity.refund, refund = json.decodeFromString(PushRefund.serializer(), row.payloadJson))
                 else -> null
             }
     }

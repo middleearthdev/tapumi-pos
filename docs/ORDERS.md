@@ -10,13 +10,19 @@ paid ──► refund (sebagian/penuh, event terpisah, PIN manajer)
 ```
 
 - `draft`: keranjang di layar, belum disimpan. Hilang bila aplikasi ditutup? **Tidak**: keranjang aktif disimpan di Room agar aplikasi crash tidak menghilangkan pesanan.
-- `open`: Open bill; boleh tambah/kurangi item. Mengurangi item yang sudah tercetak ke dapur = **void item** (alasan + PIN manajer).
+- `open`: Open bill; boleh tambah/kurangi item. Mengurangi item yang sudah tercetak ke dapur = **void item** (alasan + PIN manajer). **Dibangun (P3):** `order_lines.kitchenQty` di Room mencatat jumlah yang sudah dicetak ke dapur (hanya preset Dengan dapur). Simpan Open bill atau lunas mengirim selisih `qty − kitchenQty` (tiket pertama biasa, berikutnya "TAMBAHAN"). Mengurangi di bawah `kitchenQty` ditolak `SentToKitchen` dan lewat `voidSentItem`: alasan + PIN manajer, override `void_item`, tiket "BATAL" untuk jumlah yang dibatalkan.
 - `paid`: total terbayar ≥ total tagihan. Setelah `paid`, order dan barisnya **immutable**.
 - `voided`: seluruh order batal sebelum bayar. Tidak dihitung penjualan, tetap tampil di laporan void.
   - Keranjang yang belum bernomor (belum pernah disimpan sebagai Open bill atau dibayar) cukup dibuang, tanpa alasan dan tanpa jejak.
-  - Order bernomor wajib alasan (pilihan cepat: Pelanggan batal, Salah input, Pesanan uji, atau teks bebas). PIN manajer tidak wajib untuk void order yang belum ke dapur; bila diminta outlet nanti, persetujuannya dicatat di `voidApprovedBy`.
+  - Order bernomor wajib alasan (pilihan cepat: Pelanggan batal, Salah input, Pesanan uji, atau teks bebas). PIN manajer tidak wajib untuk void order yang belum ke dapur; order yang sudah ke dapur **wajib** PIN manajer (dibangun P3) dan dapur menerima tiket "BATAL" untuk semua yang sudah dicetak. Persetujuannya dicatat di `voidApprovedBy`.
   - Order yang sudah dibayar sebagian (split tender) **tidak bisa** di-void; selesaikan pembayarannya lalu refund (P4).
 - **Refund** tidak mengubah order: membuat `refunds` + `refund_lines` (item & jumlah, atau nominal), metode pengembalian, alasan, staf, manajer yang menyetujui. Refund tunai mengurangi kas laci shift yang sedang berjalan, bukan shift asal.
+  - Bisa **per item** (jumlah per baris) atau **nominal**, boleh bertahap; total refund tidak pernah melebihi yang dibayar (total + pembulatan tunai).
+  - Nilai per item: jumlah yang dibayar dibagi ke baris menurut harga bersih plus service dan pajak baris itu sendiri, dijumlah tepat sampai rupiah terakhir (`Refunds.shares`). Mengembalikan 3 buah satu per satu sama nilainya dengan sekaligus.
+  - Refund nominal lebih dulu mengurangi sisa: refund item berikutnya dibatasi sisa itu.
+  - Refund tunai **tidak** dibulatkan ke pecahan tunai; nilainya persis bagian yang dibayar.
+  - Selalu butuh shift terbuka, alasan, dan PIN manajer/owner (tercatat sebagai override `refund`), semuanya jalan offline. Refund masuk `business_date` dan shift saat uang dikembalikan.
+  - Hanya untuk struk yang ada di tablet itu; refund dari perangkat lain belum didukung.
 
 ## Baris pesanan
 
@@ -61,7 +67,7 @@ Semua nilai `int64` rupiah. Default per outlet, dapat diubah owner di backoffice
 - Unik per outlet tanpa koordinasi server; constraint unique `(outlet_id, receipt_no)` di server sebagai pagar.
 - Nomor antrean/pesanan pendek untuk pelanggan (opsional, mis. "#42") = `seq` harian, dicetak besar di struk dan tiket dapur.
 - Nomor dibagikan saat order **keluar dari draft**: disimpan sebagai Open bill atau menerima pembayaran pertama. Keranjang yang dibuang tidak memakan nomor.
-- Preset **Dengan dapur**: order yang lunas masuk daftar Orders **Diproses → Siap → Diambil** (`prepStatus`), satu ketukan per langkah. Status ini boleh berubah setelah order `paid` karena bukan data uang. Preset **Cepat**: tanpa daftar, setelah bayar langsung kembali ke pesanan baru dengan banner kembalian.
+- Preset **Dengan dapur**: order yang lunas masuk daftar Orders **Diproses → Siap → Diambil** (`prepStatus`), satu ketukan per langkah; salah ketuk bisa dikembalikan (Back di kartu Siap, Undo 8 detik setelah Picked up). Kartu menampilkan item, Varian, Tambahan, catatan, dan lama tunggu (kuning ≥ 10 menit, merah ≥ 20 menit sejak bayar). Status ini boleh berubah setelah order `paid` karena bukan data uang. Preset **Cepat**: tanpa daftar, setelah bayar langsung kembali ke pesanan baru dengan banner kembalian.
 
 ## Struk
 

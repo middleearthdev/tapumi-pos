@@ -2,6 +2,11 @@
 <resources>
     <string name="staff_title">Who\'s on the register?</string>
     <string name="staff_pick">Pilih nama kamu untuk masuk.</string>
+    <string name="staff_pick_title">Pilih nama kamu</string>
+    <string name="staff_pick_help">Ketuk kartu nama di kiri, lalu masukkan PIN 6 angka. PIN dicek di tablet, jadi tetap bisa masuk saat offline.</string>
+    <string name="staff_device">Kasir %1$s</string>
+    <string name="staff_needs_pin">Belum ada PIN</string>
+    <string name="pin_help">Masukkan PIN 6 angka kamu.</string>
     <string name="staff_empty_title">No staff yet</string>
     <string name="staff_empty_message">Data staf belum ada di perangkat ini. Pastikan perangkat online sebentar supaya data outlet terunduh, atau tambahkan staf di backoffice → Team.</string>
     <string name="staff_no_pin">%1$s belum punya PIN. Minta owner membuat kode PIN di backoffice → Team.</string>

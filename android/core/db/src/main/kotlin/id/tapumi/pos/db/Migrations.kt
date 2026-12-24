@@ -70,5 +70,29 @@ object Migrations {
             }
         }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    /** v4 (P3): how much of each line the kitchen already has, for add-on and BATAL tickets. */
+    val MIGRATION_3_4 =
+        object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // the column changes no money, so the final-order guards stay as they are
+                db.execSQL("ALTER TABLE `order_lines` ADD COLUMN `kitchenQty` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+    /** v5 (P4): refunds of paid orders and the items that came back. */
+    val MIGRATION_4_5 =
+        object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "CREATE TABLE IF NOT EXISTS `refunds` (`id` TEXT NOT NULL, `orderId` TEXT NOT NULL, `shiftId` TEXT NOT NULL, `outletId` TEXT NOT NULL, `deviceId` TEXT NOT NULL, `businessDate` TEXT NOT NULL, `method` TEXT NOT NULL, `amount` INTEGER NOT NULL, `reference` TEXT NOT NULL, `reason` TEXT NOT NULL, `staffId` TEXT NOT NULL, `approvedByStaffId` TEXT NOT NULL, `occurredAtMillis` INTEGER NOT NULL, `syncState` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    "CREATE INDEX IF NOT EXISTS `index_refunds_orderId` ON `refunds` (`orderId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_refunds_shiftId` ON `refunds` (`shiftId`)",
+                    "CREATE TABLE IF NOT EXISTS `refund_lines` (`refundId` TEXT NOT NULL, `orderLineId` TEXT NOT NULL, `qty` INTEGER NOT NULL, `amount` INTEGER NOT NULL, PRIMARY KEY(`refundId`, `orderLineId`))",
+                    "CREATE INDEX IF NOT EXISTS `index_refund_lines_orderLineId` ON `refund_lines` (`orderLineId`)"
+                ).forEach(db::execSQL)
+                SalesGuards.installRefunds(db)
+            }
+        }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }

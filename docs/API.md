@@ -14,7 +14,7 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 | `/v1/backoffice/outlets/{id}/catalog`, `…/categories*`, `…/items*` (+ `/availability`), `…/modifier-groups*` | owner | katalog, Varian, Tambahan, Tidak tersedia (P1); metode bayar diatur di pengaturan outlet (P2) |
 | `/v1/backoffice/outlets/{id}/devices*`, `…/device-pairings*` | owner | daftar & cabut perangkat, buat/pantau/batalkan kode pairing |
 | `/v1/backoffice/staff*` | owner | staf lintas outlet (penugasan outlet di body), `…/{id}/activation` membuat kode PIN |
-| `/v1/backoffice/reports/*` | owner | ringkasan, per item, per metode, per shift, export CSV |
+| `/v1/backoffice/reports/*` | owner | ringkasan, per item, per metode, per shift, void & refund, per jam, pajak (`REPORTS.md`); CSV dibuat di browser |
 | `/v1/auth/*` | owner | Google (`/google/login`, `/google/callback`, di luar kontrak), `session`, `logout`, dev login; passkey menyusul |
 | `/v1/backoffice/outlets`, `/v1/backoffice/outlets/{id}` | owner | daftar outlet; baca & ganti pengaturan (pajak, service, hari bisnis, pembulatan, struk; sejak P2 juga preset Counter, tipe pesanan, nama pesanan, metode bayar, batas kas keluar, blind close, kunci otomatis). Edisi tidak bisa diubah di sini. Validasi gagal → 400 `validation_failed`, `detail` berisi baris `field: pesan` |
 
@@ -25,4 +25,4 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 
 ## Kode error penting
 
-`device_revoked`, `pairing_not_found`, `activation_invalid` (kode PIN salah, kedaluwarsa, atau sudah dipakai), `validation_failed`, `rate_limited`, `shift_not_open`, `order_closed`, `override_required`, `refund_exceeds_paid`, `receipt_conflict` (push: nomor struk sudah dipakai order lain), `price_mismatch`, `clock_skew`, `business_date_mismatch` (flag, bukan penolakan), `login_failed`, `pin_locked`.
+`device_revoked`, `pairing_not_found`, `activation_invalid` (kode PIN salah, kedaluwarsa, atau sudah dipakai), `validation_failed`, `rate_limited`, `shift_not_open`, `order_closed`, `override_required`, `receipt_conflict` (push: nomor struk sudah dipakai order lain), `price_mismatch`, `clock_skew`, `business_date_mismatch`, `refund_exceeds_paid`, `order_missing` (flag, bukan penolakan), `login_failed`, `pin_locked`.

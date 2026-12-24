@@ -6,4 +6,6 @@
     <string name="revoked_title">Device removed</string>
     <string name="revoked_message">Perangkat ini sudah dicabut dari outlet di backoffice. Hubungkan lagi lewat backoffice → Devices kalau perangkat ini masih dipakai.</string>
     <string name="revoked_action">Set up again</string>
+    <string name="revoked_unsent">Masih ada %1$d transaksi yang belum terkirim. Penjualan sebelum perangkat dicabut tetap diterima server; pasang ulang setelah semuanya terkirim.</string>
+    <string name="revoked_send">Send now</string>
 </resources>

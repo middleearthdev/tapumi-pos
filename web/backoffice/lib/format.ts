@@ -1,6 +1,6 @@
 // Money is whole rupiah everywhere (CLAUDE.md rule 1); these only format and parse text.
 export function formatRupiah(value: number): string {
-  return "Rp" + value.toLocaleString("id-ID", { maximumFractionDigits: 0 });
+  return (value < 0 ? "-Rp" : "Rp") + Math.abs(value).toLocaleString("id-ID", { maximumFractionDigits: 0 });
 }
 
 // Keeps digits only, so "Rp 18.000" and "18000" both become 18000.
@@ -18,7 +18,7 @@ export function parseFieldErrors(detail?: string): Record<string, string> {
   return out;
 }
 
-export function formatDateTime(iso?: string): string {
+export function formatDateTime(iso?: string, timeZone?: string): string {
   if (!iso) return "–";
-  return new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+  return new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone });
 }

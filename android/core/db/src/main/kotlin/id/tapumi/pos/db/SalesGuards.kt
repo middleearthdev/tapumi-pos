@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 object SalesGuards {
     private const val FINAL = "('paid', 'voided')"
 
+    /** Installed by schema v3; later tables bring their own list so an old migration never names a missing table. */
     val SQL =
         listOf(
             """
@@ -82,10 +83,45 @@ object SalesGuards {
             """
         ).map { it.trimIndent() }
 
+    /** Refunds are append-only since schema v5; only the sync state may move. */
+    val REFUND_SQL =
+        listOf(
+            """
+            CREATE TRIGGER IF NOT EXISTS refunds_no_change BEFORE UPDATE ON refunds
+            WHEN NEW.amount IS NOT OLD.amount OR NEW.orderId IS NOT OLD.orderId OR NEW.shiftId IS NOT OLD.shiftId
+              OR NEW.method IS NOT OLD.method OR NEW.reason IS NOT OLD.reason OR NEW.businessDate IS NOT OLD.businessDate
+              OR NEW.staffId IS NOT OLD.staffId OR NEW.approvedByStaffId IS NOT OLD.approvedByStaffId
+              OR NEW.occurredAtMillis IS NOT OLD.occurredAtMillis
+            BEGIN SELECT RAISE(ABORT, 'refunds are append-only'); END
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS refunds_no_delete BEFORE DELETE ON refunds
+            BEGIN SELECT RAISE(ABORT, 'refunds are append-only'); END
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS refunds_paid_only BEFORE INSERT ON refunds
+            WHEN (SELECT status FROM orders WHERE id = NEW.orderId) IS NOT 'paid'
+            BEGIN SELECT RAISE(ABORT, 'only a paid order can be refunded'); END
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS refund_lines_no_change BEFORE UPDATE ON refund_lines
+            BEGIN SELECT RAISE(ABORT, 'refunds are append-only'); END
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS refund_lines_no_delete BEFORE DELETE ON refund_lines
+            BEGIN SELECT RAISE(ABORT, 'refunds are append-only'); END
+            """
+        ).map { it.trimIndent() }
+
     fun install(db: SupportSQLiteDatabase) = SQL.forEach(db::execSQL)
+
+    fun installRefunds(db: SupportSQLiteDatabase) = REFUND_SQL.forEach(db::execSQL)
 
     val callback =
         object : RoomDatabase.Callback() {
-            override fun onCreate(db: SupportSQLiteDatabase) = install(db)
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                install(db)
+                installRefunds(db)
+            }
         }
 }

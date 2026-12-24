@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -31,6 +32,8 @@ type Device struct {
 	OutletID   uuid.UUID
 	Name       string
 	Code       string
+	// RevokedAt is set only on the push route, which still takes events from before the revoke.
+	RevokedAt *time.Time
 }
 
 // Service looks devices up by token.
@@ -82,7 +85,7 @@ func (s *Service) Authenticate(ctx context.Context, token, appVersion string) (D
 	case err != nil:
 		return Device{}, fmt.Errorf("device: authenticate: %w", err)
 	case d.RevokedAt != nil:
-		return Device{}, ErrRevoked
+		return Device{ID: d.ID, MerchantID: d.MerchantID, OutletID: d.OutletID, Name: d.Name, Code: d.DeviceCode, RevokedAt: d.RevokedAt}, ErrRevoked
 	}
 	return Device{ID: d.ID, MerchantID: d.MerchantID, OutletID: d.OutletID, Name: d.Name, Code: d.DeviceCode}, nil
 }

@@ -22,6 +22,15 @@ type DeviceAuthenticator interface {
 
 // RequireDevice authenticates the bearer token and scopes the request to the device's merchant.
 func RequireDevice(auth DeviceAuthenticator, log *slog.Logger) func(http.Handler) http.Handler {
+	return requireDevice(auth, log, false)
+}
+
+// RequireDeviceForPush also lets a revoked device in, carrying RevokedAt, so events before the revoke still land.
+func RequireDeviceForPush(auth DeviceAuthenticator, log *slog.Logger) func(http.Handler) http.Handler {
+	return requireDevice(auth, log, true)
+}
+
+func requireDevice(auth DeviceAuthenticator, log *slog.Logger, allowRevoked bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -34,9 +43,10 @@ func RequireDevice(auth DeviceAuthenticator, log *slog.Logger) func(http.Handler
 			case errors.Is(err, device.ErrUnknownToken):
 				problem.Write(w, r, problem.Unauthorized())
 				return
-			case errors.Is(err, device.ErrRevoked):
+			case errors.Is(err, device.ErrRevoked) && !allowRevoked:
 				problem.Write(w, r, problem.New(http.StatusForbidden, problem.CodeDeviceRevoked, ""))
 				return
+			case errors.Is(err, device.ErrRevoked):
 			case err != nil:
 				log.ErrorContext(r.Context(), "device auth", "request_id", RequestIDFrom(r.Context()), "err", err)
 				problem.Write(w, r, problem.Internal())

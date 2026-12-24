@@ -25,9 +25,12 @@ include(
     ":core:money",
     ":core:order",
     ":core:sales",
+    ":core:printer",
+    ":core:printer-android",
     ":core:designsystem",
     ":feature:onboarding",
     ":feature:staff",
     ":feature:register",
     ":feature:register-counter",
+    ":feature:settings",
 )

@@ -6,6 +6,8 @@ import id.tapumi.pos.db.OrderLineEntity
 import id.tapumi.pos.db.OrderLineModifierEntity
 import id.tapumi.pos.db.OverrideEntity
 import id.tapumi.pos.db.PaymentEntity
+import id.tapumi.pos.db.RefundEntity
+import id.tapumi.pos.db.RefundLineEntity
 import id.tapumi.pos.db.ShiftEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -16,6 +18,7 @@ internal object Outbox {
     const val SHIFT = "shift"
     const val CASH_MOVEMENT = "cash_movement"
     const val OVERRIDE = "override"
+    const val REFUND = "refund"
 
     val json = Json { encodeDefaults = true }
 
@@ -142,6 +145,31 @@ internal object Outbox {
         val occurredAtMillis: Long
     )
 
+    @Serializable
+    data class RefundLine(
+        val orderLineId: String,
+        val qty: Long,
+        val amount: Long
+    )
+
+    @Serializable
+    data class Refund(
+        val id: String,
+        val orderId: String,
+        val shiftId: String,
+        val outletId: String,
+        val deviceId: String,
+        val businessDate: String,
+        val method: String,
+        val amount: Long,
+        val reference: String,
+        val reason: String,
+        val staffId: String,
+        val approvedByStaffId: String,
+        val occurredAtMillis: Long,
+        val lines: List<RefundLine>
+    )
+
     fun order(
         o: OrderEntity,
         lines: List<OrderLineEntity>,
@@ -194,5 +222,18 @@ internal object Outbox {
         json.encodeToString(
             Override.serializer(),
             Override(o.id, o.action, o.entityId, o.requestedByStaffId, o.approvedByStaffId, o.reason, o.occurredAtMillis)
+        )
+
+    fun refund(
+        r: RefundEntity,
+        lines: List<RefundLineEntity>
+    ): String =
+        json.encodeToString(
+            Refund.serializer(),
+            Refund(
+                r.id, r.orderId, r.shiftId, r.outletId, r.deviceId, r.businessDate, r.method, r.amount, r.reference,
+                r.reason, r.staffId, r.approvedByStaffId, r.occurredAtMillis,
+                lines.map { RefundLine(it.orderLineId, it.qty, it.amount) }
+            )
         )
 }

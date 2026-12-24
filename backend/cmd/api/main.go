@@ -22,6 +22,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
 	"github.com/middleearthdev/tapumi-pos/internal/httpapi"
+	"github.com/middleearthdev/tapumi-pos/internal/report"
 	"github.com/middleearthdev/tapumi-pos/internal/staff"
 	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
 	"github.com/middleearthdev/tapumi-pos/internal/tenant"
@@ -78,6 +79,7 @@ func run() error {
 		Staff:      staffSvc,
 		Sync:       &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices},
 		Pusher:     &possync.Pusher{Pool: pool, Jobs: inserter, Clock: clock.Real{}, Log: log},
+		Reports:    &report.Service{Pool: pool, Clock: clock.Real{}},
 		Limiter:    ratelimit.New(rdb),
 		TrustProxy: cfg.TrustProxy,
 		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{

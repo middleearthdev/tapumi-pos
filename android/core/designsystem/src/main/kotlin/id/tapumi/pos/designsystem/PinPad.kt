@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** Six dots and a large keypad; digits never appear on screen. Shared by staff sign-in and manager approval. */
 @Composable
@@ -24,24 +24,34 @@ fun PinPad(
     onDigit: (Char) -> Unit,
     onBackspace: () -> Unit,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    keyWidth: Dp = 96.dp,
+    keyHeight: Dp = 72.dp
 ) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.width(keyWidth * 3)) {
+            Box(Modifier.weight(1f))
             repeat(PIN_LENGTH) { i ->
                 Box(
                     Modifier
-                        .size(18.dp)
+                        .size(20.dp)
                         .border(2.dp, PosColors.primary, CircleShape)
-                        .background(if (i < length) PosColors.primary else PosColors.surface, CircleShape)
+                        .background(if (i < length) PosColors.primary else Color.White, CircleShape)
                 )
             }
+            Box(Modifier.weight(1f))
         }
-        val rows = listOf("123", "456", "789", "C0<")
-        rows.forEach { row ->
+        Box(Modifier.size(4.dp))
+        listOf("123", "456", "789", "C0<").forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { key ->
-                    FilledTonalButton(
+                    PadKey(
+                        label =
+                        when (key) {
+                            'C' -> "Clear"
+                            '<' -> "⌫"
+                            else -> key.toString()
+                        },
                         onClick = {
                             when (key) {
                                 'C' -> onClear()
@@ -50,17 +60,9 @@ fun PinPad(
                             }
                         },
                         enabled = enabled,
-                        modifier = Modifier.size(width = 96.dp, height = 72.dp)
-                    ) {
-                        Text(
-                            when (key) {
-                                'C' -> "Clear"
-                                '<' -> "⌫"
-                                else -> key.toString()
-                            },
-                            fontSize = if (key.isDigit()) 28.sp else 18.sp
-                        )
-                    }
+                        height = keyHeight,
+                        modifier = Modifier.width(keyWidth)
+                    )
                 }
             }
         }

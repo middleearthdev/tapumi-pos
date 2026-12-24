@@ -7,6 +7,7 @@ import { SessionGate, useSession, webClient } from "@/lib/session";
 
 const nav = [
   { href: "/", label: "Overview" },
+  { href: "/reports/", label: "Reports" },
   { href: "/menu/", label: "Menu" },
   { href: "/team/", label: "Team" },
   { href: "/devices/", label: "Devices" },
@@ -46,11 +47,11 @@ function Header() {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
     <SessionGate>
       <Header />
-      <main className="page">{children}</main>
+      <main className={wide ? "page wide" : "page"}>{children}</main>
     </SessionGate>
   );
 }

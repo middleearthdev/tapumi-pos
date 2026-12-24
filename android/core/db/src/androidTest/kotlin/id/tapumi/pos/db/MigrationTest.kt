@@ -74,6 +74,44 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate3To4KeepsOpenBillLines() {
+        helper.createDatabase(dbName, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO order_lines (id, orderId, position, itemId, variantId, itemName, variantName, categoryName, unitPrice, qty, " +
+                    "note, taxable, serviceApplies, discountValue, gross, lineDiscount, orderDiscount, net) " +
+                    "VALUES ('l1', 'o1', 0, 'i1', 'v1', 'Kopi Susu', 'Regular', 'Kopi', 25000, 2, '', 1, 1, 0, 50000, 0, 0, 50000)"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 4, true, Migrations.MIGRATION_3_4).use { db ->
+            db.query("SELECT qty, kitchenQty FROM order_lines WHERE id = 'l1'").use { c ->
+                c.moveToFirst()
+                assertEquals(2, c.getInt(0))
+                assertEquals(0, c.getInt(1))
+            }
+        }
+    }
+
+    @Test
+    fun migrate4To5KeepsUnsentSalesAndGuardsRefunds() {
+        helper.createDatabase(dbName, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO sync_outbox (id, entity, entityId, payloadJson, createdAtMillis, attempts, lastError) " +
+                    "VALUES ('x1', 'order', 'o1', '{}', 1, 0, '')"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 5, true, Migrations.MIGRATION_4_5).use { db ->
+            db.query("SELECT COUNT(*) FROM sync_outbox").use { c ->
+                c.moveToFirst()
+                assertEquals(1, c.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'refund%'").use { c ->
+                c.moveToFirst()
+                assertEquals(SalesGuards.REFUND_SQL.size, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
     fun everyVersionOpensWithAllMigrations() {
         helper.createDatabase(dbName, 1).close()
         helper.runMigrationsAndValidate(

@@ -31,6 +31,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/testenv"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
 	"github.com/middleearthdev/tapumi-pos/internal/httpapi"
+	"github.com/middleearthdev/tapumi-pos/internal/report"
 	"github.com/middleearthdev/tapumi-pos/internal/staff"
 	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
 	"github.com/middleearthdev/tapumi-pos/internal/tenant"
@@ -86,6 +87,7 @@ func newServer(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 		Staff:     staffSvc,
 		Sync:      &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices, Limit: pullLimit},
 		Pusher:    &possync.Pusher{Pool: pool, Jobs: newInserter(t, pool, log), Clock: clock.Real{}, Log: log},
+		Reports:   &report.Service{Pool: pool, Clock: clock.Real{}},
 		Limiter:   ratelimit.New(rdb),
 		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{
 			BackofficeURL: "http://localhost:3100", DevLogin: true,

@@ -1,25 +1,36 @@
 package id.tapumi.pos.staff
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,10 +38,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.tapumi.pos.auth.SignedInStaff
 import id.tapumi.pos.db.StaffDao
@@ -39,14 +55,23 @@ import id.tapumi.pos.designsystem.EmptyState
 import id.tapumi.pos.designsystem.PIN_LENGTH
 import id.tapumi.pos.designsystem.PinPad
 import id.tapumi.pos.designsystem.PosColors
+import id.tapumi.pos.designsystem.PosIcons
 import java.text.DateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Who is on the register: pick a name, enter the PIN; works without internet once staff are pulled. */
 @Composable
 fun StaffLoginScreen(
     outletName: String,
+    deviceCode: String,
+    zone: ZoneId,
+    nowMillis: () -> Long,
     staffDao: StaffDao,
     login: StaffLogin,
     onSignedIn: (SignedInStaff) -> Unit,
@@ -60,48 +85,149 @@ fun StaffLoginScreen(
         return
     }
     val selected = list.firstOrNull { it.id == selectedId }
-    Row(modifier.fillMaxSize().padding(32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(outletName, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.staff_title), style = MaterialTheme.typography.headlineMedium)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(list, key = { it.id }) { member -> StaffRow(member, member.id == selectedId) { selectedId = member.id } }
+    Row(modifier.fillMaxSize().background(PosColors.surface)) {
+        Column(
+            Modifier.weight(1f).fillMaxHeight().padding(horizontal = 40.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(Modifier.size(56.dp).background(PosColors.highlight, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                    Text("T", color = PosColors.primary, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(outletName, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.staff_device, deviceCode), fontSize = 14.sp, color = PosColors.muted)
+                }
+                OutletClock(zone, nowMillis)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.staff_title), fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.staff_pick), fontSize = 16.sp, color = PosColors.muted)
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(240.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(list, key = { it.id }) { member -> StaffCard(member, member.id == selectedId) { selectedId = member.id } }
             }
         }
         Column(
-            Modifier.weight(1f).fillMaxHeight(),
+            Modifier.width(520.dp).fillMaxHeight().background(Color.White).padding(horizontal = 40.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             when {
-                selected == null -> Text(stringResource(R.string.staff_pick), style = MaterialTheme.typography.bodyLarge)
+                selected == null -> PickPrompt()
                 selected.pinHash != null -> PinEntry(selected, login, onSignedIn)
                 selected.activationPending -> ActivationForm(selected, login)
-                else -> Text(
-                    stringResource(R.string.staff_no_pin, selected.name),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.widthIn(max = 420.dp)
-                )
+                else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Avatar(selected, 88.dp)
+                    Text(
+                        stringResource(R.string.staff_no_pin, selected.name),
+                        fontSize = 17.sp,
+                        textAlign = TextAlign.Center,
+                        color = PosColors.ink,
+                        modifier = Modifier.widthIn(max = 400.dp)
+                    )
+                }
             }
         }
     }
 }
 
+/** Outlet wall clock, so the cashier sees the time the receipts will carry. */
 @Composable
-private fun StaffRow(
+private fun OutletClock(
+    zone: ZoneId,
+    nowMillis: () -> Long
+) {
+    var now by remember { mutableLongStateOf(nowMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000)
+            now = nowMillis()
+        }
+    }
+    val t = Instant.ofEpochMilli(now).atZone(zone)
+    Column(horizontalAlignment = Alignment.End) {
+        Text(DateTimeFormatter.ofPattern("HH.mm").format(t), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = PosColors.primary)
+        Text(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("id")).format(t), fontSize = 14.sp, color = PosColors.muted)
+    }
+}
+
+private data class RoleStyle(val bg: Color, val fg: Color)
+
+private fun roleStyle(role: String) =
+    when (role) {
+        "owner" -> RoleStyle(PosColors.highlight, PosColors.primary)
+        "manager" -> RoleStyle(PosColors.primaryTint, PosColors.primary)
+        else -> RoleStyle(PosColors.okBg, PosColors.okFg)
+    }
+
+@Composable
+private fun Avatar(
+    member: StaffEntity,
+    size: androidx.compose.ui.unit.Dp
+) {
+    val style = roleStyle(member.role)
+    Box(Modifier.size(size).background(style.bg, CircleShape), contentAlignment = Alignment.Center) {
+        Text(member.name.take(1).uppercase(), color = style.fg, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.42f).sp)
+    }
+}
+
+@Composable
+private fun StaffCard(
     member: StaffEntity,
     selected: Boolean,
     onClick: () -> Unit
 ) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = if (selected) PosColors.highlight else MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(if (selected) 3.dp else 1.dp, if (selected) PosColors.primary else PosColors.line),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 6.dp else 0.dp),
+        modifier = Modifier.fillMaxWidth().height(104.dp)
     ) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(member.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text(roleLabel(member.role), style = MaterialTheme.typography.labelLarge)
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Avatar(member, 56.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(member.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val style = roleStyle(member.role)
+                Text(
+                    roleLabel(member.role),
+                    color = if (member.role == "owner") PosColors.primary else style.fg,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.background(style.bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp)
+                )
+            }
+            if (member.pinHash == null) {
+                Text(stringResource(R.string.staff_needs_pin), fontSize = 12.sp, color = PosColors.warnFg, fontWeight = FontWeight.SemiBold)
+            }
         }
+    }
+}
+
+@Composable
+private fun PickPrompt() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.size(96.dp).background(PosColors.primaryTint, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(PosIcons.Register, contentDescription = null, tint = PosColors.primary, modifier = Modifier.size(44.dp))
+        }
+        Text(stringResource(R.string.staff_pick_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.staff_pick_help),
+            fontSize = 16.sp,
+            color = PosColors.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 360.dp)
+        )
     }
 }
 
@@ -146,19 +272,25 @@ private fun PinEntry(
                 StaffLogin.PinResult.Unavailable -> unavailable
             }
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(stringResource(R.string.pin_title, member.name), style = MaterialTheme.typography.titleLarge)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Avatar(member, 72.dp)
+        Text(stringResource(R.string.pin_title, member.name), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(
+            message ?: if (busy) stringResource(R.string.pin_checking) else stringResource(R.string.pin_help),
+            color = if (message != null) PosColors.unavailable else PosColors.muted,
+            fontSize = 15.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 380.dp)
+        )
         PinPad(
             length = pin.length,
             enabled = !busy,
             onDigit = { if (pin.length < PIN_LENGTH) pin += it },
             onBackspace = { pin = pin.dropLast(1) },
-            onClear = { pin = "" }
-        )
-        Text(
-            message ?: if (busy) stringResource(R.string.pin_checking) else "",
-            color = PosColors.unavailable,
-            style = MaterialTheme.typography.bodyMedium
+            onClear = { pin = "" },
+            keyWidth = 112.dp,
+            keyHeight = 76.dp,
+            modifier = Modifier.padding(top = 8.dp)
         )
     }
 }
@@ -175,13 +307,15 @@ private fun ActivationForm(
     var busy by remember(member.id) { mutableStateOf(false) }
     var error by remember(member.id) { mutableStateOf<Int?>(null) }
     val digits = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
-    Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.activation_title, member.name), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.activation_help), style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Avatar(member, 72.dp)
+        Text(stringResource(R.string.activation_title, member.name), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.activation_help), fontSize = 15.sp, color = PosColors.muted)
         OutlinedTextField(
             code,
             { code = it.filter(Char::isDigit).take(8) },
             label = { Text(stringResource(R.string.activation_code)) },
+            shape = RoundedCornerShape(12.dp),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
@@ -190,6 +324,7 @@ private fun ActivationForm(
             pin,
             { pin = it.filter(Char::isDigit).take(PIN_LENGTH) },
             label = { Text(stringResource(R.string.activation_new_pin)) },
+            shape = RoundedCornerShape(12.dp),
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = digits,
@@ -199,6 +334,7 @@ private fun ActivationForm(
             confirm,
             { confirm = it.filter(Char::isDigit).take(PIN_LENGTH) },
             label = { Text(stringResource(R.string.activation_confirm_pin)) },
+            shape = RoundedCornerShape(12.dp),
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = digits,
@@ -207,7 +343,8 @@ private fun ActivationForm(
         error?.let { Text(stringResource(it), color = PosColors.unavailable, style = MaterialTheme.typography.bodyMedium) }
         Button(
             enabled = !busy,
-            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().height(60.dp),
             onClick = {
                 error =
                     when {
@@ -230,6 +367,6 @@ private fun ActivationForm(
                         }
                 }
             }
-        ) { Text(stringResource(R.string.activation_submit)) }
+        ) { Text(stringResource(R.string.activation_submit), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
     }
 }

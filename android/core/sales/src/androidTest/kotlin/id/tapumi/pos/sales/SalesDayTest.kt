@@ -16,6 +16,7 @@ import id.tapumi.pos.order.ModifierOption
 import id.tapumi.pos.order.PaymentMethod
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -126,6 +127,21 @@ class SalesDayTest {
             assertEquals(-250L, pay1.order.roundingAmount)
             assertEquals("A1-261213-0001", pay1.order.receiptNo)
             assertEquals("preparing", pay1.order.prepStatus)
+            // Orders list: Diproses → Siap → Diambil, and a mistaken tap can step back
+            assertEquals(2, sales.observeKitchenQueueLines().first().count { it.orderId == o1.id })
+            sales.advancePrep(o1.id)
+            assertEquals("ready", db.sales().order(o1.id)!!.prepStatus)
+            sales.revertPrep(o1.id)
+            assertEquals("preparing", db.sales().order(o1.id)!!.prepStatus)
+            sales.advancePrep(o1.id)
+            sales.advancePrep(o1.id)
+            assertEquals("picked_up", db.sales().order(o1.id)!!.prepStatus)
+            assertTrue(sales.observeKitchenQueue().first().none { it.id == o1.id })
+            sales.revertPrep(o1.id)
+            assertEquals("ready", db.sales().order(o1.id)!!.prepStatus)
+            sales.revertPrep(o1.id)
+            sales.revertPrep(o1.id)
+            assertEquals("preparing", db.sales().order(o1.id)!!.prepStatus)
             assertEquals(Sales.Reason.OrderFinal, sales.addItem(o1.id, "st1", roti(), emptyList()).reason())
 
             // order 2: split QRIS + cash
@@ -142,9 +158,13 @@ class SalesDayTest {
             // order 3: Open bill then voided with a reason
             val o3 = sales.addItem(null, "st1", kopi(), listOf(sugar)).ok()
             val bill = sales.saveOpenBill(o3.id).ok()
-            assertEquals("A1-261213-0003", bill.receiptNo)
+            assertEquals("A1-261213-0003", bill.order.receiptNo)
+            assertEquals(Sales.KitchenSend.Kind.New, bill.kitchen!!.kind)
             assertEquals(Sales.Reason.ReasonRequired, sales.void(o3.id, " ", "st1", null).reason())
-            assertEquals(OrderEntity.VOIDED, sales.void(o3.id, "Pelanggan batal", "st1", null).ok()!!.status)
+            // it is already at the kitchen, so voiding it needs a manager
+            assertEquals(Sales.Reason.NotManager, sales.void(o3.id, "Pelanggan batal", "st1", null).reason())
+            assertEquals(OrderEntity.VOIDED, sales.void(o3.id, "Pelanggan batal", "st1", "mgr1").ok()!!.status)
+            assertEquals(1L, sales.kitchenCancel(o3.id)!!.lines.single().qty)
 
             // a discount above the 10% limit needs a manager
             val o4 = sales.addItem(null, "st1", roti(), emptyList()).ok()

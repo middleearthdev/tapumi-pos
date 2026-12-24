@@ -1,25 +1,30 @@
 package id.tapumi.pos.register
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -28,15 +33,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import id.tapumi.pos.designsystem.ActionTile
+import id.tapumi.pos.designsystem.AmountBox
 import id.tapumi.pos.designsystem.AmountPad
+import id.tapumi.pos.designsystem.ChoicePill
+import id.tapumi.pos.designsystem.InfoRow
+import id.tapumi.pos.designsystem.NoticeBar
+import id.tapumi.pos.designsystem.PageHeader
+import id.tapumi.pos.designsystem.PillTone
+import id.tapumi.pos.designsystem.PosAlertDialog
 import id.tapumi.pos.designsystem.PosColors
+import id.tapumi.pos.designsystem.PosIcons
+import id.tapumi.pos.designsystem.SectionCard
+import id.tapumi.pos.designsystem.SoftButton
+import id.tapumi.pos.designsystem.StatTile
 import id.tapumi.pos.money.formatRupiah
-import id.tapumi.pos.order.CashDrawer
 import id.tapumi.pos.sales.ShiftSummary
 
+private val OPENING_PRESETS = listOf(0L, 100_000L, 200_000L, 300_000L, 500_000L)
+
 /** Selling needs an open shift on this device (CLAUDE.md rule 7). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OpenShiftScreen(
     staffName: String,
@@ -45,63 +67,149 @@ fun OpenShiftScreen(
     modifier: Modifier = Modifier
 ) {
     var cash by remember { mutableLongStateOf(0L) }
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Card(Modifier.width(440.dp)) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.shift_open_title), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.shift_open_message, staffName), style = MaterialTheme.typography.bodyMedium)
-                Text(formatRupiah(cash), style = MaterialTheme.typography.headlineMedium)
-                AmountPad(cash, { cash = it }, Modifier.fillMaxWidth())
-                error?.let { Text(it, color = PosColors.unavailable) }
-                Button(onClick = { onOpen(cash) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                    Text(stringResource(R.string.shift_open_action))
+    Box(modifier.fillMaxSize().background(PosColors.surface).padding(32.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.width(980.dp).background(Color.White, RoundedCornerShape(28.dp))
+        ) {
+            Column(
+                Modifier.width(
+                    380.dp
+                ).fillMaxHeight().background(PosColors.primary, RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
+                    .padding(32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Box(Modifier.size(56.dp).background(PosColors.highlight, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                    Icon(PosIcons.Shift, contentDescription = null, tint = PosColors.primary, modifier = Modifier.size(28.dp))
                 }
+                Text(stringResource(R.string.shift_open_title), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    stringResource(R.string.shift_open_message, staffName),
+                    color = Color(0xFFD9D5F7),
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp
+                )
+                listOf(R.string.shift_open_step1, R.string.shift_open_step2, R.string.shift_open_step3).forEachIndexed { i, step ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(28.dp).background(Color(0x33FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(stringResource(step), color = Color.White, fontSize = 15.sp, lineHeight = 20.sp)
+                    }
+                }
+            }
+            Column(Modifier.weight(1f).padding(32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(stringResource(R.string.shift_opening), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = PosColors.muted)
+                AmountBox(formatRupiah(cash))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OPENING_PRESETS.forEach { v ->
+                        ChoicePill(selected = cash == v, onClick = { cash = v }, label = { Text(formatRupiah(v)) })
+                    }
+                }
+                AmountPad(cash, { cash = it }, Modifier.fillMaxWidth(), keyHeight = 60.dp)
+                error?.let { NoticeBar(it, PillTone.Danger) }
+                Button(
+                    onClick = { onOpen(cash) },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PosColors.primary),
+                    modifier = Modifier.fillMaxWidth().height(64.dp)
+                ) { Text(stringResource(R.string.shift_open_action), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }
 }
 
-/** Shift tab: cash in/out and Close shift with a blind count when the outlet uses it (docs/PAYMENTS.md). */
+/** Shift tab: totals at a glance, the drawer breakdown, and the four cash actions (docs/PAYMENTS.md). */
 @Composable
 fun ShiftPanel(
     summary: ShiftSummary,
     blindClose: Boolean,
     error: String?,
+    closeSubtitle: String,
     onCashMovement: (kind: String, amount: Long, reason: String) -> Unit,
+    onNoSale: (reason: String) -> Unit,
     onClose: (counted: Long, note: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var movement by remember { mutableStateOf<String?>(null) }
+    var noSale by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
-    Row(modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.shift_title), style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.shift_business_date, summary.shift.businessDate), style = MaterialTheme.typography.bodyMedium)
-            HorizontalDivider()
-            AmountRow(stringResource(R.string.shift_opening), summary.shift.openingCash)
-            summary.methods.forEach { AmountRow("${methodLabel(it.method)} (${it.count})", it.amount) }
-            AmountRow(stringResource(R.string.shift_cash_in), summary.cashIn)
-            AmountRow(stringResource(R.string.shift_cash_out), -summary.cashOut)
-            if (!blindClose) AmountRow(stringResource(R.string.shift_expected), summary.expectedCash, bold = true)
-            HorizontalDivider()
-            Text(
-                stringResource(R.string.shift_counts, summary.paidOrders, summary.voidedOrders),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            if (summary.openBills > 0) {
-                Text(stringResource(R.string.shift_open_bills_warning, summary.openBills), color = PosColors.unavailable)
+    val sales = summary.methods.sumOf { it.amount }
+    Column(modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        PageHeader(stringResource(R.string.shift_title), subtitle = closeSubtitle)
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    StatTile(
+                        stringResource(R.string.shift_stat_sales),
+                        formatRupiah(sales),
+                        Modifier.weight(1f).fillMaxHeight(),
+                        PillTone.Brand
+                    )
+                    StatTile(
+                        stringResource(R.string.shift_stat_orders),
+                        summary.paidOrders.toString(),
+                        Modifier.weight(1f).fillMaxHeight(),
+                        hint = stringResource(R.string.shift_stat_voids_refunds, summary.voidedOrders, summary.refunds)
+                    )
+                    StatTile(
+                        stringResource(R.string.shift_stat_bills),
+                        summary.openBills.toString(),
+                        Modifier.weight(1f).fillMaxHeight(),
+                        if (summary.openBills > 0) PillTone.Warn else PillTone.Neutral
+                    )
+                }
+                if (summary.openBills > 0) NoticeBar(stringResource(R.string.shift_open_bills_warning, summary.openBills), PillTone.Warn)
+                error?.let { NoticeBar(it, PillTone.Danger) }
+                SectionCard(title = stringResource(R.string.shift_drawer_title), icon = PosIcons.Cash) {
+                    InfoRow(stringResource(R.string.shift_opening), formatRupiah(summary.shift.openingCash))
+                    InfoRow(stringResource(R.string.shift_cash_sales), formatRupiah(summary.cashSales))
+                    if (summary.cashRefunds > 0) {
+                        InfoRow(stringResource(R.string.shift_cash_refunds), formatRupiah(-summary.cashRefunds))
+                    }
+                    InfoRow(stringResource(R.string.shift_cash_in), formatRupiah(summary.cashIn))
+                    InfoRow(stringResource(R.string.shift_cash_out), formatRupiah(-summary.cashOut))
+                    HorizontalDivider(color = PosColors.divider)
+                    if (blindClose) {
+                        Text(stringResource(R.string.shift_expected_hidden), fontSize = 14.sp, color = PosColors.muted, lineHeight = 19.sp)
+                    } else {
+                        InfoRow(
+                            stringResource(R.string.shift_expected),
+                            formatRupiah(summary.expectedCash),
+                            emphasis = true,
+                            valueColor = PosColors.primary
+                        )
+                    }
+                }
+                SectionCard(title = stringResource(R.string.shift_methods_title), icon = PosIcons.Receipts) {
+                    if (summary.methods.isEmpty()) {
+                        Text(stringResource(R.string.shift_methods_empty), fontSize = 15.sp, color = PosColors.muted)
+                    }
+                    summary.methods.forEach {
+                        InfoRow(stringResource(R.string.shift_method_line, methodLabel(it.method), it.count), formatRupiah(it.amount))
+                    }
+                }
             }
-            error?.let { Text(it, color = PosColors.unavailable) }
-        }
-        Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { movement = "in" }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text(stringResource(R.string.shift_cash_in_action))
-            }
-            OutlinedButton(onClick = { movement = "out" }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text(stringResource(R.string.shift_cash_out_action))
-            }
-            Button(onClick = { closing = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text(stringResource(R.string.shift_close_action))
+            Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ActionTile(PosIcons.CashIn, stringResource(R.string.shift_cash_in_action), stringResource(R.string.shift_cash_in_help), {
+                    movement =
+                        "in"
+                })
+                ActionTile(PosIcons.CashOut, stringResource(R.string.shift_cash_out_action), stringResource(R.string.shift_cash_out_help), {
+                    movement =
+                        "out"
+                })
+                ActionTile(PosIcons.Drawer, stringResource(R.string.shift_no_sale_action), stringResource(R.string.shift_no_sale_short), {
+                    noSale =
+                        true
+                })
+                Box(Modifier.height(4.dp))
+                ActionTile(
+                    PosIcons.Lock,
+                    stringResource(R.string.shift_close_action),
+                    stringResource(R.string.shift_close_help),
+                    { closing = true },
+                    primary = true
+                )
             }
         }
     }
@@ -111,11 +219,41 @@ fun ShiftPanel(
             movement = null
         }, onDismiss = { movement = null })
     }
+    if (noSale) {
+        NoSaleDialog(onOpen = { reason ->
+            onNoSale(reason)
+            noSale = false
+        }, onDismiss = { noSale = false })
+    }
     if (closing) {
-        CloseShiftDialog(summary.expectedCash, blindClose, onClose = { counted, note ->
+        CloseShiftScreen(summary, blindClose, closeSubtitle, onClose = { counted, note ->
             onClose(counted, note)
             closing = false
         }, onDismiss = { closing = false })
+    }
+}
+
+/** Quick reasons fill the field; the cashier can still type their own. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReasonPicker(
+    presets: List<String>,
+    reason: String,
+    onReason: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.shift_reason_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = PosColors.muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            presets.forEach { p -> ChoicePill(selected = reason == p, onClick = { onReason(p) }, label = { Text(p) }) }
+        }
+        OutlinedTextField(
+            value = reason,
+            onValueChange = { onReason(it.take(120)) },
+            label = { Text(stringResource(R.string.shift_movement_reason)) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -127,102 +265,85 @@ private fun CashMovementDialog(
 ) {
     var amount by remember { mutableLongStateOf(0L) }
     var reason by remember { mutableStateOf("") }
-    AlertDialog(
+    val cashIn = kind == "in"
+    val presets =
+        if (cashIn) {
+            listOf(stringResource(R.string.reason_in_change), stringResource(R.string.reason_in_owner))
+        } else {
+            listOf(
+                stringResource(R.string.reason_out_ice),
+                stringResource(R.string.reason_out_supplies),
+                stringResource(R.string.reason_out_gas),
+                stringResource(R.string.reason_out_deposit)
+            )
+        }
+    PosAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (kind == "in") R.string.shift_cash_in_action else R.string.shift_cash_out_action)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(formatRupiah(amount), style = MaterialTheme.typography.headlineMedium)
-                AmountPad(amount, { amount = it }, Modifier.width(320.dp))
-                OutlinedTextField(
-                    value = reason,
-                    onValueChange = { reason = it.take(120) },
-                    label = { Text(stringResource(R.string.shift_movement_reason)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(if (cashIn) R.string.shift_cash_in_action else R.string.shift_cash_out_action),
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    stringResource(if (cashIn) R.string.shift_cash_in_help else R.string.shift_cash_out_help),
+                    fontSize = 15.sp,
+                    color = PosColors.muted
                 )
             }
         },
-        confirmButton = {
-            Button(enabled = amount > 0 && reason.isNotBlank(), onClick = { onSave(amount, reason) }) {
-                Text(stringResource(R.string.action_save))
+        text = {
+            Row(Modifier.width(720.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AmountBox(formatRupiah(amount))
+                    AmountPad(amount, { amount = it }, Modifier.fillMaxWidth(), keyHeight = 56.dp)
+                }
+                Column(Modifier.weight(1f)) { ReasonPicker(presets, reason) { reason = it } }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+        confirmButton = {
+            Button(
+                enabled = amount > 0 && reason.isNotBlank(),
+                onClick = { onSave(amount, reason) },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.height(52.dp)
+            ) { Text(stringResource(R.string.action_save), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { SoftButton(stringResource(R.string.action_cancel), onDismiss, height = 52.dp) }
     )
 }
 
-/** Blind close: the cashier enters the count first, then sees the difference; any difference needs a note. */
+/** No sale needs a reason here and a manager PIN after it (CLAUDE.md rule 6). */
 @Composable
-private fun CloseShiftDialog(
-    expected: Long,
-    blind: Boolean,
-    onClose: (Long, String) -> Unit,
+private fun NoSaleDialog(
+    onOpen: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var counted by remember { mutableLongStateOf(0L) }
-    var entered by remember { mutableStateOf(!blind) }
-    var note by remember { mutableStateOf("") }
-    val diff = CashDrawer.difference(counted, expected)
-    AlertDialog(
+    var reason by remember { mutableStateOf("") }
+    val presets =
+        listOf(
+            stringResource(R.string.reason_drawer_change),
+            stringResource(R.string.reason_drawer_check),
+            stringResource(R.string.reason_drawer_fix)
+        )
+    PosAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.shift_close_action)) },
+        title = { Text(stringResource(R.string.shift_no_sale_action), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.shift_count_help), style = MaterialTheme.typography.bodyMedium)
-                Text(formatRupiah(counted), style = MaterialTheme.typography.headlineMedium)
-                if (!entered || !blind) AmountPad(counted, { counted = it }, Modifier.width(320.dp))
-                if (entered) {
-                    AmountRow(stringResource(R.string.shift_expected), expected)
-                    AmountRow(stringResource(R.string.shift_difference), diff, bold = true)
-                    if (diff != 0L) {
-                        OutlinedTextField(
-                            value = note,
-                            onValueChange = { note = it.take(200) },
-                            label = { Text(stringResource(R.string.shift_difference_note)) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
+            Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                NoticeBar(stringResource(R.string.shift_no_sale_help), PillTone.Warn, icon = PosIcons.Lock)
+                ReasonPicker(presets, reason) { reason = it }
             }
         },
         confirmButton = {
-            if (!entered) {
-                Button(onClick = { entered = true }) { Text(stringResource(R.string.shift_count_done)) }
-            } else {
-                Button(enabled = diff == 0L || note.isNotBlank(), onClick = { onClose(counted, note) }) {
-                    Text(stringResource(R.string.shift_close_action))
-                }
-            }
+            Button(
+                enabled = reason.isNotBlank(),
+                onClick = { onOpen(reason) },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.height(52.dp)
+            ) { Text(stringResource(R.string.shift_no_sale_action), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+        dismissButton = { SoftButton(stringResource(R.string.action_cancel), onDismiss, height = 52.dp) }
     )
-}
-
-/** Open bills on this device; tap one to continue it on the register. */
-@Composable
-fun OpenBillsPanel(
-    bills: List<id.tapumi.pos.db.OrderEntity>,
-    onOpen: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (bills.isEmpty()) {
-        id.tapumi.pos.designsystem.EmptyState(stringResource(R.string.bills_title), stringResource(R.string.bills_empty), modifier)
-        return
-    }
-    Column(modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.bills_title), style = MaterialTheme.typography.headlineSmall)
-        bills.forEach { b ->
-            Card(onClick = { onOpen(b.id) }, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(b.customerName.ifBlank { b.receiptNo.orEmpty() }, style = MaterialTheme.typography.titleMedium)
-                        val detail = listOfNotNull(b.receiptNo.takeIf { b.customerName.isNotBlank() }, orderTypeLabel(b.orderType))
-                        Text(detail.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                    }
-                    Text(formatRupiah(b.total), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    }
 }

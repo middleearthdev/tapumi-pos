@@ -51,7 +51,7 @@ func shiftItem(f fixture, id, staff uuid.UUID, closed bool) apigen.SyncPushItem 
 		s.ClosedByStaffId, s.ClosedAtMillis, s.CountedCash, s.ExpectedCash, s.Difference = &staff, &at, &counted, &expected, &diff
 		s.CloseNote = "kurang seribu"
 	}
-	return apigen.SyncPushItem{Id: ids.New(), Entity: apigen.Shift, Shift: &s}
+	return apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityShift, Shift: &s}
 }
 
 // orderItem is two coffees at 25.000 with 10% tax on top: 55.000.
@@ -80,7 +80,7 @@ func orderItem(f fixture, id, shift, staff uuid.UUID, receipt string, status api
 		closed := ms(saleTime.Add(2 * time.Minute))
 		o.ClosedAtMillis, o.VoidReason, o.VoidedByStaffId = &closed, "Salah input", &staff
 	}
-	return apigen.SyncPushItem{Id: ids.New(), Entity: apigen.Order, Order: &o}
+	return apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityOrder, Order: &o}
 }
 
 func push(t *testing.T, base string, f fixture, items ...apigen.SyncPushItem) []apigen.SyncPushItemResult {
@@ -130,10 +130,10 @@ func TestPushIsIdempotentAndFinalRowsStay(t *testing.T) {
 	// Open bill snapshot, then paid, then the same paid event retried after a lost reply
 	open := orderItem(f, order, shift, staff, "K1-261201-001", apigen.Open)
 	paid := orderItem(f, order, shift, staff, "K1-261201-001", apigen.Paid)
-	cash := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.CashMovement, CashMovement: &apigen.PushCashMovement{
+	cash := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityCashMovement, CashMovement: &apigen.PushCashMovement{
 		Id: ids.New(), ShiftId: shift, Kind: apigen.Out, Amount: 20000, Reason: "Beli es batu", StaffId: staff, OccurredAtMillis: ms(saleTime),
 	}}
-	override := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.Override, Override: &apigen.PushOverride{
+	override := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityOverride, Override: &apigen.PushOverride{
 		Id: ids.New(), Action: "discount", EntityId: order, RequestedByStaffId: staff, ApprovedByStaffId: ids.New(), OccurredAtMillis: ms(saleTime),
 	}}
 	wantStatus(t, push(t, srv.URL, f, open, paid, cash, override), apigen.Accepted, apigen.Accepted, apigen.Accepted, apigen.Accepted)
@@ -228,12 +228,45 @@ func TestPushFlagsButNeverRefusesASale(t *testing.T) {
 		t.Fatalf("orders of the other merchant = %d", n)
 	}
 
-	// a revoked device is refused before any item is read
-	if _, err := pool.Exec(context.Background(), "UPDATE devices SET revoked_at = now() WHERE id = $1", f.device); err != nil {
+}
+
+func TestRevokedDeviceStillDeliversEarlierSales(t *testing.T) {
+	srv, pool := newServer(t)
+	f := seed(t, pool, "Kopi Senja", "K1")
+	staff, shift := ids.New(), ids.New()
+	revokedAt := saleTime.Add(time.Hour)
+	if _, err := pool.Exec(context.Background(), "UPDATE devices SET revoked_at = $1 WHERE id = $2", revokedAt, f.device); err != nil {
 		t.Fatal(err)
 	}
-	res := deviceDo(t, srv.URL, f.token, http.MethodPost, "/v1/device/sync/push", apigen.SyncPushRequest{Items: []apigen.SyncPushItem{odd}})
+
+	before := orderItem(f, ids.New(), shift, staff, "K1-261201-001", apigen.Paid)
+	after := orderItem(f, ids.New(), shift, staff, "K1-261201-002", apigen.Paid)
+	after.Order.CreatedAtMillis = ms(revokedAt.Add(time.Minute))
+	closed := ms(revokedAt.Add(2 * time.Minute))
+	after.Order.ClosedAtMillis, after.Order.Payments[0].OccurredAtMillis = &closed, closed
+	// opened before the revoke but paid after it: the payment happened on a removed device
+	paidLate := orderItem(f, ids.New(), shift, staff, "K1-261201-003", apigen.Paid)
+	paidLate.Order.Payments[0].OccurredAtMillis = closed
+	cashAfter := apigen.SyncPushItem{Id: ids.New(), Entity: apigen.PushEntityCashMovement, CashMovement: &apigen.PushCashMovement{
+		Id: ids.New(), ShiftId: shift, Kind: apigen.NoSale, Reason: "Cek laci", StaffId: staff, OccurredAtMillis: closed,
+	}}
+
+	got := push(t, srv.URL, f, before, after, paidLate, cashAfter)
+	wantStatus(t, got, apigen.Accepted, apigen.Rejected, apigen.Rejected, apigen.Rejected)
+	for _, r := range got[1:] {
+		if r.Code == nil || *r.Code != "device_revoked" {
+			t.Fatalf("code = %v, want device_revoked", r.Code)
+		}
+	}
+	if n := countRows(t, pool, "SELECT count(*) FROM orders WHERE outlet_id = $1", f.outlet); n != 1 {
+		t.Fatalf("orders = %d, want only the one before the revoke", n)
+	}
+	// a retry of the accepted sale stays a duplicate
+	wantStatus(t, push(t, srv.URL, f, before), apigen.Duplicate)
+
+	// every other device route stays closed
+	res := deviceDo(t, srv.URL, f.token, http.MethodGet, "/v1/device/sync/pull", nil)
 	if res.status != http.StatusForbidden {
-		t.Fatalf("revoked push = %d", res.status)
+		t.Fatalf("pull after revoke = %d", res.status)
 	}
 }
