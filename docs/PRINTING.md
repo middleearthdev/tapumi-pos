@@ -50,7 +50,8 @@ EDC tidak diintegrasikan (aturan #5), hanya dicatat.
 - Kapan mencetak: lunas → struk (bila otomatis) dengan laci bila ada tender tunai; preset Dengan dapur → tiket dapur untuk item yang belum dicetak saat Open bill disimpan atau order lunas; tutup shift → ringkasan shift; tab Receipts → cetak ulang "SALINAN" (order void tercetak "VOID"); Open drawer (No sale) → laci saja; refund → struk "REFUND" (selalu dicetak, menyebut nomor struk asal), laci dibuka bila tunai.
 - Open bill: simpan berikutnya dan pelunasan hanya mencetak item yang belum dicetak sebagai tiket "TAMBAHAN"; void item atau void order yang sudah ke dapur mencetak tiket "BATAL" (lihat `ORDERS.md` → Status order, kolom Room `kitchenQty`).
 - Pindah meja dan split bill mencetak tiket "PINDAH" untuk item yang sudah ke dapur, dengan nomor/nama lama dan baru.
-- **Belum:** logo struk, SDK vendor terminal tanpa printer Bluetooth virtual, printer label TSPL.
+- Logo struk (PNG/JPEG dari backoffice → Settings) dicetak di atas struk penjualan, SALINAN, dan REFUND, tidak di tiket dapur atau ringkasan shift: maks. 60% lebar kertas dan 160 titik tinggi, hitam putih (Floyd-Steinberg), dikirim sebagai `GS v 0` juga di mode teks. File tidak terbaca → struk tercetak tanpa logo (`LogoLoaderTest`, `EscPosTest`).
+- **Belum:** SDK vendor terminal tanpa printer Bluetooth virtual, printer label TSPL.
 - Test: `RendererTest` (snapshot 32 kolom, 48 kolom SALINAN + pajak termasuk + laci, semua baris muat di kedua lebar, ASCII, tarif), `EscPosTest` (byte perintah, raster), `PrintersTest` (Try again, tanpa printer, raster), `PrintDocsTest` (emulator: jualan di Room → struk, tiket, ringkasan shift; raster 576 titik), `LanTransportTest` (emulator: printer 9100 palsu).
 
 ## Printer teruji

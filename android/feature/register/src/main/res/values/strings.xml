@@ -85,7 +85,8 @@
     <string name="pay_rounded">Dibulatkan dari %1$s</string>
     <string name="pay_exact">Uang pas</string>
     <string name="pay_change">Kembalian %1$s</string>
-    <string name="pay_partial">Sisa %1$s dibayar dengan metode lain</string>
+    <string name="pay_qris_scan">Tunjukkan ke pelanggan untuk dipindai. Nominal diisi pelanggan sendiri di aplikasinya.</string>
+    <string name="pay_qris_image">QRIS outlet</string>
     <string name="pay_non_cash_help">Pastikan pembayaran sudah masuk di QRIS, EDC, atau rekening outlet sebelum dicatat. Jangan pernah mencatat nomor kartu.</string>
     <string name="pay_reference">Nomor referensi (opsional)</string>
     <string name="pay_received">Uang diterima</string>

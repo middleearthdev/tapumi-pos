@@ -13,6 +13,7 @@ android {
 dependencies {
     implementation(project(":core:designsystem"))
     api(project(":core:sync"))
+    api(project(":core:sales"))
     implementation(libs.lifecycle.runtime.compose)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

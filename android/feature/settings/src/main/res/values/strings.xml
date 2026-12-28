@@ -19,6 +19,12 @@
     <string name="settings_sync_rejected_help">Transaksi yang ditolak tetap ada di tablet dan tetap dihitung di shift, tapi belum masuk laporan backoffice. Kirim ulang setelah penyebabnya diperbaiki; yang masih tidak valid akan ditolak lagi.</string>
     <string name="settings_sync_rejected_empty">Tidak ada transaksi yang ditolak.</string>
     <string name="settings_sync_send_again">Send again</string>
+    <string name="settings_export_title">Export for support</string>
+    <string name="settings_export_help">Simpan data yang belum masuk ke server sebagai file terenkripsi, lalu kirim ke tim Tapumi. Hanya tim Tapumi yang bisa membukanya. Data di tablet tidak berubah.</string>
+    <string name="settings_export_action">Export data</string>
+    <string name="settings_export_saved">File tersimpan. Kirim file itu ke tim Tapumi.</string>
+    <string name="settings_export_failed">File tidak tersimpan. Coba lagi atau pilih folder lain.</string>
+    <string name="entity_pin_lockout">Laporan PIN terkunci</string>
     <string name="entity_order">Pesanan %1$s</string>
     <string name="entity_shift">Shift</string>
     <string name="entity_cash">Kas masuk/keluar atau buka laci</string>

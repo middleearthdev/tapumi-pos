@@ -21,6 +21,7 @@ internal object Outbox {
     const val OVERRIDE = "override"
     const val REFUND = "refund"
     const val SHIFT_ADJUSTMENT = "shift_adjustment"
+    const val PIN_LOCKOUT = "pin_lockout"
 
     val json = Json { encodeDefaults = true }
 
@@ -163,6 +164,16 @@ internal object Outbox {
     )
 
     @Serializable
+    data class PinLockout(
+        val id: String,
+        val outletId: String,
+        val deviceId: String,
+        val staffId: String,
+        val occurredAtMillis: Long,
+        val lockedUntilMillis: Long
+    )
+
+    @Serializable
     data class RefundLine(
         val orderLineId: String,
         val qty: Long,
@@ -250,6 +261,8 @@ internal object Outbox {
                 a.id, a.shiftId, a.outletId, a.deviceId, a.amount, a.reason, a.staffId, a.approvedByStaffId, a.occurredAtMillis
             )
         )
+
+    fun pinLockout(l: PinLockout): String = json.encodeToString(PinLockout.serializer(), l)
 
     fun refund(
         r: RefundEntity,

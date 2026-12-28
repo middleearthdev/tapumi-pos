@@ -28,7 +28,8 @@ enum class SyncState { Idle, Running, Offline, Failed, Revoked }
 class MasterDataSync(
     private val db: PosDatabase,
     private val api: PosApi,
-    private val clock: Clock
+    private val clock: Clock,
+    private val images: OutletImages? = null
 ) {
     private val mutex = Mutex()
     private val state = MutableStateFlow(SyncState.Idle)
@@ -57,7 +58,11 @@ class MasterDataSync(
                     is ApiResult.Ok -> {
                         apply(res.value)
                         cursor = res.value.nextCursor
-                        if (!res.value.hasMore) return SyncState.Idle.also { state.value = it }
+                        if (!res.value.hasMore) {
+                            // a missing image never fails the pull; the next one tries again
+                            images?.download()
+                            return SyncState.Idle.also { state.value = it }
+                        }
                     }
                 }
             }

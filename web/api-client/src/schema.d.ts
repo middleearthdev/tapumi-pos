@@ -115,6 +115,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/backoffice/outlets/{outletId}/images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                kind: components["parameters"]["OutletImageKind"];
+            };
+            cookie?: never;
+        };
+        /** The outlet's static QRIS or receipt logo */
+        get: operations["getOutletImage"];
+        /**
+         * Upload or replace the outlet's static QRIS or receipt logo
+         * @description PNG or JPEG, at most 1 MB and 2000 x 2000 pixels. Devices download it after their next pull.
+         */
+        put: operations["putOutletImage"];
+        post?: never;
+        /** Remove the outlet's static QRIS or receipt logo */
+        delete: operations["deleteOutletImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/backoffice/outlets/{outletId}/catalog": {
         parameters: {
             query?: never;
@@ -923,6 +948,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/device/images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The static QRIS or receipt logo of the device's outlet */
+        get: operations["getDeviceOutletImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/device/sales": {
         parameters: {
             query?: never;
@@ -1062,11 +1104,30 @@ export interface components {
             /** @description Hide expected cash until the cashier enters the counted cash (docs/PAYMENTS.md). */
             blindClose: boolean;
             idleLockMinutes: number;
+            /** @description Lock the register after every paid order so the next sale starts with a PIN; omitted keeps the saved value. */
+            pinPerTransaction?: boolean;
         };
         OutletSettings: components["schemas"]["OutletSettingsInput"] & {
             /** Format: uuid */
             id: string;
             edition: components["schemas"]["Edition"];
+            /** @description SHA-256 (hex) of the static QRIS image; empty or absent without one. */
+            qrisImageHash?: string;
+            /** @description SHA-256 (hex) of the receipt logo; empty or absent without one. */
+            logoImageHash?: string;
+        };
+        /** @enum {string} */
+        OutletImageKind: "qris" | "logo";
+        OutletImageInput: {
+            /** @description The PNG or JPEG file, base64. */
+            data: string;
+        };
+        OutletImage: {
+            contentType: string;
+            /** @description SHA-256 (hex) of the decoded file. */
+            hash: string;
+            /** @description The file, base64. */
+            data: string;
         };
         /**
          * Format: int64
@@ -1208,6 +1269,13 @@ export interface components {
             outletIds: string[];
             active: boolean;
             pinStatus: components["schemas"]["PinStatus"];
+            lastPinLockout?: components["schemas"]["StaffPinLockout"];
+        };
+        /** @description The latest lock after five wrong PINs, reported by a tablet in the last 7 days. */
+        StaffPinLockout: {
+            /** Format: date-time */
+            occurredAt: string;
+            deviceName: string;
         };
         StaffList: {
             items: components["schemas"]["StaffMember"][];
@@ -1515,7 +1583,7 @@ export interface components {
             lines: components["schemas"]["PushRefundLine"][];
         };
         /** @enum {string} */
-        PushEntity: "order" | "shift" | "cash_movement" | "override" | "refund" | "shift_adjustment";
+        PushEntity: "order" | "shift" | "cash_movement" | "override" | "refund" | "shift_adjustment" | "pin_lockout";
         /** @description One outbox row; exactly the field named by entity is set. */
         SyncPushItem: {
             /**
@@ -1530,6 +1598,20 @@ export interface components {
             override?: components["schemas"]["PushOverride"];
             refund?: components["schemas"]["PushRefund"];
             shiftAdjustment?: components["schemas"]["PushShiftAdjustment"];
+            pinLockout?: components["schemas"]["PushPinLockout"];
+        };
+        /** @description Five wrong PINs locked a staff member on this device (docs/AUTH.md); never carries the PIN tried. */
+        PushPinLockout: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: uuid */
+            deviceId: string;
+            /** Format: uuid */
+            staffId: string;
+            occurredAtMillis: components["schemas"]["EpochMillis"];
+            lockedUntilMillis: components["schemas"]["EpochMillis"];
         };
         /** @description A correction of the cash counted in a closed shift; the shift itself never changes (docs/PAYMENTS.md). Always approved with a manager or owner PIN. */
         PushShiftAdjustment: {
@@ -1973,6 +2055,7 @@ export interface components {
         ReportTo: string;
         /** @description One outlet; every outlet of the merchant when absent. */
         ReportOutlet: string;
+        OutletImageKind: components["schemas"]["OutletImageKind"];
         AdminMerchantId: string;
         /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
         ClientHeader: "web";
@@ -2144,6 +2227,94 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getOutletImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                kind: components["parameters"]["OutletImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutletImage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    putOutletImage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                kind: components["parameters"]["OutletImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutletImageInput"];
+            };
+        };
+        responses: {
+            /** @description The outlet with its new image hash */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutletSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteOutletImage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+                kind: components["parameters"]["OutletImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outlet without the image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutletSettings"];
+                };
+            };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -3489,6 +3660,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
         };
     };
     pushChanges: {
@@ -3516,6 +3688,32 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    getDeviceOutletImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["parameters"]["OutletImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutletImage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     findDeviceSale: {

@@ -53,6 +53,8 @@ data class SyncOverview(
     val revoked: Boolean
 )
 
+enum class ExportState { Idle, Working, Saved, Failed }
+
 /** Settings → Sync: unsent count, last contact, clock check and refused transactions (docs/OFFLINE_SYNC.md → Push). */
 @Composable
 fun SyncSettingsScreen(
@@ -60,6 +62,8 @@ fun SyncSettingsScreen(
     zone: ZoneId,
     onSyncNow: () -> Unit,
     onSendAgain: () -> Unit,
+    onExport: () -> Unit,
+    exportState: ExportState,
     modifier: Modifier = Modifier
 ) {
     val never = stringResource(R.string.settings_sync_never)
@@ -143,6 +147,18 @@ fun SyncSettingsScreen(
                 SoftButton(stringResource(R.string.settings_sync_send_again), onSendAgain, enabled = !overview.revoked)
             }
         }
+        SectionCard(
+            title = stringResource(R.string.settings_export_title),
+            subtitle = stringResource(R.string.settings_export_help),
+            icon = PosIcons.Lock
+        ) {
+            when (exportState) {
+                ExportState.Saved -> NoticeBar(stringResource(R.string.settings_export_saved), PillTone.Ok)
+                ExportState.Failed -> NoticeBar(stringResource(R.string.settings_export_failed), PillTone.Danger)
+                else -> Unit
+            }
+            SoftButton(stringResource(R.string.settings_export_action), onExport, enabled = exportState != ExportState.Working)
+        }
     }
 }
 
@@ -159,6 +175,7 @@ private fun entityLabel(r: RejectedOutboxRow): String =
         "cash_movement" -> stringResource(R.string.entity_cash)
         "refund" -> stringResource(R.string.entity_refund)
         "shift_adjustment" -> stringResource(R.string.entity_shift_adjustment)
+        "pin_lockout" -> stringResource(R.string.entity_pin_lockout)
         else -> stringResource(R.string.entity_override)
     }
 

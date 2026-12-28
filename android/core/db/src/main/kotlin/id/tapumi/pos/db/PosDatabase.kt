@@ -50,7 +50,7 @@ abstract class PosDatabase : RoomDatabase() {
 
     companion object {
         const val FILE_NAME = "pos.db"
-        const val VERSION = 6
+        const val VERSION = 7
 
         // no fallbackToDestructiveMigration: unsynced sales must survive every upgrade (CLAUDE.md)
         fun open(context: Context): PosDatabase =

@@ -51,6 +51,7 @@ import id.tapumi.pos.register.RegisterChrome
 import id.tapumi.pos.register.SaleFinder
 import id.tapumi.pos.register.SyncBadge
 import id.tapumi.pos.register.counter.CounterRegisterScreen
+import id.tapumi.pos.settings.ExportState
 import id.tapumi.pos.settings.PrinterSettingsScreen
 import id.tapumi.pos.settings.SettingsScreen
 import id.tapumi.pos.settings.SettingsTab
@@ -59,6 +60,7 @@ import id.tapumi.pos.settings.SyncSettingsScreen
 import id.tapumi.pos.staff.StaffLoginScreen
 import id.tapumi.pos.sync.DevicePairing
 import id.tapumi.pos.sync.OutboxPusher
+import id.tapumi.pos.sync.OutletImages
 import id.tapumi.pos.sync.SaleLookup
 import id.tapumi.pos.sync.SyncScheduler
 import id.tapumi.pos.sync.SyncState
@@ -173,6 +175,7 @@ private fun Register(
     }
     val verifier = remember { StaffManagerVerifier(app.database.staff(), app.staffLogin) }
     val online by app.connectivity.online.collectAsStateWithLifecycle()
+    val images by app.outletImages.files.collectAsStateWithLifecycle(initialValue = OutletImages.Files())
     LaunchedEffect(outlet.idleLockMinutes) {
         while (true) {
             delay(IDLE_CHECK_MILLIS)
@@ -194,7 +197,9 @@ private fun Register(
             },
             unsent = pending,
             onSettings = { settingsTab = if (failed > 0 || OutboxPusher.skewed(skew)) SettingsTab.Sync else SettingsTab.Printer },
-            onLock = app.staffSession::lock
+            onLock = app.staffSession::lock,
+            lockAfterSale = outlet.pinPerTransaction,
+            qrisImage = images.qris
         )
     // only the outlet's edition renders; other editions never load (docs/ANDROID.md)
     when (outlet.edition) {
@@ -228,7 +233,9 @@ private fun Revoked(
     onReset: () -> Unit
 ) {
     val pending by app.outboxPusher.pending.collectAsStateWithLifecycle(initialValue = 0)
+    val failed by app.outboxPusher.failed.collectAsStateWithLifecycle(initialValue = 0)
     val push by app.outboxPusher.status.collectAsStateWithLifecycle()
+    val export = rememberSupportExport(app)
     val context = LocalContext.current
     LaunchedEffect(Unit) { SyncScheduler.syncNow(context) }
     Column(
@@ -249,6 +256,15 @@ private fun Revoked(
                 Modifier.widthIn(max = 560.dp)
             ) {
                 SoftButton(stringResource(R.string.revoked_send), { SyncScheduler.syncNow(context) }, enabled = push != SyncState.Running)
+            }
+        }
+        // the register is unreachable now, so this is the only way to hand over what the server refused
+        if (pending + failed > 0) {
+            SoftButton(stringResource(R.string.revoked_export), export.start, enabled = export.state != ExportState.Working)
+            when (export.state) {
+                ExportState.Saved -> Text(stringResource(R.string.revoked_export_saved), color = PosColors.muted)
+                ExportState.Failed -> Text(stringResource(R.string.revoked_export_failed), color = PosColors.unavailable)
+                else -> Unit
             }
         }
         Button(onClick = onReset, enabled = pending == 0, modifier = Modifier.height(56.dp)) {
@@ -272,6 +288,7 @@ private fun SyncTab(
     val online by app.connectivity.online.collectAsStateWithLifecycle()
     val push by app.outboxPusher.status.collectAsStateWithLifecycle()
     val pull by app.masterDataSync.status.collectAsStateWithLifecycle()
+    val export = rememberSupportExport(app)
     val zone = remember(outlet.timezone) { runCatching { ZoneId.of(outlet.timezone) }.getOrDefault(ZoneId.systemDefault()) }
     SyncSettingsScreen(
         overview =
@@ -293,7 +310,9 @@ private fun SyncTab(
                 app.outboxPusher.retryRejected()
                 SyncScheduler.syncNow(context)
             }
-        }
+        },
+        onExport = export.start,
+        exportState = export.state
     )
 }
 

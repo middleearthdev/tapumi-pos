@@ -41,6 +41,9 @@ const (
 // ActivationTTL is how long a PIN activation code works.
 const ActivationTTL = 24 * time.Hour
 
+// LockoutWindow is how long a reported lockout stays visible to the owner.
+const LockoutWindow = 7 * 24 * time.Hour
+
 // Errors.
 var (
 	ErrNotFound = errors.New("staff: not found")
@@ -59,6 +62,14 @@ type Member struct {
 	OutletIDs []uuid.UUID
 	Active    bool
 	PinStatus string
+	// Lockout is only filled by List.
+	Lockout *Lockout
+}
+
+// Lockout is a tablet's report of five wrong PINs.
+type Lockout struct {
+	At         time.Time
+	DeviceName string
 }
 
 // Input is what the backoffice sends.
@@ -105,10 +116,23 @@ func (s *Service) List(ctx context.Context) ([]Member, error) {
 	var out []Member
 	err := db.InMerchantTx(ctx, s.pool, func(q *dbq.Queries) error {
 		rows, err := q.ListStaff(ctx)
-		for _, r := range rows {
-			out = append(out, s.member(r))
+		if err != nil {
+			return err
 		}
-		return err
+		locks, err := q.ListLatestPinLockouts(ctx, s.clock.Now().Add(-LockoutWindow))
+		if err != nil {
+			return err
+		}
+		byStaff := make(map[uuid.UUID]*Lockout, len(locks))
+		for _, l := range locks {
+			byStaff[l.StaffID] = &Lockout{At: l.OccurredAt, DeviceName: l.DeviceName}
+		}
+		for _, r := range rows {
+			m := s.member(r)
+			m.Lockout = byStaff[r.ID]
+			out = append(out, m)
+		}
+		return nil
 	})
 	return out, err
 }

@@ -10,16 +10,20 @@ import id.tapumi.pos.db.PosDatabase
 import id.tapumi.pos.printing.PrintDocs
 import id.tapumi.pos.printing.PrinterSettingsStore
 import id.tapumi.pos.printing.Printers
+import id.tapumi.pos.sales.PinLockouts
 import id.tapumi.pos.sales.Sales
 import id.tapumi.pos.staff.StaffLogin
 import id.tapumi.pos.sync.Connectivity
 import id.tapumi.pos.sync.DevicePairing
 import id.tapumi.pos.sync.MasterDataSync
 import id.tapumi.pos.sync.OutboxPusher
+import id.tapumi.pos.sync.OutletImages
 import id.tapumi.pos.sync.PosApi
 import id.tapumi.pos.sync.SaleLookup
+import id.tapumi.pos.sync.SupportExport
 import id.tapumi.pos.sync.SyncHost
 import id.tapumi.pos.sync.SyncScheduler
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -37,17 +41,27 @@ class PosApplication :
     val database: PosDatabase by lazy { PosDatabase.open(this) }
     private val tokens by lazy { DeviceTokenStore(this) }
     private val api by lazy { PosApi(BuildConfig.API_BASE_URL, tokens::read, BuildConfig.VERSION_NAME) }
-    override val masterDataSync by lazy { MasterDataSync(database, api, clock) }
+    val outletImages by lazy { OutletImages(File(filesDir, "outlet-images"), database, api) }
+    override val masterDataSync by lazy { MasterDataSync(database, api, clock, outletImages) }
     override val outboxPusher by lazy { OutboxPusher(database, api, clock) }
     val saleLookup by lazy { SaleLookup(database, api) }
+    val supportExport by lazy {
+        SupportExport(database, clock, BuildConfig.VERSION_NAME, ::supportKey)
+    }
     val pairing by lazy { DevicePairing(database, api, tokens, clock) }
-    val staffLogin by lazy { StaffLogin(database.staff(), PinHasher(Argon2KtRaw()), clock, api, masterDataSync) }
+    val staffLogin by lazy {
+        StaffLogin(database.staff(), PinLockouts(database, clock), PinHasher(Argon2KtRaw()), clock, api, masterDataSync)
+    }
     val staffSession by lazy { StaffSession(clock) }
     val connectivity by lazy { Connectivity(this) }
     val sales by lazy { Sales(database, clock) }
     val printerSettings by lazy { PrinterSettingsStore(this) }
     val printers by lazy { Printers(Printers.transports(this)) }
-    val registerPrinter by lazy { AppRegisterPrinter(printerSettings, printers, PrintDocs(database)) }
+    val registerPrinter by lazy {
+        AppRegisterPrinter(printerSettings, printers, PrintDocs(database), appScope) { outletImages.current().logo }
+    }
+
+    private fun supportKey() = assets.open(SUPPORT_KEY).bufferedReader().use { it.readText() }
 
     // outlives screens, so a pull started from a screen is not cancelled when that screen leaves
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -67,6 +81,7 @@ class PosApplication :
     }
 
     private companion object {
+        const val SUPPORT_KEY = "support_public_key.pem"
         const val PUSH_DEBOUNCE_MILLIS = 2_000L
     }
 }

@@ -23,6 +23,7 @@ Baca dokumen ini dulu, lalu dokumen di `docs/` yang relevan dengan tugas:
 | `docs/TAPUMI_INTEGRATION.md` | Integrasi dengan Tapumi (loyalti stempel, menu, "Tidak tersedia", akun) |
 | `docs/CONVENTIONS.md` | Gaya kode Go / Kotlin / TypeScript, git, testing |
 | `docs/ROADMAP.md` | Fase P0–P6, kriteria selesai, keputusan terbuka |
+| `docs/guide/` | Panduan pemakaian untuk owner, manajer, dan kasir (`README.md`), daftar fitur, lembar kasir A4; sumber halaman publik `/help` di backoffice; perbarui saat layar atau alur berubah |
 | `docs/MARKET_RESEARCH.md` | Kompetitor, pasar F&B Indonesia, klasifikasi usaha, edisi POS (riset, bukan aturan) |
 
 Konteks Tapumi (produk induk, stack, brand) ada di repo `../cafely` (`CLAUDE.md`, `docs/`). Baca dari sana bila perlu, jangan disalin ke sini kecuali sudah diputuskan berlaku untuk POS.

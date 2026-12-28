@@ -1495,3 +1495,19 @@ input.switch:checked::after {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
 }
+
+.outlet-image {
+  max-width: 100%;
+  object-fit: contain;
+  align-self: flex-start;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.outlet-image-qris {
+  height: 220px;
+}
+.outlet-image-logo {
+  height: 96px;
+}

@@ -29,6 +29,7 @@ object Rasterizer {
                 when (l) {
                     is PrintLine.Text -> ((if (l.large) normalSize * 2 else normalSize) + LINE_GAP).toInt()
                     is PrintLine.Feed -> (normalSize.toInt() + LINE_GAP) * l.lines
+                    is PrintLine.Image -> l.image.height
                     else -> 0
                 }
             }
@@ -63,6 +64,13 @@ object Rasterizer {
             }
         }
         bmp.recycle()
+        var top = 0
+        job.lines.forEachIndexed { i, l ->
+            if (l is PrintLine.Image) {
+                for (yy in 0 until l.image.height) for (x in 0 until minOf(width, l.image.width)) out[x, top + yy] = l.image[x, yy]
+            }
+            top += heights[i]
+        }
         return out
     }
 

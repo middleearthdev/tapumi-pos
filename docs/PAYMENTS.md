@@ -20,7 +20,7 @@
 - Owner mengaktifkan metode per outlet (`payment_methods`, minimal satu). Metode `other` belum dibuat di P2.
 - **Nominal:** hanya tunai yang boleh lebih dari tagihan (kembalian); tunai yang kurang ditolak. Non-tunai selalu sebesar tagihan, jadi kasir tidak mengetik nominal. Pembulatan tunai dicatat sebagai `rounding_amount` di order. Skema `payments` dan server tetap menerima beberapa baris per order, supaya penjualan dari versi lama tidak pernah ditolak.
 - Nominal cepat tunai: uang pas, lalu pembulatan ke atas ke Rp1.000, Rp5.000, Rp10.000, Rp50.000, Rp100.000 yang lebih besar dari sisa (maksimal 4 tombol, tanpa duplikat).
-- Nomor referensi non-tunai opsional, huruf dan angka saja, maksimal 12 karakter (cukup untuk 4 digit terakhir atau nomor approval EDC, bukan nomor kartu). QRIS statis: owner bisa upload gambar QRIS outlet untuk ditampilkan di layar pelanggan/tablet (opsional, **bukan** QR dinamis).
+- Nomor referensi non-tunai opsional, huruf dan angka saja, maksimal 12 karakter (cukup untuk 4 digit terakhir atau nomor approval EDC, bukan nomor kartu). QRIS statis: owner bisa upload gambar QRIS outlet untuk ditampilkan di layar pelanggan/tablet (opsional, **bukan** QR dinamis). **Dibangun:** upload di backoffice → Settings (PNG/JPEG, maks. 1 MB dan 2000 px); tablet mengunduhnya setelah pull, mencocokkan SHA-256, lalu menampilkannya di layar bayar saat QRIS dipilih, juga saat offline. Gambar yang sudah diganti owner tidak pernah ditampilkan lagi, walau unduhan penggantinya gagal.
 - Metode non-tunai tidak memengaruhi kas laci.
 
 ## Shift

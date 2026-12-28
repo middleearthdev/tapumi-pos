@@ -213,7 +213,17 @@ export function useStaff(addRole: "cashier" | "manager", outletId?: string) {
 }
 
 export function PinStatus({ member }: { member: Member }) {
-  return <span className={`pill ${member.active ? pinTone[member.pinStatus] : "badge-red"}`}>{member.active ? pinLabel[member.pinStatus] : "Nonaktif"}</span>;
+  const lock = member.lastPinLockout;
+  return (
+    <>
+      <span className={`pill ${member.active ? pinTone[member.pinStatus] : "badge-red"}`}>{member.active ? pinLabel[member.pinStatus] : "Nonaktif"}</span>
+      {lock && (
+        <div className="list-sub error">
+          PIN salah 5 kali di {lock.deviceName}, {formatDateTime(lock.occurredAt)}
+        </div>
+      )}
+    </>
+  );
 }
 
 export function outletNames(member: Member, outlets: Outlet[]): string {

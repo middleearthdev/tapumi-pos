@@ -512,6 +512,10 @@ interface OutboxDao {
     )
     fun observeRejected(): Flow<List<RejectedOutboxRow>>
 
+    /** Everything the server does not have yet, for the support export. */
+    @Query("SELECT * FROM sync_outbox ORDER BY createdAtMillis, id")
+    suspend fun all(): List<OutboxEntity>
+
     @Query("SELECT * FROM sync_outbox WHERE lastError != ''")
     suspend fun rejected(): List<OutboxEntity>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useState } from "react";
 import { BrandLogo } from "@tapumi-pos/ui";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -62,6 +63,9 @@ function Login() {
           Sign in with Google
         </a>
         {process.env.NODE_ENV === "development" && <DevLogin />}
+        <Link href="/help/" className="small">
+          Lihat cara pakai
+        </Link>
       </section>
     </main>
   );

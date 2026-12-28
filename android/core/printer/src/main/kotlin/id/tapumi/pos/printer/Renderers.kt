@@ -9,10 +9,12 @@ object ReceiptRenderer {
     fun render(
         d: ReceiptDoc,
         paper: Paper,
-        openDrawer: Boolean = false
+        openDrawer: Boolean = false,
+        logo: Bitmap1? = null
     ): PrintJob {
         val l = Layout(paper)
         if (openDrawer) l.drawer()
+        logo?.let(l::image)
         l.text(d.header.outletName, Align.Center, bold = true, large = true)
         if (d.header.address.isNotBlank()) l.text(d.header.address, Align.Center)
         if (d.header.taxNumber.isNotBlank()) l.text("NPWPD ${d.header.taxNumber}", Align.Center)
@@ -75,10 +77,12 @@ object RefundRenderer {
     fun render(
         d: RefundDoc,
         paper: Paper,
-        openDrawer: Boolean = false
+        openDrawer: Boolean = false,
+        logo: Bitmap1? = null
     ): PrintJob {
         val l = Layout(paper)
         if (openDrawer) l.drawer()
+        logo?.let(l::image)
         l.text(d.header.outletName, Align.Center, bold = true, large = true)
         if (d.header.address.isNotBlank()) l.text(d.header.address, Align.Center)
         l.text("REFUND", Align.Center, bold = true, large = true)

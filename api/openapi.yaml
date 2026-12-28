@@ -155,6 +155,81 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/images/{kind}:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - $ref: "#/components/parameters/OutletImageKind"
+    get:
+      operationId: getOutletImage
+      tags: [backoffice]
+      summary: The outlet's static QRIS or receipt logo
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: The image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutletImage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: putOutletImage
+      tags: [backoffice]
+      summary: Upload or replace the outlet's static QRIS or receipt logo
+      description: PNG or JPEG, at most 1 MB and 2000 x 2000 pixels. Devices download it after their next pull.
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OutletImageInput"
+      responses:
+        "200":
+          description: The outlet with its new image hash
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutletSettings"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteOutletImage
+      tags: [backoffice]
+      summary: Remove the outlet's static QRIS or receipt logo
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "200":
+          description: The outlet without the image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutletSettings"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/backoffice/outlets/{outletId}/catalog:
     parameters:
       - name: outletId
@@ -1411,6 +1486,8 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
   /v1/device/sync/push:
     post:
       operationId: pushChanges
@@ -1440,6 +1517,30 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+  /v1/device/images/{kind}:
+    get:
+      operationId: getDeviceOutletImage
+      tags: [device]
+      summary: The static QRIS or receipt logo of the device's outlet
+      security:
+        - deviceToken: []
+      parameters:
+        - $ref: "#/components/parameters/OutletImageKind"
+      responses:
+        "200":
+          description: The image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutletImage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /v1/device/sales:
     get:
@@ -1520,6 +1621,12 @@ components:
       required: false
       description: One outlet; every outlet of the merchant when absent.
       schema: {type: string, format: uuid}
+    OutletImageKind:
+      name: kind
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/OutletImageKind"
     AdminMerchantId:
       name: merchantId
       in: path
@@ -1707,6 +1814,9 @@ components:
           type: integer
           minimum: 1
           maximum: 60
+        pinPerTransaction:
+          type: boolean
+          description: Lock the register after every paid order so the next sale starts with a PIN; omitted keeps the saved value.
     OutletSettings:
       allOf:
         - $ref: "#/components/schemas/OutletSettingsInput"
@@ -1716,6 +1826,34 @@ components:
             id: {type: string, format: uuid}
             edition:
               $ref: "#/components/schemas/Edition"
+            qrisImageHash:
+              type: string
+              description: SHA-256 (hex) of the static QRIS image; empty or absent without one.
+            logoImageHash:
+              type: string
+              description: SHA-256 (hex) of the receipt logo; empty or absent without one.
+    OutletImageKind:
+      type: string
+      enum: [qris, logo]
+    OutletImageInput:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: string
+          maxLength: 1400000
+          description: The PNG or JPEG file, base64.
+    OutletImage:
+      type: object
+      required: [contentType, hash, data]
+      properties:
+        contentType: {type: string}
+        hash:
+          type: string
+          description: SHA-256 (hex) of the decoded file.
+        data:
+          type: string
+          description: The file, base64.
     Rupiah:
       type: integer
       format: int64
@@ -1942,6 +2080,15 @@ components:
         active: {type: boolean}
         pinStatus:
           $ref: "#/components/schemas/PinStatus"
+        lastPinLockout:
+          $ref: "#/components/schemas/StaffPinLockout"
+    StaffPinLockout:
+      type: object
+      description: The latest lock after five wrong PINs, reported by a tablet in the last 7 days.
+      required: [occurredAt, deviceName]
+      properties:
+        occurredAt: {type: string, format: date-time}
+        deviceName: {type: string}
     StaffList:
       type: object
       required: [items]
@@ -2322,7 +2469,7 @@ components:
             $ref: "#/components/schemas/PushRefundLine"
     PushEntity:
       type: string
-      enum: [order, shift, cash_movement, override, refund, shift_adjustment]
+      enum: [order, shift, cash_movement, override, refund, shift_adjustment, pin_lockout]
     SyncPushItem:
       type: object
       description: One outbox row; exactly the field named by entity is set.
@@ -2346,6 +2493,21 @@ components:
           $ref: "#/components/schemas/PushRefund"
         shiftAdjustment:
           $ref: "#/components/schemas/PushShiftAdjustment"
+        pinLockout:
+          $ref: "#/components/schemas/PushPinLockout"
+    PushPinLockout:
+      type: object
+      description: Five wrong PINs locked a staff member on this device (docs/AUTH.md); never carries the PIN tried.
+      required: [id, outletId, deviceId, staffId, occurredAtMillis, lockedUntilMillis]
+      properties:
+        id: {type: string, format: uuid}
+        outletId: {type: string, format: uuid}
+        deviceId: {type: string, format: uuid}
+        staffId: {type: string, format: uuid}
+        occurredAtMillis:
+          $ref: "#/components/schemas/EpochMillis"
+        lockedUntilMillis:
+          $ref: "#/components/schemas/EpochMillis"
     PushShiftAdjustment:
       type: object
       description: >-

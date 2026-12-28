@@ -131,6 +131,39 @@ func (q *Queries) InsertStaffOutlet(ctx context.Context, arg InsertStaffOutletPa
 	return err
 }
 
+const listLatestPinLockouts = `-- name: ListLatestPinLockouts :many
+SELECT DISTINCT ON (l.staff_id) l.staff_id, l.occurred_at, d.name AS device_name
+FROM pin_lockouts l JOIN devices d ON d.id = l.device_id
+WHERE l.occurred_at > $1
+ORDER BY l.staff_id, l.occurred_at DESC
+`
+
+type ListLatestPinLockoutsRow struct {
+	StaffID    uuid.UUID
+	OccurredAt time.Time
+	DeviceName string
+}
+
+func (q *Queries) ListLatestPinLockouts(ctx context.Context, since time.Time) ([]ListLatestPinLockoutsRow, error) {
+	rows, err := q.db.Query(ctx, listLatestPinLockouts, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLatestPinLockoutsRow
+	for rows.Next() {
+		var i ListLatestPinLockoutsRow
+		if err := rows.Scan(&i.StaffID, &i.OccurredAt, &i.DeviceName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStaff = `-- name: ListStaff :many
 SELECT s.id, s.merchant_id, s.name, s.role, s.email, s.google_sub, s.active, s.created_at, s.updated_at, s.pin_hash, s.activation_code_hash, s.activation_expires_at, s.change_seq, COALESCE(array_agg(so.outlet_id ORDER BY so.outlet_id) FILTER (WHERE so.outlet_id IS NOT NULL), '{}')::uuid[] AS outlet_ids
 FROM staff s LEFT JOIN staff_outlets so ON so.staff_id = s.id

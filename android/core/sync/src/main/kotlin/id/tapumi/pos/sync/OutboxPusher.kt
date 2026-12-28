@@ -6,6 +6,7 @@ import id.tapumi.pos.api.generated.models.PushCashMovement
 import id.tapumi.pos.api.generated.models.PushEntity
 import id.tapumi.pos.api.generated.models.PushOrder
 import id.tapumi.pos.api.generated.models.PushOverride
+import id.tapumi.pos.api.generated.models.PushPinLockout
 import id.tapumi.pos.api.generated.models.PushRefund
 import id.tapumi.pos.api.generated.models.PushShift
 import id.tapumi.pos.api.generated.models.PushShiftAdjustment
@@ -164,6 +165,7 @@ class OutboxPusher(
         const val OVERRIDE = "override"
         const val REFUND = "refund"
         const val SHIFT_ADJUSTMENT = "shift_adjustment"
+        const val PIN_LOCKOUT = "pin_lockout"
         const val KEY_CLOCK_SKEW = "clock_skew_millis"
         const val KEY_LAST_PUSH = "last_push_millis"
 
@@ -203,6 +205,12 @@ class OutboxPusher(
                         row.id,
                         PushEntity.shift_adjustment,
                         shiftAdjustment = json.decodeFromString(PushShiftAdjustment.serializer(), row.payloadJson)
+                    )
+                PIN_LOCKOUT ->
+                    SyncPushItem(
+                        row.id,
+                        PushEntity.pin_lockout,
+                        pinLockout = json.decodeFromString(PushPinLockout.serializer(), row.payloadJson)
                     )
                 else -> null
             }

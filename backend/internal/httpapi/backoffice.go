@@ -77,7 +77,7 @@ func (s *Server) UpdateOutletSettings(ctx context.Context, req apigen.UpdateOutl
 		ReceiptHeader:         b.ReceiptHeader, ReceiptFooter: b.ReceiptFooter, TaxNumber: b.TaxNumber,
 		CounterPreset: string(b.CounterPreset), OrderTypes: strs(b.OrderTypes), OrderName: string(b.OrderName),
 		PaymentMethods: strs(b.PaymentMethods), CashOutLimit: b.CashOutLimit, BlindClose: b.BlindClose,
-		IdleLockMinutes: b.IdleLockMinutes,
+		IdleLockMinutes: b.IdleLockMinutes, PinPerTransaction: b.PinPerTransaction,
 	})
 	var ve *tenant.ValidationError
 	switch {
@@ -103,6 +103,7 @@ func outletSettings(o dbq.Outlet) apigen.OutletSettings {
 		CounterPreset: apigen.CounterPreset(o.CounterPreset), OrderTypes: enums[apigen.OrderType](o.OrderTypes),
 		OrderName: apigen.OrderNameMode(o.OrderName), PaymentMethods: enums[apigen.PaymentMethodCode](o.PaymentMethods),
 		CashOutLimit: o.CashOutLimit, BlindClose: o.BlindClose, IdleLockMinutes: int(o.IdleLockMinutes),
+		PinPerTransaction: &o.PinPerTransaction, QrisImageHash: &o.QrisImageHash, LogoImageHash: &o.LogoImageHash,
 	}
 }
 

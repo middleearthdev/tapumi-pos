@@ -35,6 +35,7 @@ type Querier interface {
 	DeleteModifierGroup(ctx context.Context, arg DeleteModifierGroupParams) (int64, error)
 	DeleteModifiersExcept(ctx context.Context, arg DeleteModifiersExceptParams) error
 	DeleteOrderLines(ctx context.Context, orderID uuid.UUID) error
+	DeleteOutletImage(ctx context.Context, arg DeleteOutletImageParams) error
 	DeletePushRejections(ctx context.Context, arg DeletePushRejectionsParams) error
 	DeleteStaffOutlets(ctx context.Context, staffID uuid.UUID) error
 	DeleteVariantsExcept(ctx context.Context, arg DeleteVariantsExceptParams) error
@@ -51,6 +52,7 @@ type Querier interface {
 	GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error)
 	GetOutletDevice(ctx context.Context, arg GetOutletDeviceParams) (Device, error)
 	GetOutletIfChanged(ctx context.Context, arg GetOutletIfChangedParams) ([]Outlet, error)
+	GetOutletImage(ctx context.Context, arg GetOutletImageParams) (GetOutletImageRow, error)
 	GetOwnerSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetOwnerSessionByTokenHashRow, error)
 	GetShiftForPush(ctx context.Context, id uuid.UUID) (GetShiftForPushRow, error)
 	GetStaff(ctx context.Context, id uuid.UUID) (GetStaffRow, error)
@@ -68,6 +70,7 @@ type Querier interface {
 	InsertOrderLine(ctx context.Context, arg InsertOrderLineParams) error
 	InsertOverride(ctx context.Context, arg InsertOverrideParams) (int64, error)
 	InsertPayment(ctx context.Context, arg InsertPaymentParams) error
+	InsertPinLockout(ctx context.Context, arg InsertPinLockoutParams) (int64, error)
 	InsertPlatformAdmin(ctx context.Context, arg InsertPlatformAdminParams) (int64, error)
 	InsertRefund(ctx context.Context, arg InsertRefundParams) (int64, error)
 	InsertRefundLine(ctx context.Context, arg InsertRefundLineParams) error
@@ -82,6 +85,7 @@ type Querier interface {
 	ListDiscountPresets(ctx context.Context, outletID uuid.UUID) ([]DiscountPreset, error)
 	ListItemGroupsForItems(ctx context.Context, itemIds []uuid.UUID) ([]ItemModifierGroup, error)
 	ListItems(ctx context.Context, outletID uuid.UUID) ([]Item, error)
+	ListLatestPinLockouts(ctx context.Context, since time.Time) ([]ListLatestPinLockoutsRow, error)
 	ListModifierGroups(ctx context.Context, outletID uuid.UUID) ([]ModifierGroup, error)
 	ListModifiersForGroups(ctx context.Context, groupIds []uuid.UUID) ([]Modifier, error)
 	ListOrderLines(ctx context.Context, orderID uuid.UUID) ([]OrderLine, error)
@@ -124,6 +128,7 @@ type Querier interface {
 	RollupDailySales(ctx context.Context, arg RollupDailySalesParams) error
 	SetItemAvailable(ctx context.Context, arg SetItemAvailableParams) (Item, error)
 	SetOrderStatus(ctx context.Context, arg SetOrderStatusParams) error
+	SetOutletImageHash(ctx context.Context, arg SetOutletImageHashParams) (Outlet, error)
 	SetOwnerPhone(ctx context.Context, arg SetOwnerPhoneParams) error
 	SetPlatformAdminActive(ctx context.Context, arg SetPlatformAdminActiveParams) error
 	SetStaffActivation(ctx context.Context, arg SetStaffActivationParams) error
@@ -146,6 +151,7 @@ type Querier interface {
 	UpsertMerchant(ctx context.Context, arg UpsertMerchantParams) error
 	UpsertModifier(ctx context.Context, arg UpsertModifierParams) error
 	UpsertOutlet(ctx context.Context, arg UpsertOutletParams) error
+	UpsertOutletImage(ctx context.Context, arg UpsertOutletImageParams) error
 	UpsertOwner(ctx context.Context, arg UpsertOwnerParams) error
 	UpsertPlatformAdmin(ctx context.Context, arg UpsertPlatformAdminParams) (PlatformAdmin, error)
 	UpsertPushRejection(ctx context.Context, arg UpsertPushRejectionParams) error

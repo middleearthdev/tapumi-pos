@@ -19,6 +19,22 @@ import (
 
 var pairingRule = ratelimit.Rule{Scope: "device_pairing_ip", Limit: 10, Window: 10 * time.Minute}
 
+// syncRule bounds a runaway tablet; push and pull share it (docs/AUTH.md → Rate limit).
+var syncRule = ratelimit.Rule{Scope: "device_sync", Limit: 120, Window: time.Minute}
+
+// limitSync lets the device through when Redis is down: losing the limit is better than holding back sales.
+func (s *Server) limitSync(ctx context.Context, d device.Device) error {
+	res, err := s.d.Limiter.Allow(ctx, syncRule, d.ID.String())
+	if err != nil {
+		s.d.Log.WarnContext(ctx, "sync rate limit skipped", "device_id", d.ID, "err", err)
+		return nil
+	}
+	if !res.Allowed {
+		return problem.RateLimited(res.RetryAfter)
+	}
+	return nil
+}
+
 // CodePairingNotFound covers wrong, used, cancelled and expired codes alike.
 const CodePairingNotFound = "pairing_not_found"
 
@@ -122,6 +138,9 @@ func (s *Server) PullChanges(ctx context.Context, req apigen.PullChangesRequestO
 	if !ok {
 		return nil, problem.Unauthorized()
 	}
+	if err := s.limitSync(ctx, d); err != nil {
+		return nil, err
+	}
 	var cursor int64
 	if req.Params.Cursor != nil {
 		cursor = *req.Params.Cursor
@@ -182,6 +201,9 @@ func (s *Server) PushChanges(ctx context.Context, req apigen.PushChangesRequestO
 	d, ok := device.From(ctx)
 	if !ok {
 		return nil, problem.Unauthorized()
+	}
+	if err := s.limitSync(ctx, d); err != nil {
+		return nil, err
 	}
 	if req.Body == nil || len(req.Body.Items) == 0 || len(req.Body.Items) > maxPushItems {
 		return nil, problem.BadRequest("items harus berisi 1 sampai 100 transaksi.")

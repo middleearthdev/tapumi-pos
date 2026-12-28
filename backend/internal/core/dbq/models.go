@@ -339,6 +339,19 @@ type Outlet struct {
 	CashOutLimit          int64
 	BlindClose            bool
 	IdleLockMinutes       int32
+	PinPerTransaction     bool
+	QrisImageHash         string
+	LogoImageHash         string
+}
+
+type OutletImage struct {
+	OutletID    uuid.UUID
+	Kind        string
+	MerchantID  uuid.UUID
+	ContentType string
+	Hash        string
+	Data        []byte
+	UpdatedAt   time.Time
 }
 
 type Override struct {
@@ -379,6 +392,17 @@ type Payment struct {
 	Reference  string
 	StaffID    uuid.UUID
 	OccurredAt time.Time
+}
+
+type PinLockout struct {
+	ID          uuid.UUID
+	MerchantID  uuid.UUID
+	OutletID    uuid.UUID
+	DeviceID    uuid.UUID
+	StaffID     uuid.UUID
+	OccurredAt  time.Time
+	LockedUntil time.Time
+	ReceivedAt  time.Time
 }
 
 type PlatformAdmin struct {

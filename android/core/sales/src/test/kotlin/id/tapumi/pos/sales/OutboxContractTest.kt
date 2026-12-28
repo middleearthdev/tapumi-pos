@@ -9,6 +9,7 @@ import id.tapumi.pos.api.generated.models.PushDiscountKind
 import id.tapumi.pos.api.generated.models.PushOrder
 import id.tapumi.pos.api.generated.models.PushOrderStatus
 import id.tapumi.pos.api.generated.models.PushOverride
+import id.tapumi.pos.api.generated.models.PushPinLockout
 import id.tapumi.pos.api.generated.models.PushRefund
 import id.tapumi.pos.api.generated.models.PushShift
 import id.tapumi.pos.api.generated.models.PushShiftAdjustment
@@ -87,6 +88,13 @@ class OutboxContractTest {
         val dto = json.decodeFromString(PushShiftAdjustment.serializer(), Outbox.adjustment(row))
         assertEquals(-2_000L, dto.amount)
         assertEquals("Salah hitung", dto.reason)
+    }
+
+    @Test
+    fun pinLockoutDecodes() {
+        val dto = json.decodeFromString(PushPinLockout.serializer(), Outbox.pinLockout(Outbox.PinLockout(id, id, id, id, 7_000, 907_000)))
+        assertEquals(7_000L, dto.occurredAtMillis)
+        assertEquals(907_000L, dto.lockedUntilMillis)
     }
 
     @Test

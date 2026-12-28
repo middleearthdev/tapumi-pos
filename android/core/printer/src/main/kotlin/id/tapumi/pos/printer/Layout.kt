@@ -43,6 +43,15 @@ class Layout(
         }
     }
 
+    /** Centered by padding to the paper width: not every printer applies alignment to images. */
+    fun image(dots: Bitmap1) {
+        val w = minOf(dots.width, paper.dots)
+        val left = (paper.dots - w) / 2
+        val full = Bitmap1(paper.dots, dots.height)
+        for (y in 0 until dots.height) for (x in 0 until w) full[left + x, y] = dots[x, y]
+        out += PrintLine.Image(full)
+    }
+
     fun divider(c: Char = '-') {
         out += PrintLine.Text(c.toString().repeat(width))
     }

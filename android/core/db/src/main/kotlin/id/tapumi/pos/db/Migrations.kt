@@ -111,5 +111,20 @@ object Migrations {
             }
         }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    /** v7: PIN after every sale, and the static QRIS and receipt logo of the outlet. */
+    val MIGRATION_6_7 =
+        object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `pinPerTransaction` INTEGER NOT NULL DEFAULT 0",
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `qrisImageHash` TEXT NOT NULL DEFAULT ''",
+                    "ALTER TABLE `outlet_settings` ADD COLUMN `logoImageHash` TEXT NOT NULL DEFAULT ''",
+                    // an older app dropped these settings, so master data is pulled from the start once
+                    "DELETE FROM `sync_state` WHERE `key` = 'pull_cursor'"
+                ).forEach(db::execSQL)
+            }
+        }
+
+    val ALL: Array<Migration> =
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 }

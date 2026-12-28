@@ -78,6 +78,10 @@ function Shell({ children }: { children: React.ReactNode }) {
           </div>
         ))}
         <div className="sidebar-foot">
+          <Link href="/help/" className="nav-link">
+            <Icon name="info" />
+            Help
+          </Link>
           <div className="env" data-down={down || undefined}>
             <b>{session.merchant.name}</b>
             {down && <span className="error small">Server tidak bisa dihubungi</span>}

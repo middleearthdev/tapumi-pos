@@ -27,8 +27,8 @@ Polanya mengikuti Tapumi (`../cafely/docs/AUTH.md`); bagian yang beda dari Tapum
 - **Dibangun (P1):** backoffice → Team → Create PIN code membuat kode aktivasi 8 angka (disimpan sebagai SHA-256, berlaku 24 jam, ditampilkan sekali). Membuat kode baru menghapus PIN lama. Di tablet (online): pilih nama → kode + PIN baru dua kali → `POST /v1/device/staff/{id}/activate` (dibatasi 5 / 10 menit per perangkat) → tablet langsung pull sehingga hash baru ada di perangkat. Staf hanya bisa diaktifkan dari perangkat outlet tempat ia ditugaskan.
 - Parameter hash: argon2id `m=65536 KiB, t=3, p=1`, salt 16 byte, hasil 32 byte, format PHC `$argon2id$v=19$m=…,t=…,p=…$salt$hash`. Tablet menolak hash dengan memori < 19 MiB, jadi hash yang diubah menjadi murah tidak diterima. Vektor bersama Go/Kotlin: `testdata/pin_vectors.json`.
 - **POS: verifikasi offline.** Hash argon2id PIN staf outlet dikirim ke perangkat lewat pull dan diverifikasi lokal. Konsekuensi yang diterima: reset PIN/nonaktifkan staf baru berlaku setelah perangkat online; hash bisa diekstrak dari perangkat yang di-root, jadi parameter argon2id harus berat (≥ 64 MB, 3 iterasi, diukur di tablet murah ≤ 500 ms) dan PIN tetap hanya berlaku di perangkat outlet itu.
-- 5× salah → kunci 15 menit (lokal + dilaporkan). **Dibangun (P1):** kunci lokal per staf per perangkat (tabel Room `pin_lockouts`); pelaporan ke server menyusul bersama push di P2.
-- Sesi PIN di memori; layar terkunci kembali ke pilih staf setelah idle (default 5 menit, pengaturan outlet) dan setelah setiap transaksi bila opsi "PIN per transaksi" aktif. **P1:** idle 5 menit tetap dan tombol Lock di header; pengaturan per outlet dan "PIN per transaksi" menyusul.
+- 5× salah → kunci 15 menit (lokal + dilaporkan). **Dibangun (P1):** kunci lokal per staf per perangkat (tabel Room `pin_lockouts`); setiap kunci dilaporkan lewat outbox (entitas `pin_lockout`, satu transaksi Room dengan penguncinya) dan tampil di backoffice → Team dan Cashiers selama 7 hari (`PinLockoutsTest`).
+- Sesi PIN di memori; layar terkunci kembali ke pilih staf setelah idle (default 5 menit, pengaturan outlet) dan setelah setiap transaksi bila opsi "PIN per transaksi" aktif. **Dibangun:** keduanya diatur per outlet di backoffice → Settings. "PIN per transaksi" (`outlets.pin_per_transaction`, default mati) mengunci tablet setelah layar Lunas ditutup, jadi kembalian tetap terbaca; preset Cepat juga menampilkan layar Lunas bila opsi ini aktif. Cetak struk tetap selesai walau layar sudah terkunci.
 
 ## Override manajer
 
@@ -43,5 +43,5 @@ Penghitung di Redis (sama dengan Tapumi), berlaku lintas instance API.
 |---|---|
 | Klaim pairing | 10 / 10 menit per IP |
 | Aktivasi PIN staf | 5 / 10 menit per perangkat |
-| Push/pull | 120 / menit per perangkat (belum dipasang; P2 bersama push) |
+| Push/pull | 120 / menit per perangkat, push dan pull dihitung bersama; 429 `rate_limited`. Bila Redis mati, sinkron tetap jalan tanpa batas |
 | Login owner | sama dengan Tapumi |

@@ -185,3 +185,8 @@ GROUP BY m.method_code;
 
 -- name: GetDailySales :one
 SELECT * FROM daily_sales WHERE outlet_id = @outlet_id AND business_date = @business_date::date;
+
+-- name: InsertPinLockout :execrows
+INSERT INTO pin_lockouts (id, merchant_id, outlet_id, device_id, staff_id, occurred_at, locked_until, received_at)
+VALUES (@id, app_merchant_id(), @outlet_id, @device_id, @staff_id, @occurred_at, @locked_until, @received_at)
+ON CONFLICT (id) DO NOTHING;

@@ -263,6 +263,24 @@ func (e OrderType) Valid() bool {
 	}
 }
 
+// Defines values for OutletImageKind.
+const (
+	Logo OutletImageKind = "logo"
+	Qris OutletImageKind = "qris"
+)
+
+// Valid indicates whether the value is a known member of the OutletImageKind enum.
+func (e OutletImageKind) Valid() bool {
+	switch e {
+	case Logo:
+		return true
+	case Qris:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OutletTimezone.
 const (
 	AsiaJakarta  OutletTimezone = "Asia/Jakarta"
@@ -376,6 +394,7 @@ const (
 	PushEntityCashMovement    PushEntity = "cash_movement"
 	PushEntityOrder           PushEntity = "order"
 	PushEntityOverride        PushEntity = "override"
+	PushEntityPinLockout      PushEntity = "pin_lockout"
 	PushEntityRefund          PushEntity = "refund"
 	PushEntityShift           PushEntity = "shift"
 	PushEntityShiftAdjustment PushEntity = "shift_adjustment"
@@ -389,6 +408,8 @@ func (e PushEntity) Valid() bool {
 	case PushEntityOrder:
 		return true
 	case PushEntityOverride:
+		return true
+	case PushEntityPinLockout:
 		return true
 	case PushEntityRefund:
 		return true
@@ -764,6 +785,36 @@ const (
 func (e UpdateDiscountPresetParamsXPosClient) Valid() bool {
 	switch e {
 	case UpdateDiscountPresetParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteOutletImageParamsXPosClient.
+const (
+	DeleteOutletImageParamsXPosClientWeb DeleteOutletImageParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteOutletImageParamsXPosClient enum.
+func (e DeleteOutletImageParamsXPosClient) Valid() bool {
+	switch e {
+	case DeleteOutletImageParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PutOutletImageParamsXPosClient.
+const (
+	PutOutletImageParamsXPosClientWeb PutOutletImageParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PutOutletImageParamsXPosClient enum.
+func (e PutOutletImageParamsXPosClient) Valid() bool {
+	switch e {
+	case PutOutletImageParamsXPosClientWeb:
 		return true
 	default:
 		return false
@@ -1452,6 +1503,26 @@ type OutletDeviceList struct {
 	Items []OutletDevice `json:"items"`
 }
 
+// OutletImage defines model for OutletImage.
+type OutletImage struct {
+	ContentType string `json:"contentType"`
+
+	// Data The file, base64.
+	Data string `json:"data"`
+
+	// Hash SHA-256 (hex) of the decoded file.
+	Hash string `json:"hash"`
+}
+
+// OutletImageInput defines model for OutletImageInput.
+type OutletImageInput struct {
+	// Data The PNG or JPEG file, base64.
+	Data string `json:"data"`
+}
+
+// OutletImageKind defines model for OutletImageKind.
+type OutletImageKind string
+
 // OutletList defines model for OutletList.
 type OutletList struct {
 	Items []OutletSettings `json:"items"`
@@ -1480,6 +1551,9 @@ type OutletSettings struct {
 	Id              openapi_types.UUID `json:"id"`
 	IdleLockMinutes int                `json:"idleLockMinutes"`
 
+	// LogoImageHash SHA-256 (hex) of the receipt logo; empty or absent without one.
+	LogoImageHash *string `json:"logoImageHash,omitempty"`
+
 	// ManualDiscountLimitBp Largest manual discount a cashier may give without a manager PIN; 0 = always needs a PIN.
 	ManualDiscountLimitBp int    `json:"manualDiscountLimitBp"`
 	Name                  string `json:"name"`
@@ -1490,13 +1564,19 @@ type OutletSettings struct {
 	// OrderTypes The register asks for the order type only when more than one is enabled.
 	OrderTypes     []OrderType         `json:"orderTypes"`
 	PaymentMethods []PaymentMethodCode `json:"paymentMethods"`
-	ReceiptFooter  string              `json:"receiptFooter"`
-	ReceiptHeader  string              `json:"receiptHeader"`
-	ServiceRateBp  int                 `json:"serviceRateBp"`
-	ServiceTaxable bool                `json:"serviceTaxable"`
-	TaxInclusive   bool                `json:"taxInclusive"`
-	TaxLabel       string              `json:"taxLabel"`
-	TaxNumber      string              `json:"taxNumber"`
+
+	// PinPerTransaction Lock the register after every paid order so the next sale starts with a PIN; omitted keeps the saved value.
+	PinPerTransaction *bool `json:"pinPerTransaction,omitempty"`
+
+	// QrisImageHash SHA-256 (hex) of the static QRIS image; empty or absent without one.
+	QrisImageHash  *string `json:"qrisImageHash,omitempty"`
+	ReceiptFooter  string  `json:"receiptFooter"`
+	ReceiptHeader  string  `json:"receiptHeader"`
+	ServiceRateBp  int     `json:"serviceRateBp"`
+	ServiceTaxable bool    `json:"serviceTaxable"`
+	TaxInclusive   bool    `json:"taxInclusive"`
+	TaxLabel       string  `json:"taxLabel"`
+	TaxNumber      string  `json:"taxNumber"`
 
 	// TaxRateBp PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md).
 	TaxRateBp int `json:"taxRateBp"`
@@ -1534,13 +1614,16 @@ type OutletSettingsInput struct {
 	// OrderTypes The register asks for the order type only when more than one is enabled.
 	OrderTypes     []OrderType         `json:"orderTypes"`
 	PaymentMethods []PaymentMethodCode `json:"paymentMethods"`
-	ReceiptFooter  string              `json:"receiptFooter"`
-	ReceiptHeader  string              `json:"receiptHeader"`
-	ServiceRateBp  int                 `json:"serviceRateBp"`
-	ServiceTaxable bool                `json:"serviceTaxable"`
-	TaxInclusive   bool                `json:"taxInclusive"`
-	TaxLabel       string              `json:"taxLabel"`
-	TaxNumber      string              `json:"taxNumber"`
+
+	// PinPerTransaction Lock the register after every paid order so the next sale starts with a PIN; omitted keeps the saved value.
+	PinPerTransaction *bool  `json:"pinPerTransaction,omitempty"`
+	ReceiptFooter     string `json:"receiptFooter"`
+	ReceiptHeader     string `json:"receiptHeader"`
+	ServiceRateBp     int    `json:"serviceRateBp"`
+	ServiceTaxable    bool   `json:"serviceTaxable"`
+	TaxInclusive      bool   `json:"taxInclusive"`
+	TaxLabel          string `json:"taxLabel"`
+	TaxNumber         string `json:"taxNumber"`
 
 	// TaxRateBp PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md).
 	TaxRateBp int `json:"taxRateBp"`
@@ -1808,6 +1891,20 @@ type PushPayment struct {
 	Tendered Rupiah `json:"tendered"`
 }
 
+// PushPinLockout Five wrong PINs locked a staff member on this device (docs/AUTH.md); never carries the PIN tried.
+type PushPinLockout struct {
+	DeviceId openapi_types.UUID `json:"deviceId"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// LockedUntilMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	LockedUntilMillis EpochMillis `json:"lockedUntilMillis"`
+
+	// OccurredAtMillis Device clock, milliseconds since the Unix epoch UTC; the server keeps its own receivedAt.
+	OccurredAtMillis EpochMillis        `json:"occurredAtMillis"`
+	OutletId         openapi_types.UUID `json:"outletId"`
+	StaffId          openapi_types.UUID `json:"staffId"`
+}
+
 // PushRefund Money given back on a paid order; the order itself never changes (docs/ORDERS.md). lines is empty for a refund by amount. Always approved with a manager or owner PIN.
 type PushRefund struct {
 	// Amount Whole rupiah, never a float.
@@ -1968,13 +2065,16 @@ type StaffList struct {
 
 // StaffMember defines model for StaffMember.
 type StaffMember struct {
-	Active    bool                 `json:"active"`
-	Email     *string              `json:"email,omitempty"`
-	Id        openapi_types.UUID   `json:"id"`
-	Name      string               `json:"name"`
-	OutletIds []openapi_types.UUID `json:"outletIds"`
-	PinStatus PinStatus            `json:"pinStatus"`
-	Role      StaffRole            `json:"role"`
+	Active bool               `json:"active"`
+	Email  *string            `json:"email,omitempty"`
+	Id     openapi_types.UUID `json:"id"`
+
+	// LastPinLockout The latest lock after five wrong PINs, reported by a tablet in the last 7 days.
+	LastPinLockout *StaffPinLockout     `json:"lastPinLockout,omitempty"`
+	Name           string               `json:"name"`
+	OutletIds      []openapi_types.UUID `json:"outletIds"`
+	PinStatus      PinStatus            `json:"pinStatus"`
+	Role           StaffRole            `json:"role"`
 }
 
 // StaffPinActivation defines model for StaffPinActivation.
@@ -1983,6 +2083,12 @@ type StaffPinActivation struct {
 
 	// NewPin Six digits, not all the same.
 	NewPin string `json:"newPin"`
+}
+
+// StaffPinLockout The latest lock after five wrong PINs, reported by a tablet in the last 7 days.
+type StaffPinLockout struct {
+	DeviceName string    `json:"deviceName"`
+	OccurredAt time.Time `json:"occurredAt"`
 }
 
 // StaffRole defines model for StaffRole.
@@ -2021,6 +2127,9 @@ type SyncPushItem struct {
 
 	// Override A manager or owner PIN approval (docs/AUTH.md).
 	Override *PushOverride `json:"override,omitempty"`
+
+	// PinLockout Five wrong PINs locked a staff member on this device (docs/AUTH.md); never carries the PIN tried.
+	PinLockout *PushPinLockout `json:"pinLockout,omitempty"`
 
 	// Refund Money given back on a paid order; the order itself never changes (docs/ORDERS.md). lines is empty for a refund by amount. Always approved with a manager or owner PIN.
 	Refund *PushRefund `json:"refund,omitempty"`
@@ -2301,6 +2410,24 @@ type UpdateDiscountPresetParams struct {
 // UpdateDiscountPresetParamsXPosClient defines parameters for UpdateDiscountPreset.
 type UpdateDiscountPresetParamsXPosClient string
 
+// DeleteOutletImageParams defines parameters for DeleteOutletImage.
+type DeleteOutletImageParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient DeleteOutletImageParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// DeleteOutletImageParamsXPosClient defines parameters for DeleteOutletImage.
+type DeleteOutletImageParamsXPosClient string
+
+// PutOutletImageParams defines parameters for PutOutletImage.
+type PutOutletImageParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient PutOutletImageParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// PutOutletImageParamsXPosClient defines parameters for PutOutletImage.
+type PutOutletImageParamsXPosClient string
+
 // CreateItemParams defines parameters for CreateItem.
 type CreateItemParams struct {
 	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
@@ -2523,6 +2650,9 @@ type CreateDiscountPresetJSONRequestBody = DiscountPresetInput
 // UpdateDiscountPresetJSONRequestBody defines body for UpdateDiscountPreset for application/json ContentType.
 type UpdateDiscountPresetJSONRequestBody = DiscountPresetInput
 
+// PutOutletImageJSONRequestBody defines body for PutOutletImage for application/json ContentType.
+type PutOutletImageJSONRequestBody = OutletImageInput
+
 // CreateItemJSONRequestBody defines body for CreateItem for application/json ContentType.
 type CreateItemJSONRequestBody = ItemInput
 
@@ -2651,6 +2781,15 @@ type ServerInterface interface {
 	// UpdateDiscountPreset Replace a discount preset
 	// (PUT /v1/backoffice/outlets/{outletId}/discount-presets/{presetId})
 	UpdateDiscountPreset(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, presetId openapi_types.UUID, params UpdateDiscountPresetParams)
+	// DeleteOutletImage Remove the outlet's static QRIS or receipt logo
+	// (DELETE /v1/backoffice/outlets/{outletId}/images/{kind})
+	DeleteOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind, params DeleteOutletImageParams)
+	// GetOutletImage The outlet's static QRIS or receipt logo
+	// (GET /v1/backoffice/outlets/{outletId}/images/{kind})
+	GetOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind)
+	// PutOutletImage Upload or replace the outlet's static QRIS or receipt logo
+	// (PUT /v1/backoffice/outlets/{outletId}/images/{kind})
+	PutOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind, params PutOutletImageParams)
 	// CreateItem Add an item with its Varian and Tambahan groups
 	// (POST /v1/backoffice/outlets/{outletId}/items)
 	CreateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateItemParams)
@@ -2705,6 +2844,9 @@ type ServerInterface interface {
 	// CreateStaffActivation Issue a one-time code to set or reset the cashier PIN
 	// (POST /v1/backoffice/staff/{staffId}/activation)
 	CreateStaffActivation(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID, params CreateStaffActivationParams)
+	// GetDeviceOutletImage The static QRIS or receipt logo of the device's outlet
+	// (GET /v1/device/images/{kind})
+	GetDeviceOutletImage(w http.ResponseWriter, r *http.Request, kind OutletImageKind)
 	// GetDeviceMe The paired device and its outlet
 	// (GET /v1/device/me)
 	GetDeviceMe(w http.ResponseWriter, r *http.Request)
@@ -2924,6 +3066,24 @@ func (_ Unimplemented) UpdateDiscountPreset(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// DeleteOutletImage Remove the outlet's static QRIS or receipt logo
+// (DELETE /v1/backoffice/outlets/{outletId}/images/{kind})
+func (_ Unimplemented) DeleteOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind, params DeleteOutletImageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetOutletImage The outlet's static QRIS or receipt logo
+// (GET /v1/backoffice/outlets/{outletId}/images/{kind})
+func (_ Unimplemented) GetOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutOutletImage Upload or replace the outlet's static QRIS or receipt logo
+// (PUT /v1/backoffice/outlets/{outletId}/images/{kind})
+func (_ Unimplemented) PutOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind, params PutOutletImageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // CreateItem Add an item with its Varian and Tambahan groups
 // (POST /v1/backoffice/outlets/{outletId}/items)
 func (_ Unimplemented) CreateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateItemParams) {
@@ -3029,6 +3189,12 @@ func (_ Unimplemented) UpdateStaff(w http.ResponseWriter, r *http.Request, staff
 // CreateStaffActivation Issue a one-time code to set or reset the cashier PIN
 // (POST /v1/backoffice/staff/{staffId}/activation)
 func (_ Unimplemented) CreateStaffActivation(w http.ResponseWriter, r *http.Request, staffId openapi_types.UUID, params CreateStaffActivationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDeviceOutletImage The static QRIS or receipt logo of the device's outlet
+// (GET /v1/device/images/{kind})
+func (_ Unimplemented) GetDeviceOutletImage(w http.ResponseWriter, r *http.Request, kind OutletImageKind) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4396,6 +4562,167 @@ func (siw *ServerInterfaceWrapper) UpdateDiscountPreset(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteOutletImage operation middleware
+func (siw *ServerInterfaceWrapper) DeleteOutletImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind OutletImageKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteOutletImageParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient DeleteOutletImageParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteOutletImage(w, r, outletId, kind, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOutletImage operation middleware
+func (siw *ServerInterfaceWrapper) GetOutletImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind OutletImageKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOutletImage(w, r, outletId, kind)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutOutletImage operation middleware
+func (siw *ServerInterfaceWrapper) PutOutletImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind OutletImageKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PutOutletImageParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient PutOutletImageParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutOutletImage(w, r, outletId, kind, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateItem operation middleware
 func (siw *ServerInterfaceWrapper) CreateItem(w http.ResponseWriter, r *http.Request) {
 
@@ -5399,6 +5726,32 @@ func (siw *ServerInterfaceWrapper) CreateStaffActivation(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// GetDeviceOutletImage operation middleware
+func (siw *ServerInterfaceWrapper) GetDeviceOutletImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "kind" -------------
+	var kind OutletImageKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDeviceOutletImage(w, r, kind)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDeviceMe operation middleware
 func (siw *ServerInterfaceWrapper) GetDeviceMe(w http.ResponseWriter, r *http.Request) {
 
@@ -5682,6 +6035,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}", wrapper.UpdateOutletSettings)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/backoffice/outlets/{outletId}/images/{kind}", wrapper.DeleteOutletImage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/outlets/{outletId}/images/{kind}", wrapper.GetOutletImage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}/images/{kind}", wrapper.PutOutletImage)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/backoffice/outlets/{outletId}/catalog", wrapper.GetCatalog)
 	})
 	r.Group(func(r chi.Router) {
@@ -5824,6 +6186,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/device/sync/push", wrapper.PushChanges)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/device/images/{kind}", wrapper.GetDeviceOutletImage)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/device/sales", wrapper.FindDeviceSale)
@@ -7800,6 +8165,210 @@ func (response UpdateDiscountPreset404ApplicationProblemPlusJSONResponse) VisitU
 	return err
 }
 
+type DeleteOutletImageRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Kind     OutletImageKind    `json:"kind"`
+	Params   DeleteOutletImageParams
+}
+
+type DeleteOutletImageResponseObject interface {
+	VisitDeleteOutletImageResponse(w http.ResponseWriter) error
+}
+
+type DeleteOutletImage200JSONResponse OutletSettings
+
+func (response DeleteOutletImage200JSONResponse) VisitDeleteOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOutletImage401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOutletImage401ApplicationProblemPlusJSONResponse) VisitDeleteOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOutletImage403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteOutletImage403ApplicationProblemPlusJSONResponse) VisitDeleteOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOutletImage404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteOutletImage404ApplicationProblemPlusJSONResponse) VisitDeleteOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutletImageRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Kind     OutletImageKind    `json:"kind"`
+}
+
+type GetOutletImageResponseObject interface {
+	VisitGetOutletImageResponse(w http.ResponseWriter) error
+}
+
+type GetOutletImage200JSONResponse OutletImage
+
+func (response GetOutletImage200JSONResponse) VisitGetOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutletImage401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetOutletImage401ApplicationProblemPlusJSONResponse) VisitGetOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutletImage404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetOutletImage404ApplicationProblemPlusJSONResponse) VisitGetOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutletImageRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Kind     OutletImageKind    `json:"kind"`
+	Params   PutOutletImageParams
+	Body     *PutOutletImageJSONRequestBody
+}
+
+type PutOutletImageResponseObject interface {
+	VisitPutOutletImageResponse(w http.ResponseWriter) error
+}
+
+type PutOutletImage200JSONResponse OutletSettings
+
+func (response PutOutletImage200JSONResponse) VisitPutOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutletImage400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PutOutletImage400ApplicationProblemPlusJSONResponse) VisitPutOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutletImage401ApplicationProblemPlusJSONResponse Problem
+
+func (response PutOutletImage401ApplicationProblemPlusJSONResponse) VisitPutOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutletImage403ApplicationProblemPlusJSONResponse Problem
+
+func (response PutOutletImage403ApplicationProblemPlusJSONResponse) VisitPutOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutletImage404ApplicationProblemPlusJSONResponse Problem
+
+func (response PutOutletImage404ApplicationProblemPlusJSONResponse) VisitPutOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateItemRequestObject struct {
 	OutletId openapi_types.UUID `json:"outletId"`
 	Params   CreateItemParams
@@ -9066,6 +9635,72 @@ func (response CreateStaffActivation409ApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type GetDeviceOutletImageRequestObject struct {
+	Kind OutletImageKind `json:"kind"`
+}
+
+type GetDeviceOutletImageResponseObject interface {
+	VisitGetDeviceOutletImageResponse(w http.ResponseWriter) error
+}
+
+type GetDeviceOutletImage200JSONResponse OutletImage
+
+func (response GetDeviceOutletImage200JSONResponse) VisitGetDeviceOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDeviceOutletImage401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDeviceOutletImage401ApplicationProblemPlusJSONResponse) VisitGetDeviceOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDeviceOutletImage403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDeviceOutletImage403ApplicationProblemPlusJSONResponse) VisitGetDeviceOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDeviceOutletImage404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDeviceOutletImage404ApplicationProblemPlusJSONResponse) VisitGetDeviceOutletImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetDeviceMeRequestObject struct {
 }
 
@@ -9418,6 +10053,20 @@ func (response PullChanges403ApplicationProblemPlusJSONResponse) VisitPullChange
 	return err
 }
 
+type PullChanges429ApplicationProblemPlusJSONResponse Problem
+
+func (response PullChanges429ApplicationProblemPlusJSONResponse) VisitPullChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PushChangesRequestObject struct {
 	Body *PushChangesJSONRequestBody
 }
@@ -9480,6 +10129,20 @@ func (response PushChanges403ApplicationProblemPlusJSONResponse) VisitPushChange
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PushChanges429ApplicationProblemPlusJSONResponse Problem
+
+func (response PushChanges429ApplicationProblemPlusJSONResponse) VisitPushChangesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -9619,6 +10282,15 @@ type StrictServerInterface interface {
 	// UpdateDiscountPreset Replace a discount preset
 	// (PUT /v1/backoffice/outlets/{outletId}/discount-presets/{presetId})
 	UpdateDiscountPreset(ctx context.Context, request UpdateDiscountPresetRequestObject) (UpdateDiscountPresetResponseObject, error)
+	// DeleteOutletImage Remove the outlet's static QRIS or receipt logo
+	// (DELETE /v1/backoffice/outlets/{outletId}/images/{kind})
+	DeleteOutletImage(ctx context.Context, request DeleteOutletImageRequestObject) (DeleteOutletImageResponseObject, error)
+	// GetOutletImage The outlet's static QRIS or receipt logo
+	// (GET /v1/backoffice/outlets/{outletId}/images/{kind})
+	GetOutletImage(ctx context.Context, request GetOutletImageRequestObject) (GetOutletImageResponseObject, error)
+	// PutOutletImage Upload or replace the outlet's static QRIS or receipt logo
+	// (PUT /v1/backoffice/outlets/{outletId}/images/{kind})
+	PutOutletImage(ctx context.Context, request PutOutletImageRequestObject) (PutOutletImageResponseObject, error)
 	// CreateItem Add an item with its Varian and Tambahan groups
 	// (POST /v1/backoffice/outlets/{outletId}/items)
 	CreateItem(ctx context.Context, request CreateItemRequestObject) (CreateItemResponseObject, error)
@@ -9673,6 +10345,9 @@ type StrictServerInterface interface {
 	// CreateStaffActivation Issue a one-time code to set or reset the cashier PIN
 	// (POST /v1/backoffice/staff/{staffId}/activation)
 	CreateStaffActivation(ctx context.Context, request CreateStaffActivationRequestObject) (CreateStaffActivationResponseObject, error)
+	// GetDeviceOutletImage The static QRIS or receipt logo of the device's outlet
+	// (GET /v1/device/images/{kind})
+	GetDeviceOutletImage(ctx context.Context, request GetDeviceOutletImageRequestObject) (GetDeviceOutletImageResponseObject, error)
 	// GetDeviceMe The paired device and its outlet
 	// (GET /v1/device/me)
 	GetDeviceMe(ctx context.Context, request GetDeviceMeRequestObject) (GetDeviceMeResponseObject, error)
@@ -10656,6 +11331,96 @@ func (sh *strictHandler) UpdateDiscountPreset(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// DeleteOutletImage operation middleware
+func (sh *strictHandler) DeleteOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind, params DeleteOutletImageParams) {
+	var request DeleteOutletImageRequestObject
+
+	request.OutletId = outletId
+	request.Kind = kind
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteOutletImage(ctx, request.(DeleteOutletImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteOutletImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteOutletImageResponseObject); ok {
+		if err := validResponse.VisitDeleteOutletImageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOutletImage operation middleware
+func (sh *strictHandler) GetOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind) {
+	var request GetOutletImageRequestObject
+
+	request.OutletId = outletId
+	request.Kind = kind
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOutletImage(ctx, request.(GetOutletImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOutletImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOutletImageResponseObject); ok {
+		if err := validResponse.VisitGetOutletImageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutOutletImage operation middleware
+func (sh *strictHandler) PutOutletImage(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, kind OutletImageKind, params PutOutletImageParams) {
+	var request PutOutletImageRequestObject
+
+	request.OutletId = outletId
+	request.Kind = kind
+	request.Params = params
+
+	var body PutOutletImageJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutOutletImage(ctx, request.(PutOutletImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutOutletImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutOutletImageResponseObject); ok {
+		if err := validResponse.VisitPutOutletImageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // CreateItem operation middleware
 func (sh *strictHandler) CreateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateItemParams) {
 	var request CreateItemRequestObject
@@ -11178,6 +11943,32 @@ func (sh *strictHandler) CreateStaffActivation(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateStaffActivationResponseObject); ok {
 		if err := validResponse.VisitCreateStaffActivationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDeviceOutletImage operation middleware
+func (sh *strictHandler) GetDeviceOutletImage(w http.ResponseWriter, r *http.Request, kind OutletImageKind) {
+	var request GetDeviceOutletImageRequestObject
+
+	request.Kind = kind
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDeviceOutletImage(ctx, request.(GetDeviceOutletImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDeviceOutletImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDeviceOutletImageResponseObject); ok {
+		if err := validResponse.VisitGetDeviceOutletImageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

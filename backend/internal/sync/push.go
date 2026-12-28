@@ -169,6 +169,8 @@ func lastOccurred(it apigen.SyncPushItem) *int64 {
 		return &it.Refund.OccurredAtMillis
 	case it.ShiftAdjustment != nil:
 		return &it.ShiftAdjustment.OccurredAtMillis
+	case it.PinLockout != nil:
+		return &it.PinLockout.OccurredAtMillis
 	}
 	return nil
 }
@@ -212,6 +214,11 @@ func (p *Pusher) store(ctx context.Context, tx pgx.Tx, q *dbq.Queries, d device.
 			return reject(CodeValidation, "shiftAdjustment missing")
 		}
 		err = p.storeAdjustment(ctx, q, d, *it.ShiftAdjustment)
+	case apigen.PushEntityPinLockout:
+		if it.PinLockout == nil {
+			return reject(CodeValidation, "pinLockout missing")
+		}
+		err = p.storeLockout(ctx, q, d, *it.PinLockout)
 	default:
 		return reject(CodeValidation, "unknown entity %q", it.Entity)
 	}
@@ -490,6 +497,21 @@ func (p *Pusher) storeCash(ctx context.Context, q *dbq.Queries, d device.Device,
 		ID: c.Id, OutletID: d.OutletID, DeviceID: d.ID, ShiftID: c.ShiftId, Kind: string(c.Kind), Amount: c.Amount,
 		Reason: c.Reason, StaffID: c.StaffId, ApprovedBy: nullID(c.ApprovedByStaffId),
 		OccurredAt: millis(c.OccurredAtMillis), ReceivedAt: p.Clock.Now(),
+	})
+	if err == nil && n == 0 {
+		return errDuplicate
+	}
+	return err
+}
+
+// storeLockout keeps a tablet's report of five wrong PINs for the owner; it never locks anything on the server.
+func (p *Pusher) storeLockout(ctx context.Context, q *dbq.Queries, d device.Device, l apigen.PushPinLockout) error {
+	if l.OutletId != d.OutletID || l.DeviceId != d.ID {
+		return reject(CodeValidation, "lockout of another device")
+	}
+	n, err := q.InsertPinLockout(ctx, dbq.InsertPinLockoutParams{
+		ID: l.Id, OutletID: d.OutletID, DeviceID: d.ID, StaffID: l.StaffId,
+		OccurredAt: millis(l.OccurredAtMillis), LockedUntil: millis(l.LockedUntilMillis), ReceivedAt: p.Clock.Now(),
 	})
 	if err == nil && n == 0 {
 		return errDuplicate

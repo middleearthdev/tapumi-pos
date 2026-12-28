@@ -479,6 +479,38 @@ func (q *Queries) InsertPayment(ctx context.Context, arg InsertPaymentParams) er
 	return err
 }
 
+const insertPinLockout = `-- name: InsertPinLockout :execrows
+INSERT INTO pin_lockouts (id, merchant_id, outlet_id, device_id, staff_id, occurred_at, locked_until, received_at)
+VALUES ($1, app_merchant_id(), $2, $3, $4, $5, $6, $7)
+ON CONFLICT (id) DO NOTHING
+`
+
+type InsertPinLockoutParams struct {
+	ID          uuid.UUID
+	OutletID    uuid.UUID
+	DeviceID    uuid.UUID
+	StaffID     uuid.UUID
+	OccurredAt  time.Time
+	LockedUntil time.Time
+	ReceivedAt  time.Time
+}
+
+func (q *Queries) InsertPinLockout(ctx context.Context, arg InsertPinLockoutParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertPinLockout,
+		arg.ID,
+		arg.OutletID,
+		arg.DeviceID,
+		arg.StaffID,
+		arg.OccurredAt,
+		arg.LockedUntil,
+		arg.ReceivedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertRefund = `-- name: InsertRefund :execrows
 INSERT INTO refunds (id, merchant_id, outlet_id, device_id, order_id, shift_id, business_date, method_code, amount,
   reference, reason, staff_id, approved_by, flags, occurred_at, received_at)

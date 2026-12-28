@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lembar Kasir</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font: 13.5px/1.42 "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif; color: #17132e; margin: 0 auto; max-width: 186mm; padding: 16px 0; }
+  h1 { font-size: 27px; margin: 0; color: #281c72; }
+  header p { margin: 2px 0 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  section { border: 1.5px solid #281c72; border-radius: 10px; padding: 10px 14px; break-inside: avoid; }
+  h2 { font-size: 16px; margin: 0 0 4px; color: #281c72; }
+  ol, ul { margin: 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+  .wide { grid-column: 1 / -1; }
+  .rule { background: #ffc93c; border-color: #ffc93c; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 4px 6px 4px 0; border-top: 1px solid #d9d6e8; vertical-align: top; }
+  tr:first-child td { border-top: 0; }
+  td:first-child { width: 34%; font-weight: 700; }
+  .contact { display: flex; gap: 20px; }
+  .contact span { flex: 1; border-bottom: 1px solid #17132e; padding: 16px 0 3px; }
+  @media print { body { padding: 0; } }
+</style>
+<header><h1>Lembar Kasir</h1><p>Tempel di dekat tablet kasir.</p></header>
+<main class="grid">
+  <section><h2>Buka</h2><ol><li>Ketuk namamu, masukkan PIN.</li><li>Hitung uang di laci.</li><li>Isi Modal awal, ketuk <b>Open shift</b>.</li></ol></section>
+  <section><h2>Jualan</h2><ol><li>Ketuk item, pilih Varian dan Tambahan.</li><li>Ketuk <b>Charge</b>, pilih cara bayar.</li><li>Ketuk <b>Confirm payment</b>.</li></ol></section>
+  <section class="wide rule"><b>QRIS, Debit, Kredit, Transfer:</b> pastikan uangnya sudah masuk sebelum Confirm payment. Tangkapan layar pelanggan bukan bukti. Jangan pernah mencatat nomor kartu.</section>
+  <section><h2>Bayar belakangan</h2><ul><li>Simpan: isi nama atau meja, <b>Save bill</b>.</li><li>Tambah atau bayar: tab <b>Open Bills</b>.</li><li>Patungan: <b>Split bill</b>.</li><li>Ganti meja: <b>Move table</b>.</li></ul></section>
+  <section><h2>Tutup</h2><ol><li>Tab <b>Shift</b> → <b>Close shift</b>.</li><li>Hitung tiap lembar dan koin.</li><li><b>Done counting</b>, catat bila ada selisih.</li><li><b>Close shift</b>.</li></ol></section>
+  <section class="wide"><h2>Kalau ada masalah</h2><table>
+    <tr><td>Internet putus</td><td>Terus berjualan. Data terkirim sendiri nanti. Jangan hapus aplikasi.</td></tr>
+    <tr><td>Struk tidak tercetak</td><td>Jangan input ulang. Cek printer dan kertas, ketuk <b>Try again</b>.</td></tr>
+    <tr><td>Salah, belum dibayar</td><td><b>Void</b>. Bila sudah ke dapur, panggil manajer.</td></tr>
+    <tr><td>Salah, sudah dibayar</td><td>Tab <b>Receipts</b> → <b>Refund</b>. Panggil manajer.</td></tr>
+    <tr><td>Minta struk lagi</td><td>Tab <b>Receipts</b> → <b>Print receipt</b>.</td></tr>
+    <tr><td>Ambil uang dari laci</td><td>Tab <b>Shift</b> → <b>Cash out</b>, isi alasan saat itu juga.</td></tr>
+    <tr><td>PIN terkunci</td><td>Tunggu 15 menit. Lupa PIN: minta kode baru ke owner.</td></tr>
+    <tr><td>Tinggalkan tablet</td><td>Ketuk <b>Lock</b>.</td></tr>
+  </table></section>
+  <section class="wide"><h2>Hubungi</h2><div class="contact"><span>Manajer:</span><span>Owner:</span></div></section>
+</main>
+</html>

@@ -212,7 +212,7 @@ fun CounterRegisterScreen(
                 when (tab) {
                     Tab.Register ->
                         Sell(
-                            sales, catalog, settings, policy, zone, staffId, verifier, printer, orderId,
+                            sales, catalog, settings, policy, zone, staffId, verifier, printer, chrome, orderId,
                             query = query,
                             scanned = scanned,
                             onScanned = {
@@ -462,6 +462,7 @@ private fun Sell(
     staffId: String,
     verifier: ManagerVerifier,
     printer: RegisterPrinter,
+    chrome: RegisterChrome,
     orderId: String?,
     query: String,
     scanned: String?,
@@ -779,7 +780,8 @@ private fun Sell(
                                 scope.launch { printer.afterPay(paid.id, kitchen, paidCash = cash) }
                                 val change = r.value.payment.changeAmount
                                 val receipt = paid.receiptNo.orEmpty()
-                                if (policy.returnsAfterPay) {
+                                // the change must stay readable, so a register that locks always shows the paid screen first
+                                if (policy.returnsAfterPay && !chrome.lockAfterSale) {
                                     onMessage(bannerText.format(receipt, formatRupiah(change)))
                                 } else {
                                     done =
@@ -805,7 +807,8 @@ private fun Sell(
                         }
                     }
                 },
-                onDismiss = { paying = false }
+                onDismiss = { paying = false },
+                qrisImage = chrome.qrisImage
             )
         }
     }
@@ -825,7 +828,10 @@ private fun Sell(
                 done = d.copy(receiptPrinted = true)
                 scope.launch { printer.receipt(d.orderId, copy = d.receiptPrinted) }
             },
-            onNew = { done = null }
+            onNew = {
+                done = null
+                if (chrome.lockAfterSale) chrome.onLock()
+            }
         )
     }
 }

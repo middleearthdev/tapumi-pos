@@ -7,7 +7,9 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 | Prefix | Pemakai | Auth |
 |---|---|---|
 | `/v1/device/pairing` | Perangkat baru | publik + kode pairing |
-| `/v1/device/sync/push`, `/v1/device/sync/pull` | Aplikasi kasir | token perangkat (Bearer). Pull dibangun di P1 (`?cursor=`, halaman `{nextCursor, hasMore, outlet?, categories, items, modifierGroups, staff, discountPresets}`), push di P3 (`{items: [{id, entity, order|shift|cashMovement|override}]}` ≤ 100 → `{results, serverTime}`) |
+| `/v1/device/sync/push`, `/v1/device/sync/pull` | Aplikasi kasir | token perangkat (Bearer). Pull dibangun di P1 (`?cursor=`, halaman `{nextCursor, hasMore, outlet?, categories, items, modifierGroups, staff, discountPresets}`), push di P3 (`{items: [{id, entity, order|shift|cashMovement|override|pinLockout|…}]}` ≤ 100 → `{results, serverTime}`) |
+| `/v1/device/images/{kind}` | Aplikasi kasir | token perangkat; gambar `qris` atau `logo` outlet (base64 + hash) |
+| `/v1/backoffice/outlets/{id}/images/{kind}` | owner | baca, ganti, hapus gambar `qris` atau `logo` (PNG/JPEG ≤ 1 MB, ≤ 2000 px) |
 | `/v1/device/me` | Aplikasi kasir | token perangkat |
 | `/v1/device/sales?receiptNo=` | Aplikasi kasir | token perangkat; penjualan lunas di outlet yang sama beserta semua refund-nya, untuk refund di tablet lain (online). 404 bila belum tersinkron, belum lunas, atau milik outlet lain |
 | `/v1/device/staff/{id}/activate` | Aplikasi kasir | token perangkat + kode aktivasi 8 angka; menyetel PIN staf (online) |

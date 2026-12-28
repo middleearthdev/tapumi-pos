@@ -72,7 +72,14 @@
 | Open bill di dua perangkat | Tidak didukung di MVP: open bill milik perangkat pembuatnya |
 | "Tidak tersedia" diubah di perangkat & backoffice | Last-write-wins dengan timestamp server saat diterima; perangkat mengirim perubahan lewat outbox |
 | Item dihapus di backoffice saat ada di keranjang offline | Transaksi tetap memakai snapshot; tidak ditolak |
-| Perangkat dicabut saat offline | Push berikutnya ditolak `device_revoked` untuk event setelah `revoked_at`; event sebelum itu diterima. **Dibangun (P3):** hanya `POST /v1/device/sync/push` yang tetap menerima token yang dicabut; waktu terakhir sebuah item (order: dibuat, ditutup, pembayaran; shift: buka/tutup; kas dan override: kejadian) dibandingkan dengan `revoked_at`. Route perangkat lain tetap 403. Tablet tetap mengirim outbox setelah dicabut, layar Device removed menampilkan jumlah yang belum terkirim, dan Set up again baru aktif setelah outbox kosong (yang ditolak tidak menghalangi). Data yang ditolak tetap di perangkat. **Belum:** **export** terenkripsi dari Settings → Sync untuk support |
+| Perangkat dicabut saat offline | Push berikutnya ditolak `device_revoked` untuk event setelah `revoked_at`; event sebelum itu diterima. **Dibangun (P3):** hanya `POST /v1/device/sync/push` yang tetap menerima token yang dicabut; waktu terakhir sebuah item (order: dibuat, ditutup, pembayaran; shift: buka/tutup; kas dan override: kejadian) dibandingkan dengan `revoked_at`. Route perangkat lain tetap 403. Tablet tetap mengirim outbox setelah dicabut, layar Device removed menampilkan jumlah yang belum terkirim, dan Set up again baru aktif setelah outbox kosong (yang ditolak tidak menghalangi). Data yang ditolak tetap di perangkat. Export terenkripsi: lihat Export untuk support |
+
+## Export untuk support
+
+- Settings → Sync → Export data, dan layar Device removed bila masih ada data yang belum masuk ke server. Isinya outbox yang belum terkirim dan yang ditolak, ditambah info perangkat dan status sinkron; data di tablet tidak berubah. File disimpan lewat pemilih file sistem, jadi bisa offline.
+- Format `TPX1`: magic, panjang kunci (u16), kunci AES terbungkus RSA-OAEP-SHA256, nonce 12 byte, lalu isi AES-256-GCM. Vektor bersama Go/Kotlin: `testdata/support_export_vector.json`.
+- APK hanya memuat kunci publik (`android/app/src/main/assets/support_public_key.pem`). Kunci privat ada di `.secrets/support_private_key.pem` (tidak pernah di-commit) dan wajib punya cadangan: tanpa itu export tidak bisa dibuka. Mengganti pasangan kunci (`make support-keygen`) butuh APK baru.
+- Tim Tapumi membuka file dengan `make support-open FILE=export.tpx OUT=export.json`. Hasilnya berisi data penjualan merchant; hapus setelah kasus selesai.
 
 ## Online-only
 

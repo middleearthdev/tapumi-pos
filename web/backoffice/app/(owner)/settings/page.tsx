@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { components } from "@tapumi-pos/api-client";
 import { Empty, PageHeader, SwitchRow } from "@tapumi-pos/ui";
+import { OutletImageField } from "@/components/OutletImage";
 import { api } from "@/lib/api";
 import { useOutletSelection } from "@/lib/outlets";
 import { webClient } from "@/lib/session";
@@ -48,6 +49,8 @@ function toInput(o: Outlet): Input {
   const rest: Partial<Outlet> = { ...o };
   delete rest.id;
   delete rest.edition;
+  delete rest.qrisImageHash;
+  delete rest.logoImageHash;
   return rest as Input;
 }
 
@@ -239,6 +242,19 @@ function SettingsForm({ outlet, onSaved }: { outlet: Outlet; onSaved: (o: Outlet
             <span>menit</span>
           </span>
         </Field>
+        <SwitchRow
+          label="PIN per transaksi"
+          help="Tablet terkunci setelah setiap pembayaran, jadi setiap penjualan tercatat atas nama kasir yang benar."
+          checked={form.pinPerTransaction ?? false}
+          onChange={(v) => set("pinPerTransaction", v)}
+        />
+        <OutletImageField
+          outlet={outlet}
+          kind="qris"
+          label="QRIS image"
+          help="Gambar QRIS statis outlet, PNG atau JPG. Tampil di tablet saat kasir memilih QRIS. Langsung tersimpan."
+          onSaved={onSaved}
+        />
       </section>
 
       <section className="card form">
@@ -291,6 +307,13 @@ function SettingsForm({ outlet, onSaved }: { outlet: Outlet; onSaved: (o: Outlet
 
       <section className="card form">
         <h2>Receipt</h2>
+        <OutletImageField
+          outlet={outlet}
+          kind="logo"
+          label="Receipt logo"
+          help="PNG atau JPG, dicetak hitam putih di atas struk. Logo sederhana dengan garis tebal paling jelas. Langsung tersimpan."
+          onSaved={onSaved}
+        />
         <Field label="Receipt header" error={errors.receiptHeader} help="Teks di atas struk, mis. nomor WhatsApp outlet.">
           <textarea value={form.receiptHeader} maxLength={500} rows={2} onChange={(e) => set("receiptHeader", e.target.value)} />
         </Field>

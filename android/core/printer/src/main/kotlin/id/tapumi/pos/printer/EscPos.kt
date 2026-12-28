@@ -29,6 +29,7 @@ object EscPos {
                     out.write(LF)
                 }
                 is PrintLine.Feed -> out.write(byteArrayOf(ESC.toByte(), 'd'.code.toByte(), line.lines.coerceIn(0, 255).toByte()))
+                is PrintLine.Image -> EscPosRaster.writeBands(out, line.image)
                 PrintLine.Cut -> out.write(CUT)
                 PrintLine.OpenDrawer -> out.write(DRAWER)
             }
@@ -71,6 +72,18 @@ object EscPosRaster {
         val out = ByteArrayOutputStream()
         out.write(EscPos.INIT)
         if (openDrawer) out.write(EscPos.DRAWER)
+        writeBands(out, image)
+        if (cut) {
+            out.write(byteArrayOf(0x1B, 'd'.code.toByte(), 3))
+            out.write(EscPos.CUT)
+        }
+        return out.toByteArray()
+    }
+
+    internal fun writeBands(
+        out: ByteArrayOutputStream,
+        image: Bitmap1
+    ) {
         val bytesPerRow = (image.width + 7) / 8
         var y0 = 0
         while (y0 < image.height) {
@@ -90,10 +103,5 @@ object EscPosRaster {
             }
             y0 += rows
         }
-        if (cut) {
-            out.write(byteArrayOf(0x1B, 'd'.code.toByte(), 3))
-            out.write(EscPos.CUT)
-        }
-        return out.toByteArray()
     }
 }
