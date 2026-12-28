@@ -24,4 +24,4 @@ Baca `docs/PRINTING.md` dan `docs/ORDERS.md` → Struk.
 
 ## Test
 
-Snapshot teks renderer untuk 32 dan 48 kolom (nama panjang, Tambahan, diskon, inclusive/exclusive, split tender, pembulatan, SALINAN, REFUND) + test byte encoder untuk perintah dasar. Catat di laporan bila belum diuji di printer fisik.
+Snapshot teks renderer untuk 32 dan 48 kolom (nama panjang, Tambahan, diskon, inclusive/exclusive, pembulatan, SALINAN, REFUND) + test byte encoder untuk perintah dasar. Catat di laporan bila belum diuji di printer fisik.

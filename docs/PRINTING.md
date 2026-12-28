@@ -49,7 +49,9 @@ EDC tidak diintegrasikan (aturan #5), hanya dicatat.
 - Pengaturan per perangkat (`PrinterSettingsStore`, SharedPreferences, tidak ikut backup): printer struk, cetak otomatis (default ya), buka laci saat bayar tunai dan kas masuk/keluar (default ya), tiket dapur Off / printer struk (default) / printer lain, lebar 58/80, mode raster per printer. Layar Settings → Printer dengan Test print.
 - Kapan mencetak: lunas → struk (bila otomatis) dengan laci bila ada tender tunai; preset Dengan dapur → tiket dapur untuk item yang belum dicetak saat Open bill disimpan atau order lunas; tutup shift → ringkasan shift; tab Receipts → cetak ulang "SALINAN" (order void tercetak "VOID"); Open drawer (No sale) → laci saja; refund → struk "REFUND" (selalu dicetak, menyebut nomor struk asal), laci dibuka bila tunai.
 - Open bill: simpan berikutnya dan pelunasan hanya mencetak item yang belum dicetak sebagai tiket "TAMBAHAN"; void item atau void order yang sudah ke dapur mencetak tiket "BATAL" (lihat `ORDERS.md` → Status order, kolom Room `kitchenQty`).
-- **Belum:** logo struk, SDK vendor terminal tanpa printer Bluetooth virtual, printer label TSPL.
+- Pindah meja dan split bill mencetak tiket "PINDAH" untuk item yang sudah ke dapur, dengan nomor/nama lama dan baru.
+- Logo struk (PNG/JPEG dari backoffice → Settings) dicetak di atas struk penjualan, SALINAN, dan REFUND, tidak di tiket dapur atau ringkasan shift: maks. 60% lebar kertas dan 160 titik tinggi, hitam putih (Floyd-Steinberg), dikirim sebagai `GS v 0` juga di mode teks. File tidak terbaca → struk tercetak tanpa logo (`LogoLoaderTest`, `EscPosTest`).
+- **Belum:** SDK vendor terminal tanpa printer Bluetooth virtual, printer label TSPL.
 - Test: `RendererTest` (snapshot 32 kolom, 48 kolom SALINAN + pajak termasuk + laci, semua baris muat di kedua lebar, ASCII, tarif), `EscPosTest` (byte perintah, raster), `PrintersTest` (Try again, tanpa printer, raster), `PrintDocsTest` (emulator: jualan di Room → struk, tiket, ringkasan shift; raster 576 titik), `LanTransportTest` (emulator: printer 9100 palsu).
 
 ## Printer teruji
@@ -58,5 +60,5 @@ Diisi saat uji fisik (merek, model, lebar, koneksi, driver, catatan). **Belum ad
 
 ## Test wajib
 
-- Snapshot struk 32 dan 48 kolom: nama panjang dibungkus, Tambahan, diskon, pajak inclusive/exclusive, split tender, pembulatan, SALINAN, REFUND.
+- Snapshot struk 32 dan 48 kolom: nama panjang dibungkus, Tambahan, diskon, pajak inclusive/exclusive, pembulatan, SALINAN, REFUND.
 - Angka rupiah selalu format `Rp25.000` (titik ribuan), rata kanan.

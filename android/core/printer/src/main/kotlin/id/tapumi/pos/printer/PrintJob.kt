@@ -24,6 +24,11 @@ sealed interface PrintLine {
         val lines: Int
     ) : PrintLine
 
+    /** Dots already as wide as the paper. */
+    data class Image(
+        val image: Bitmap1
+    ) : PrintLine
+
     data object Cut : PrintLine
 
     data object OpenDrawer : PrintLine
@@ -48,6 +53,7 @@ data class PrintJob(
                     }.trimEnd()
                 }
                 is PrintLine.Feed -> ""
+                is PrintLine.Image -> "[image]"
                 PrintLine.Cut -> "--8<--"
                 PrintLine.OpenDrawer -> "[drawer]"
             }

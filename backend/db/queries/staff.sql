@@ -47,3 +47,9 @@ UPDATE staff SET pin_hash = @pin_hash, activation_code_hash = NULL, activation_e
 SELECT s.id, s.name, s.role, s.active, s.pin_hash, s.activation_expires_at, s.change_seq,
   EXISTS (SELECT 1 FROM staff_outlets so WHERE so.staff_id = s.id AND so.outlet_id = @outlet_id) AS in_outlet
 FROM staff s WHERE s.change_seq > @after ORDER BY s.change_seq LIMIT @lim;
+
+-- name: ListLatestPinLockouts :many
+SELECT DISTINCT ON (l.staff_id) l.staff_id, l.occurred_at, d.name AS device_name
+FROM pin_lockouts l JOIN devices d ON d.id = l.device_id
+WHERE l.occurred_at > @since
+ORDER BY l.staff_id, l.occurred_at DESC;

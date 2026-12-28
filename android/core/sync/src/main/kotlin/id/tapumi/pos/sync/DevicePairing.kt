@@ -69,6 +69,7 @@ class DevicePairing(
         db.staff().clear()
         with(db.catalog()) {
             clearItemGroups()
+            clearDiscountPresets()
             clearModifiers()
             clearGroups()
             clearVariants()

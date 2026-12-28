@@ -19,6 +19,9 @@
 - Room v3 (P2) menambah `shifts`, `orders`, `order_lines`, `order_line_modifiers`, `payments`, `cash_movements`, `overrides`, `receipt_counters`, `sync_outbox`. Aturan append-only dijaga **trigger SQLite** (`SalesGuards`), bukan hanya kode: order `paid`/`voided` tidak bisa diubah kecuali `prepStatus`, baris order final dan pembayaran tidak bisa diubah/dihapus, shift tertutup tidak bisa diubah, satu shift terbuka per perangkat.
 - Room v5 (P4) menambah `refunds` dan `refund_lines` (append-only lewat `SalesGuards.REFUND_SQL`; hanya order `paid` yang bisa di-refund). Daftar trigger per versi dipisah supaya migrasi lama tidak menyebut tabel yang belum ada.
 - Refund dikirim sebagai entitas `refund`, idempoten per ID. Uangnya sudah keluar, jadi server tidak menolak refund yang janggal; ia menyimpannya dengan flag `refund_exceeds_paid`, `order_missing`, atau `business_date_mismatch`.
+- Room v6 menambah `discount_presets`, `shift_adjustments` (append-only, hanya untuk shift yang sudah ditutup), dan nama preset di `orders`/`order_lines`. Migrasinya menghapus `pull_cursor` sekali, karena versi lama melewati preset tanpa menyimpannya. Server harus di-deploy sebelum APK ini: tablet butuh `discountPresets` di pull.
+- Koreksi shift dikirim sebagai entitas `shift_adjustment`, idempoten per ID. Ditolak bila shift-nya masih terbuka di server atau milik perangkat lain.
+- Penjualan yang diambil dari tablet lain disimpan di Room sebagai `synced` dengan `shiftId` dan `deviceId` aslinya: muncul di pencarian, tidak pernah di-push ulang, dan tidak masuk hitungan laci lokal.
 - Baris yang ditolak server dicatat di `push_rejections` dan muncul di banner Reports; catatannya hilang begitu baris itu diterima.
 - Payload outbox P2 = agregat utuh (`order` dengan baris, Tambahan, pembayaran; `shift`; `cash_movement`; `override`), ditulis setiap order keluar dari draft dan setiap perubahan setelahnya. Sejak P3 baris outbox dihapus begitu server membalas `accepted`/`duplicate`; baris `rejected` tetap ada dengan `lastError` = kode penolakan dan tidak dikirim ulang.
 - Data `synced` lebih tua dari 30 hari boleh dipangkas dari perangkat; data `pending` **tidak pernah** dihapus otomatis.
@@ -69,11 +72,18 @@
 | Open bill di dua perangkat | Tidak didukung di MVP: open bill milik perangkat pembuatnya |
 | "Tidak tersedia" diubah di perangkat & backoffice | Last-write-wins dengan timestamp server saat diterima; perangkat mengirim perubahan lewat outbox |
 | Item dihapus di backoffice saat ada di keranjang offline | Transaksi tetap memakai snapshot; tidak ditolak |
-| Perangkat dicabut saat offline | Push berikutnya ditolak `device_revoked` untuk event setelah `revoked_at`; event sebelum itu diterima. **Dibangun (P3):** hanya `POST /v1/device/sync/push` yang tetap menerima token yang dicabut; waktu terakhir sebuah item (order: dibuat, ditutup, pembayaran; shift: buka/tutup; kas dan override: kejadian) dibandingkan dengan `revoked_at`. Route perangkat lain tetap 403. Tablet tetap mengirim outbox setelah dicabut, layar Device removed menampilkan jumlah yang belum terkirim, dan Set up again baru aktif setelah outbox kosong (yang ditolak tidak menghalangi). Data yang ditolak tetap di perangkat. **Belum:** **export** terenkripsi dari Settings → Sync untuk support |
+| Perangkat dicabut saat offline | Push berikutnya ditolak `device_revoked` untuk event setelah `revoked_at`; event sebelum itu diterima. **Dibangun (P3):** hanya `POST /v1/device/sync/push` yang tetap menerima token yang dicabut; waktu terakhir sebuah item (order: dibuat, ditutup, pembayaran; shift: buka/tutup; kas dan override: kejadian) dibandingkan dengan `revoked_at`. Route perangkat lain tetap 403. Tablet tetap mengirim outbox setelah dicabut, layar Device removed menampilkan jumlah yang belum terkirim, dan Set up again baru aktif setelah outbox kosong (yang ditolak tidak menghalangi). Data yang ditolak tetap di perangkat. Export terenkripsi: lihat Export untuk support |
+
+## Export untuk support
+
+- Settings → Sync → Export data, dan layar Device removed bila masih ada data yang belum masuk ke server. Isinya outbox yang belum terkirim dan yang ditolak, ditambah info perangkat dan status sinkron; data di tablet tidak berubah. File disimpan lewat pemilih file sistem, jadi bisa offline.
+- Format `TPX1`: magic, panjang kunci (u16), kunci AES terbungkus RSA-OAEP-SHA256, nonce 12 byte, lalu isi AES-256-GCM. Vektor bersama Go/Kotlin: `testdata/support_export_vector.json`.
+- APK hanya memuat kunci publik (`android/app/src/main/assets/support_public_key.pem`). Kunci privat ada di `.secrets/support_private_key.pem` (tidak pernah di-commit) dan wajib punya cadangan: tanpa itu export tidak bisa dibuka. Mengganti pasangan kunci (`make support-keygen`) butuh APK baru.
+- Tim Tapumi membuka file dengan `make support-open FILE=export.tpx OUT=export.json`. Hasilnya berisi data penjualan merchant; hapus setelah kasus selesai.
 
 ## Online-only
 
-Hal yang memang butuh server: pairing perangkat, aktivasi PIN staf (sekali per kode), login owner di backoffice, laporan lintas perangkat, (P5) stempel Tapumi. Stempel Tapumi offline → diantrekan, lihat `TAPUMI_INTEGRATION.md`.
+Hal yang memang butuh server: pairing perangkat, aktivasi PIN staf (sekali per kode), login owner di backoffice, laporan lintas perangkat, membuka struk dari tablet lain untuk refund (`SaleLookup`), (P5) stempel Tapumi. Stempel Tapumi offline → diantrekan, lihat `TAPUMI_INTEGRATION.md`.
 
 ## Test wajib
 

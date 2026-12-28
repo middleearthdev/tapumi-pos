@@ -60,6 +60,23 @@ func (q *Queries) DeleteCategory(ctx context.Context, arg DeleteCategoryParams) 
 	return result.RowsAffected(), nil
 }
 
+const deleteDiscountPreset = `-- name: DeleteDiscountPreset :execrows
+UPDATE discount_presets SET deleted_at = now() WHERE id = $1 AND outlet_id = $2 AND deleted_at IS NULL
+`
+
+type DeleteDiscountPresetParams struct {
+	ID       uuid.UUID
+	OutletID uuid.UUID
+}
+
+func (q *Queries) DeleteDiscountPreset(ctx context.Context, arg DeleteDiscountPresetParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteDiscountPreset, arg.ID, arg.OutletID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteItem = `-- name: DeleteItem :execrows
 UPDATE items SET deleted_at = now() WHERE id = $1 AND outlet_id = $2 AND deleted_at IS NULL
 `
@@ -227,6 +244,50 @@ func (q *Queries) InsertCategory(ctx context.Context, arg InsertCategoryParams) 
 	return i, err
 }
 
+const insertDiscountPreset = `-- name: InsertDiscountPreset :one
+INSERT INTO discount_presets (id, merchant_id, outlet_id, name, kind, value, scope, position)
+VALUES ($1, app_merchant_id(), $2, $3, $4, $5, $6, $7)
+RETURNING id, merchant_id, outlet_id, name, kind, value, scope, position, change_seq, deleted_at, created_at, updated_at
+`
+
+type InsertDiscountPresetParams struct {
+	ID       uuid.UUID
+	OutletID uuid.UUID
+	Name     string
+	Kind     string
+	Value    int64
+	Scope    string
+	Position int32
+}
+
+func (q *Queries) InsertDiscountPreset(ctx context.Context, arg InsertDiscountPresetParams) (DiscountPreset, error) {
+	row := q.db.QueryRow(ctx, insertDiscountPreset,
+		arg.ID,
+		arg.OutletID,
+		arg.Name,
+		arg.Kind,
+		arg.Value,
+		arg.Scope,
+		arg.Position,
+	)
+	var i DiscountPreset
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.OutletID,
+		&i.Name,
+		&i.Kind,
+		&i.Value,
+		&i.Scope,
+		&i.Position,
+		&i.ChangeSeq,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertItem = `-- name: InsertItem :one
 INSERT INTO items (id, merchant_id, outlet_id, category_id, name, description, sku, barcode, taxable, service_applies, position)
 VALUES ($1, app_merchant_id(), $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -379,6 +440,43 @@ func (q *Queries) ListCategories(ctx context.Context, outletID uuid.UUID) ([]Cat
 			&i.MerchantID,
 			&i.OutletID,
 			&i.Name,
+			&i.Position,
+			&i.ChangeSeq,
+			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDiscountPresets = `-- name: ListDiscountPresets :many
+SELECT id, merchant_id, outlet_id, name, kind, value, scope, position, change_seq, deleted_at, created_at, updated_at FROM discount_presets WHERE outlet_id = $1 AND deleted_at IS NULL ORDER BY position, name, id
+`
+
+func (q *Queries) ListDiscountPresets(ctx context.Context, outletID uuid.UUID) ([]DiscountPreset, error) {
+	rows, err := q.db.Query(ctx, listDiscountPresets, outletID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DiscountPreset
+	for rows.Next() {
+		var i DiscountPreset
+		if err := rows.Scan(
+			&i.ID,
+			&i.MerchantID,
+			&i.OutletID,
+			&i.Name,
+			&i.Kind,
+			&i.Value,
+			&i.Scope,
 			&i.Position,
 			&i.ChangeSeq,
 			&i.DeletedAt,
@@ -604,6 +702,49 @@ func (q *Queries) PullCategories(ctx context.Context, arg PullCategoriesParams) 
 	return items, nil
 }
 
+const pullDiscountPresets = `-- name: PullDiscountPresets :many
+SELECT id, merchant_id, outlet_id, name, kind, value, scope, position, change_seq, deleted_at, created_at, updated_at FROM discount_presets WHERE outlet_id = $1 AND change_seq > $2 ORDER BY change_seq LIMIT $3
+`
+
+type PullDiscountPresetsParams struct {
+	OutletID uuid.UUID
+	After    int64
+	Lim      int32
+}
+
+func (q *Queries) PullDiscountPresets(ctx context.Context, arg PullDiscountPresetsParams) ([]DiscountPreset, error) {
+	rows, err := q.db.Query(ctx, pullDiscountPresets, arg.OutletID, arg.After, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DiscountPreset
+	for rows.Next() {
+		var i DiscountPreset
+		if err := rows.Scan(
+			&i.ID,
+			&i.MerchantID,
+			&i.OutletID,
+			&i.Name,
+			&i.Kind,
+			&i.Value,
+			&i.Scope,
+			&i.Position,
+			&i.ChangeSeq,
+			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pullItems = `-- name: PullItems :many
 SELECT id, merchant_id, outlet_id, category_id, name, description, sku, barcode, taxable, service_applies, position, available, change_seq, deleted_at, created_at, updated_at FROM items WHERE outlet_id = $1 AND change_seq > $2 ORDER BY change_seq LIMIT $3
 `
@@ -780,6 +921,50 @@ func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) 
 		&i.MerchantID,
 		&i.OutletID,
 		&i.Name,
+		&i.Position,
+		&i.ChangeSeq,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateDiscountPreset = `-- name: UpdateDiscountPreset :one
+UPDATE discount_presets SET name = $1, kind = $2, value = $3, scope = $4, position = $5
+WHERE id = $6 AND outlet_id = $7 AND deleted_at IS NULL
+RETURNING id, merchant_id, outlet_id, name, kind, value, scope, position, change_seq, deleted_at, created_at, updated_at
+`
+
+type UpdateDiscountPresetParams struct {
+	Name     string
+	Kind     string
+	Value    int64
+	Scope    string
+	Position int32
+	ID       uuid.UUID
+	OutletID uuid.UUID
+}
+
+func (q *Queries) UpdateDiscountPreset(ctx context.Context, arg UpdateDiscountPresetParams) (DiscountPreset, error) {
+	row := q.db.QueryRow(ctx, updateDiscountPreset,
+		arg.Name,
+		arg.Kind,
+		arg.Value,
+		arg.Scope,
+		arg.Position,
+		arg.ID,
+		arg.OutletID,
+	)
+	var i DiscountPreset
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.OutletID,
+		&i.Name,
+		&i.Kind,
+		&i.Value,
+		&i.Scope,
 		&i.Position,
 		&i.ChangeSeq,
 		&i.DeletedAt,

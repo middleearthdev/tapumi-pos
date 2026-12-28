@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import id.tapumi.pos.db.OrderEntity
 import id.tapumi.pos.designsystem.ChoicePill
 import id.tapumi.pos.designsystem.EmptyState
+import id.tapumi.pos.designsystem.NoticeBar
 import id.tapumi.pos.designsystem.PageHeader
 import id.tapumi.pos.designsystem.PillTone
 import id.tapumi.pos.designsystem.PosColors
@@ -56,6 +57,9 @@ fun ReceiptsPanel(
     searching: Boolean,
     onPrint: (String) -> Unit,
     onRefund: (String) -> Unit,
+    onFindElsewhere: () -> Unit,
+    finding: Boolean,
+    notice: String?,
     modifier: Modifier = Modifier
 ) {
     if (orders.isEmpty() && allShifts && !searching) {
@@ -102,6 +106,7 @@ fun ReceiptsPanel(
                 onAllShifts(true)
             }, label = { Text(stringResource(R.string.receipts_all_shifts)) })
         }
+        notice?.let { NoticeBar(it, PillTone.Warn) }
         Column(
             Modifier.weight(
                 1f
@@ -123,6 +128,16 @@ fun ReceiptsPanel(
                     color = PosColors.muted,
                     modifier = Modifier.padding(24.dp)
                 )
+                if (searching && orders.isEmpty()) {
+                    Row(
+                        Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        SoftButton(stringResource(R.string.receipts_elsewhere), onFindElsewhere, enabled = !finding)
+                        Text(stringResource(R.string.receipts_elsewhere_help), fontSize = 14.sp, color = PosColors.muted)
+                    }
+                }
             }
             LazyColumn(contentPadding = PaddingValues(bottom = 8.dp)) {
                 items(shown, key = { it.id }) { o ->

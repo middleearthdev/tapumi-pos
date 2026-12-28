@@ -5,8 +5,8 @@ import id.tapumi.pos.auth.PinHasher
 import id.tapumi.pos.auth.PinLockout
 import id.tapumi.pos.auth.SignedInStaff
 import id.tapumi.pos.auth.isValidPin
-import id.tapumi.pos.db.PinLockoutEntity
 import id.tapumi.pos.db.StaffDao
+import id.tapumi.pos.sales.PinLockouts
 import id.tapumi.pos.sync.ApiResult
 import id.tapumi.pos.sync.MasterDataSync
 import id.tapumi.pos.sync.PosApi
@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 /** Staff sign-in on the tablet: PIN checked offline against the pulled hash (docs/AUTH.md → Staf: PIN). */
 class StaffLogin(
     private val staff: StaffDao,
+    private val lockouts: PinLockouts,
     private val hasher: PinHasher,
     private val clock: Clock,
     private val api: PosApi,
@@ -45,15 +46,14 @@ class StaffLogin(
         val member = staff.get(staffId)
         val hash = member?.pinHash ?: return PinResult.Unavailable
         val now = clock.nowMillis()
-        val lock = staff.lockout(staffId)?.let { PinLockout.State(it.failures, it.lockedUntilMillis) }
+        val lock = lockouts.state(staffId)
         if (PinLockout.isLocked(lock, now)) return PinResult.Locked(lock!!.lockedUntilMillis)
         val ok = withContext(Dispatchers.Default) { hasher.verify(pin, hash) }
         if (ok) {
-            staff.clearLockout(staffId)
+            lockouts.clear(staffId)
             return PinResult.SignedIn(SignedInStaff(member.id, member.name, member.role))
         }
-        val next = PinLockout.onFailure(lock, now)
-        staff.upsertLockout(PinLockoutEntity(staffId, next.failures, next.lockedUntilMillis))
+        val next = lockouts.failed(staffId, now)
         return if (PinLockout.isLocked(next, now)) PinResult.Locked(next.lockedUntilMillis) else PinResult.Wrong(PinLockout.remaining(next))
     }
 

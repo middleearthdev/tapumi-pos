@@ -62,6 +62,27 @@ func (ns NullRiverJobState) Value() (driver.Value, error) {
 	return string(ns.RiverJobState), nil
 }
 
+type AdminAuditLog struct {
+	ID            uuid.UUID
+	AdminID       uuid.NullUUID
+	Action        string
+	MerchantID    uuid.NullUUID
+	Detail        string
+	CreatedAt     time.Time
+	Reason        string
+	TargetAdminID uuid.NullUUID
+}
+
+type AdminSession struct {
+	ID         uuid.UUID
+	TokenHash  []byte
+	AdminID    uuid.UUID
+	AuthMethod string
+	ExpiresAt  time.Time
+	RevokedAt  *time.Time
+	CreatedAt  time.Time
+}
+
 type CashMovement struct {
 	ID         uuid.UUID
 	MerchantID uuid.UUID
@@ -148,6 +169,21 @@ type Device struct {
 	UpdatedAt  time.Time
 }
 
+type DiscountPreset struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+	OutletID   uuid.UUID
+	Name       string
+	Kind       string
+	Value      int64
+	Scope      string
+	Position   int32
+	ChangeSeq  int64
+	DeletedAt  *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Item struct {
 	ID             uuid.UUID
 	MerchantID     uuid.UUID
@@ -180,6 +216,8 @@ type Merchant struct {
 	TapumiMerchantID uuid.NullUUID
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+	DisabledAt       *time.Time
+	OwnerPhone       string
 }
 
 type Modifier struct {
@@ -242,6 +280,7 @@ type Order struct {
 	Flags                   []string
 	ReceivedAt              time.Time
 	UpdatedAt               time.Time
+	OrderDiscountName       string
 }
 
 type OrderLine struct {
@@ -267,6 +306,7 @@ type OrderLine struct {
 	OrderDiscount      int64
 	LineNet            int64
 	Modifiers          json.RawMessage
+	DiscountName       string
 }
 
 type Outlet struct {
@@ -299,6 +339,19 @@ type Outlet struct {
 	CashOutLimit          int64
 	BlindClose            bool
 	IdleLockMinutes       int32
+	PinPerTransaction     bool
+	QrisImageHash         string
+	LogoImageHash         string
+}
+
+type OutletImage struct {
+	OutletID    uuid.UUID
+	Kind        string
+	MerchantID  uuid.UUID
+	ContentType string
+	Hash        string
+	Data        []byte
+	UpdatedAt   time.Time
 }
 
 type Override struct {
@@ -339,6 +392,27 @@ type Payment struct {
 	Reference  string
 	StaffID    uuid.UUID
 	OccurredAt time.Time
+}
+
+type PinLockout struct {
+	ID          uuid.UUID
+	MerchantID  uuid.UUID
+	OutletID    uuid.UUID
+	DeviceID    uuid.UUID
+	StaffID     uuid.UUID
+	OccurredAt  time.Time
+	LockedUntil time.Time
+	ReceivedAt  time.Time
+}
+
+type PlatformAdmin struct {
+	ID        uuid.UUID
+	Email     string
+	Name      string
+	GoogleSub *string
+	Active    bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type PushRejection struct {
@@ -439,6 +513,20 @@ type Shift struct {
 	Flags        []string
 	ReceivedAt   time.Time
 	UpdatedAt    time.Time
+}
+
+type ShiftAdjustment struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+	OutletID   uuid.UUID
+	DeviceID   uuid.UUID
+	ShiftID    uuid.UUID
+	Amount     int64
+	Reason     string
+	StaffID    uuid.UUID
+	ApprovedBy uuid.UUID
+	OccurredAt time.Time
+	ReceivedAt time.Time
 }
 
 type Staff struct {

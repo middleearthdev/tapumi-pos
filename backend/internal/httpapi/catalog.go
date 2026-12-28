@@ -80,7 +80,7 @@ func (s *Server) GetCatalog(ctx context.Context, req apigen.GetCatalogRequestObj
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	out := apigen.Catalog{Categories: []apigen.Category{}, Items: []apigen.Item{}, ModifierGroups: []apigen.ModifierGroup{}}
+	out := apigen.Catalog{Categories: []apigen.Category{}, Items: []apigen.Item{}, ModifierGroups: []apigen.ModifierGroup{}, DiscountPresets: []apigen.DiscountPreset{}}
 	for _, x := range c.Categories {
 		out.Categories = append(out.Categories, categoryOut(x))
 	}
@@ -89,6 +89,9 @@ func (s *Server) GetCatalog(ctx context.Context, req apigen.GetCatalogRequestObj
 	}
 	for _, x := range c.Groups {
 		out.ModifierGroups = append(out.ModifierGroups, groupOut(x))
+	}
+	for _, x := range c.Presets {
+		out.DiscountPresets = append(out.DiscountPresets, presetOut(x))
 	}
 	return apigen.GetCatalog200JSONResponse(out), nil
 }

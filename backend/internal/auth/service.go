@@ -115,7 +115,7 @@ func (s *Service) OwnerLogin(ctx context.Context, email, subject, method string)
 	return out, nil
 }
 
-// Resolve returns the owner of a session token; revoked, expired or deactivated sessions fail.
+// Resolve returns the owner of a session token; revoked and expired sessions fail, and so do those of a deactivated owner or merchant.
 func (s *Service) Resolve(ctx context.Context, token string) (Owner, error) {
 	if token == "" {
 		return Owner{}, ErrNoSession
@@ -127,7 +127,7 @@ func (s *Service) Resolve(ctx context.Context, token string) (Owner, error) {
 			return err
 		}
 		now := s.Clock.Now()
-		if r.RevokedAt != nil || !now.Before(r.ExpiresAt) || !r.OwnerActive || r.OwnerRole != "owner" {
+		if r.RevokedAt != nil || !now.Before(r.ExpiresAt) || r.MerchantDisabledAt != nil || !r.OwnerActive || r.OwnerRole != "owner" {
 			return ErrNoSession
 		}
 		// one write per minute at most keeps every backoffice request from updating the row

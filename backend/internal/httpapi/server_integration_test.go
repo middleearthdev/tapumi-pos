@@ -31,6 +31,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/testenv"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
 	"github.com/middleearthdev/tapumi-pos/internal/httpapi"
+	"github.com/middleearthdev/tapumi-pos/internal/platform"
 	"github.com/middleearthdev/tapumi-pos/internal/report"
 	"github.com/middleearthdev/tapumi-pos/internal/staff"
 	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
@@ -71,27 +72,32 @@ func newServer(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 	rdb := testenv.Redis(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	authSvc := &auth.Service{Pool: pool, Clock: clock.Real{}, Log: log}
+	adminAuth := &auth.AdminService{Pool: pool, Clock: clock.Real{}}
 	devices := device.NewService(pool, clock.Real{})
 	staffSvc := staff.NewService(pool, clock.Real{})
 	h := httpapi.Router(httpapi.Deps{
-		Log:       log,
-		Version:   "test",
-		DB:        pool,
-		Redis:     redisx.Pinger{Client: rdb},
-		Devices:   devices,
-		DeviceSvc: devices,
-		Pairer:    &device.Pairer{Svc: devices, Redis: rdb},
-		Tenants:   tenant.NewService(pool),
-		Auth:      authSvc,
-		Catalog:   catalog.NewService(pool),
-		Staff:     staffSvc,
-		Sync:      &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices, Limit: pullLimit},
-		Pusher:    &possync.Pusher{Pool: pool, Jobs: newInserter(t, pool, log), Clock: clock.Real{}, Log: log},
-		Reports:   &report.Service{Pool: pool, Clock: clock.Real{}},
-		Limiter:   ratelimit.New(rdb),
-		WebLogin: &auth.WebLogin{Svc: authSvc, Redis: rdb, Cfg: auth.WebConfig{
-			BackofficeURL: "http://localhost:3100", DevLogin: true,
-		}},
+		Log:           log,
+		Version:       "test",
+		DB:            pool,
+		Redis:         redisx.Pinger{Client: rdb},
+		Devices:       devices,
+		DeviceSvc:     devices,
+		Pairer:        &device.Pairer{Svc: devices, Redis: rdb},
+		Tenants:       tenant.NewService(pool),
+		Auth:          authSvc,
+		Catalog:       catalog.NewService(pool),
+		Staff:         staffSvc,
+		Sync:          &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices, Limit: pullLimit},
+		Pusher:        &possync.Pusher{Pool: pool, Jobs: newInserter(t, pool, log), Clock: clock.Real{}, Log: log},
+		Reports:       &report.Service{Pool: pool, Clock: clock.Real{}},
+		Limiter:       ratelimit.New(rdb),
+		AdminAuth:     adminAuth,
+		Platform:      &platform.Service{Pool: pool, Clock: clock.Real{}},
+		BackofficeURL: "http://localhost:3100",
+		WebLogins: []*auth.WebLogin{
+			{Realm: auth.OwnerRealm(authSvc), Log: log, Redis: rdb, Cfg: auth.WebConfig{SiteURL: "http://localhost:3100", DevLogin: true}},
+			{Realm: auth.AdminRealm(adminAuth), Log: log, Redis: rdb, Cfg: auth.WebConfig{SiteURL: "http://localhost:3200", DevLogin: true}},
+		},
 	})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)

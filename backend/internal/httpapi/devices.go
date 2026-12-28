@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/middleearthdev/tapumi-pos/internal/apigen"
@@ -13,9 +14,26 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/problem"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
+	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
 )
 
 var pairingRule = ratelimit.Rule{Scope: "device_pairing_ip", Limit: 10, Window: 10 * time.Minute}
+
+// syncRule bounds a runaway tablet; push and pull share it (docs/AUTH.md → Rate limit).
+var syncRule = ratelimit.Rule{Scope: "device_sync", Limit: 120, Window: time.Minute}
+
+// limitSync lets the device through when Redis is down: losing the limit is better than holding back sales.
+func (s *Server) limitSync(ctx context.Context, d device.Device) error {
+	res, err := s.d.Limiter.Allow(ctx, syncRule, d.ID.String())
+	if err != nil {
+		s.d.Log.WarnContext(ctx, "sync rate limit skipped", "device_id", d.ID, "err", err)
+		return nil
+	}
+	if !res.Allowed {
+		return problem.RateLimited(res.RetryAfter)
+	}
+	return nil
+}
 
 // CodePairingNotFound covers wrong, used, cancelled and expired codes alike.
 const CodePairingNotFound = "pairing_not_found"
@@ -120,6 +138,9 @@ func (s *Server) PullChanges(ctx context.Context, req apigen.PullChangesRequestO
 	if !ok {
 		return nil, problem.Unauthorized()
 	}
+	if err := s.limitSync(ctx, d); err != nil {
+		return nil, err
+	}
 	var cursor int64
 	if req.Params.Cursor != nil {
 		cursor = *req.Params.Cursor
@@ -134,6 +155,7 @@ func (s *Server) PullChanges(ctx context.Context, req apigen.PullChangesRequestO
 	out := apigen.PullChanges200JSONResponse{
 		NextCursor: p.NextCursor, HasMore: p.HasMore,
 		Categories: []apigen.PullCategory{}, Items: []apigen.PullItem{}, ModifierGroups: []apigen.PullModifierGroup{}, Staff: []apigen.PullStaff{},
+		DiscountPresets: []apigen.PullDiscountPreset{},
 	}
 	if p.Outlet != nil {
 		o := outletSettings(*p.Outlet)
@@ -149,6 +171,12 @@ func (s *Server) PullChanges(ctx context.Context, req apigen.PullChangesRequestO
 		x := groupOut(g)
 		out.ModifierGroups = append(out.ModifierGroups, apigen.PullModifierGroup{
 			Id: x.Id, Name: x.Name, MinSelect: x.MinSelect, MaxSelect: x.MaxSelect, Position: x.Position, Modifiers: x.Modifiers, Deleted: g.Deleted,
+		})
+	}
+	for _, x := range p.Presets {
+		out.DiscountPresets = append(out.DiscountPresets, apigen.PullDiscountPreset{
+			Id: x.ID, Name: x.Name, Kind: apigen.PushDiscountKind(x.Kind), Value: x.Value, Scope: apigen.DiscountScope(x.Scope),
+			Position: x.Position, Deleted: x.Deleted,
 		})
 	}
 	for _, m := range p.Staff {
@@ -174,6 +202,9 @@ func (s *Server) PushChanges(ctx context.Context, req apigen.PushChangesRequestO
 	if !ok {
 		return nil, problem.Unauthorized()
 	}
+	if err := s.limitSync(ctx, d); err != nil {
+		return nil, err
+	}
 	if req.Body == nil || len(req.Body.Items) == 0 || len(req.Body.Items) > maxPushItems {
 		return nil, problem.BadRequest("items harus berisi 1 sampai 100 transaksi.")
 	}
@@ -185,3 +216,23 @@ func (s *Server) PushChanges(ctx context.Context, req apigen.PushChangesRequestO
 }
 
 const maxPushItems = 100
+
+// FindDeviceSale returns a paid sale of the outlet, so a tablet can refund what another one sold.
+func (s *Server) FindDeviceSale(ctx context.Context, req apigen.FindDeviceSaleRequestObject) (apigen.FindDeviceSaleResponseObject, error) {
+	d, ok := device.From(ctx)
+	if !ok {
+		return nil, problem.Unauthorized()
+	}
+	no := strings.TrimSpace(req.Params.ReceiptNo)
+	if no == "" || len(no) > 20 {
+		return nil, problem.BadRequest("receiptNo tidak valid.")
+	}
+	sale, err := s.d.Sync.FindSale(ctx, d, no)
+	if errors.Is(err, possync.ErrSaleNotFound) {
+		return nil, problem.NotFound()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return apigen.FindDeviceSale200JSONResponse(sale), nil
+}

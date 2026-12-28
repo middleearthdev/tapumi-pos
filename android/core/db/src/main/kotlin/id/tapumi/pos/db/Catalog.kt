@@ -66,6 +66,17 @@ data class ItemModifierGroupEntity(
     val position: Int
 )
 
+/** A discount the owner allows without a manager PIN; value is basis points for percent, else rupiah. */
+@Entity(tableName = "discount_presets")
+data class DiscountPresetEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val kind: String,
+    val value: Long,
+    val scope: String,
+    val position: Int
+)
+
 /** An item for the register grid with its cheapest Varian. */
 data class CatalogTile(
     val id: String,
@@ -90,6 +101,21 @@ interface CatalogDao {
         """
     )
     fun observeTiles(): Flow<List<CatalogTile>>
+
+    @Query("SELECT * FROM discount_presets ORDER BY position, name, id")
+    fun observeDiscountPresets(): Flow<List<DiscountPresetEntity>>
+
+    @Query("SELECT * FROM discount_presets WHERE id = :id")
+    suspend fun discountPreset(id: String): DiscountPresetEntity?
+
+    @Upsert
+    suspend fun upsertDiscountPresets(rows: List<DiscountPresetEntity>)
+
+    @Query("DELETE FROM discount_presets WHERE id IN (:ids)")
+    suspend fun deleteDiscountPresets(ids: List<String>)
+
+    @Query("DELETE FROM discount_presets")
+    suspend fun clearDiscountPresets()
 
     @Query("SELECT COUNT(*) FROM items")
     suspend fun itemCount(): Int

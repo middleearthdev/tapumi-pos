@@ -26,6 +26,7 @@ type Page struct {
 	Categories []catalog.Category
 	Items      []catalog.Item
 	Groups     []catalog.Group
+	Presets    []catalog.Preset
 	Staff      []staff.Pulled
 }
 
@@ -63,7 +64,7 @@ func (s *Service) Pull(ctx context.Context, d device.Device, cursor int64) (Page
 		}
 		// a kind cut at the limit bounds the page so no row below the next cursor is skipped
 		bound := int64(math.MaxInt64)
-		for _, seqs := range [][]int64{cat.CategorySeqs, cat.ItemSeqs, cat.GroupSeqs, stSeqs} {
+		for _, seqs := range [][]int64{cat.CategorySeqs, cat.ItemSeqs, cat.GroupSeqs, cat.PresetSeqs, stSeqs} {
 			if len(seqs) == int(limit) && seqs[len(seqs)-1] < bound {
 				bound = seqs[len(seqs)-1]
 			}
@@ -90,6 +91,11 @@ func (s *Service) Pull(ctx context.Context, d device.Device, cursor int64) (Page
 		for i, g := range cat.Groups {
 			if keep(cat.GroupSeqs[i]) {
 				p.Groups = append(p.Groups, g)
+			}
+		}
+		for i, d := range cat.Presets {
+			if keep(cat.PresetSeqs[i]) {
+				p.Presets = append(p.Presets, d)
 			}
 		}
 		for _, r := range st {

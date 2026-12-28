@@ -113,15 +113,39 @@ object SalesGuards {
             """
         ).map { it.trimIndent() }
 
+    /** Shift corrections are append-only since schema v6 and only for a closed shift. */
+    val ADJUSTMENT_SQL =
+        listOf(
+            """
+            CREATE TRIGGER IF NOT EXISTS shift_adjustments_no_change BEFORE UPDATE ON shift_adjustments
+            WHEN NEW.amount IS NOT OLD.amount OR NEW.shiftId IS NOT OLD.shiftId OR NEW.reason IS NOT OLD.reason
+              OR NEW.staffId IS NOT OLD.staffId OR NEW.approvedByStaffId IS NOT OLD.approvedByStaffId
+              OR NEW.occurredAtMillis IS NOT OLD.occurredAtMillis
+            BEGIN SELECT RAISE(ABORT, 'shift adjustments are append-only'); END
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS shift_adjustments_no_delete BEFORE DELETE ON shift_adjustments
+            BEGIN SELECT RAISE(ABORT, 'shift adjustments are append-only'); END
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS shift_adjustments_closed_only BEFORE INSERT ON shift_adjustments
+            WHEN (SELECT closedAtMillis FROM shifts WHERE id = NEW.shiftId) IS NULL
+            BEGIN SELECT RAISE(ABORT, 'only a closed shift can be corrected'); END
+            """
+        ).map { it.trimIndent() }
+
     fun install(db: SupportSQLiteDatabase) = SQL.forEach(db::execSQL)
 
     fun installRefunds(db: SupportSQLiteDatabase) = REFUND_SQL.forEach(db::execSQL)
+
+    fun installAdjustments(db: SupportSQLiteDatabase) = ADJUSTMENT_SQL.forEach(db::execSQL)
 
     val callback =
         object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 install(db)
                 installRefunds(db)
+                installAdjustments(db)
             }
         }
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/problem"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
+	"github.com/middleearthdev/tapumi-pos/internal/platform"
 	"github.com/middleearthdev/tapumi-pos/internal/report"
 	"github.com/middleearthdev/tapumi-pos/internal/staff"
 	possync "github.com/middleearthdev/tapumi-pos/internal/sync"
@@ -49,8 +50,12 @@ type Deps struct {
 	Limiter   *ratelimit.Limiter
 	// TrustProxy reads the client IP from the last X-Forwarded-For hop (Caddy in front).
 	TrustProxy bool
-	// WebLogin serves Google and dev sign-in; nil in tests that do not need it.
-	WebLogin     *auth.WebLogin
+	AdminAuth  *auth.AdminService
+	Platform   *platform.Service
+	// BackofficeURL is shown to admins for the owner invitation.
+	BackofficeURL string
+	// WebLogins serve Google and dev sign-in for owners and platform admins.
+	WebLogins    []*auth.WebLogin
 	CookieSecure bool
 }
 
@@ -59,7 +64,7 @@ type Server struct{ d Deps }
 
 var _ apigen.StrictServerInterface = (*Server)(nil)
 
-// Router mounts every route with shared middleware; device routes need a device token, backoffice routes an owner session.
+// Router mounts every route with shared middleware; device routes need a device token, backoffice routes an owner session, admin routes an admin session.
 func Router(d Deps) http.Handler {
 	r := chi.NewRouter()
 	r.Use(httpx.RequestID, httpx.Recoverer(d.Log), httpx.ClientIP(d.TrustProxy), httpx.AccessLog(d.Log))
@@ -67,8 +72,8 @@ func Router(d Deps) http.Handler {
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 		problem.Write(w, r, problem.New(http.StatusMethodNotAllowed, problem.CodeBadRequest, ""))
 	})
-	if d.WebLogin != nil {
-		d.WebLogin.Routes(r)
+	for _, l := range d.WebLogins {
+		l.Routes(r)
 	}
 	r.Group(func(r chi.Router) {
 		r.Use(guards(d))
@@ -96,11 +101,14 @@ func guards(d Deps) func(http.Handler) http.Handler {
 	requireDevice := httpx.RequireDevice(d.Devices, d.Log)
 	requirePushDevice := httpx.RequireDeviceForPush(d.Devices, d.Log)
 	requireOwner := httpx.RequireOwner(d.Auth, d.Log)
+	requireAdmin := httpx.RequireAdmin(d.AdminAuth, d.Log)
 	return func(next http.Handler) http.Handler {
-		device, pushDevice, owner := requireDevice(next), requirePushDevice(next), requireOwner(next)
+		device, pushDevice, owner, admin := requireDevice(next), requirePushDevice(next), requireOwner(next), requireAdmin(next)
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			p := req.URL.Path
 			switch {
+			case strings.HasPrefix(p, "/v1/admin/"):
+				admin.ServeHTTP(w, req)
 			case p == "/v1/device/sync/push":
 				pushDevice.ServeHTTP(w, req)
 			// pairing is the only device route reachable without a token

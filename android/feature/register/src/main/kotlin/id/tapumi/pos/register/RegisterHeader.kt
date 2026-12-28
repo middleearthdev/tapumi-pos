@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.tapumi.pos.designsystem.PosColors
 import id.tapumi.pos.designsystem.PosIcons
+import java.io.File
 
 /** Sync status as the header shows it; the cashier keeps selling whatever it says. */
 enum class SyncBadge { Synced, Syncing, Offline, Failed, Rejected, ClockWrong }
@@ -61,7 +62,11 @@ data class RegisterChrome(
     val sync: SyncBadge,
     val unsent: Int,
     val onSettings: () -> Unit,
-    val onLock: () -> Unit
+    val onLock: () -> Unit,
+    /** Outlet setting "PIN per transaksi": the next sale starts with a PIN. */
+    val lockAfterSale: Boolean = false,
+    /** The outlet's static QRIS for the payment screen, null when not uploaded or not downloaded yet. */
+    val qrisImage: File? = null
 )
 
 data class RailEntry(

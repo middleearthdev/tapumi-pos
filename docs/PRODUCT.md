@@ -27,7 +27,7 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 - **Prinsip layar kasir (semua edisi):** jangan bertanya bila jawabannya selalu sama. Tipe pesanan hanya ditanyakan bila outlet mengaktifkan lebih dari satu tipe; nama/nomor pesanan hanya diminta bila outlet memakainya; setelah bayar kembali ke pesanan baru tanpa langkah tambahan.
 
 - **Segmen awal:** F&B 1–5 outlet, 1–2 tablet kasir per outlet, **edisi Counter**.
-- **Bukan target rilis pertama:** alur meja (denah, HP pelayan, open bill lintas tablet, split bill → edisi Table), pre-order & stok kedaluwarsa (→ edisi Bakery), restoran besar dengan KDS, franchise dengan pusat produksi, food court, catering, bisnis non-F&B.
+- **Bukan target rilis pertama:** alur meja (denah, HP pelayan, open bill lintas tablet → edisi Table), pre-order & stok kedaluwarsa (→ edisi Bakery), restoran besar dengan KDS, franchise dengan pusat produksi, food court, catering, bisnis non-F&B.
 
 ## Peran
 
@@ -48,7 +48,7 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 4. **Tipe pesanan:** Dine in, Take away, diaktifkan per outlet; bila hanya satu yang aktif, kasir tidak ditanya. Nama/nomor pesanan bebas (mis. nama pelanggan atau nomor meja yang diketik kasir), opsional per outlet.
 4a. **Preset Counter** Cepat / Dengan dapur (lihat Target pengguna). Preset Dengan dapur: nomor antrean otomatis per hari bisnis dan daftar pesanan Diproses → Siap → Diambil di perangkat (offline, tanpa layar dapur).
 5. **Open bill:** simpan pesanan, tambah item, bayar belakangan (di perangkat yang sama, lihat `OFFLINE_SYNC.md`).
-6. **Pembayaran:** Tunai (uang diterima + kembalian), QRIS statis, Debit/Kredit EDC, Transfer (dicatat manual); split tender.
+6. **Pembayaran:** Tunai (uang diterima + kembalian), QRIS statis, Debit/Kredit EDC, Transfer (dicatat manual); satu tagihan satu metode, dibayar penuh.
 7. **Pajak & service charge** per outlet (PBJT/pajak restoran, service), harga termasuk/belum termasuk pajak.
 8. **Struk** cetak (ESC/POS) dan **tiket dapur** opsional; cetak ulang struk.
 9. **Shift & kas laci:** modal awal, kas masuk/keluar, tutup shift dengan hitung kas, selisih.
@@ -60,7 +60,7 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 
 - Integrasi Tapumi (stempel dari transaksi, sinkron menu & "Tidak tersedia") → fase P5, `TAPUMI_INTEGRATION.md`.
 - QRIS dinamis / payment gateway, EDC terintegrasi.
-- Split bill, gabung bill, pindah meja, denah meja.
+- Gabung bill, daftar dan denah meja. (Split bill per item dan pindah meja teks bebas sudah ada di Counter, lihat `ORDERS.md`.)
 - Open bill dibagi antar beberapa tablet (butuh online atau LAN).
 - Kitchen Display System (KDS), banyak printer per stasiun. Daftar pesanan Diproses/Siap di tablet kasir (preset Dengan dapur) **bukan** KDS dan masuk rilis pertama.
 - Stok bahan & resep (inventory), pembelian, supplier.

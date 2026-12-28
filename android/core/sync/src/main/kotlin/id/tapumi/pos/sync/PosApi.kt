@@ -6,6 +6,9 @@ import id.tapumi.pos.api.generated.infrastructure.ServerError
 import id.tapumi.pos.api.generated.infrastructure.Success
 import id.tapumi.pos.api.generated.models.DevicePairingClaim
 import id.tapumi.pos.api.generated.models.DevicePairingResult
+import id.tapumi.pos.api.generated.models.DeviceSale
+import id.tapumi.pos.api.generated.models.OutletImage
+import id.tapumi.pos.api.generated.models.OutletImageKind
 import id.tapumi.pos.api.generated.models.StaffPinActivation
 import id.tapumi.pos.api.generated.models.SyncPull
 import id.tapumi.pos.api.generated.models.SyncPushRequest
@@ -61,6 +64,10 @@ class PosApi(
     suspend fun pull(cursor: Long): ApiResult<SyncPull> = call { device.pullChangesWithHttpInfo(cursor) }
 
     suspend fun push(request: SyncPushRequest): ApiResult<SyncPushResult> = call { device.pushChangesWithHttpInfo(request) }
+
+    suspend fun findSale(receiptNo: String): ApiResult<DeviceSale> = call { device.findDeviceSaleWithHttpInfo(receiptNo) }
+
+    suspend fun outletImage(kind: OutletImageKind): ApiResult<OutletImage> = call { device.getDeviceOutletImageWithHttpInfo(kind) }
 
     suspend fun activatePin(
         staffId: String,

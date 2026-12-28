@@ -20,7 +20,7 @@ fun reasonText(reason: Sales.Reason): String =
             Sales.Reason.NoteRequired -> R.string.reason_note_required
             Sales.Reason.NotManager -> R.string.reason_manager
             Sales.Reason.InvalidAmount -> R.string.reason_amount
-            Sales.Reason.MoreThanDue -> R.string.reason_more_than_due
+            Sales.Reason.NotEnough -> R.string.reason_not_enough
             Sales.Reason.NothingDue -> R.string.reason_nothing_due
             Sales.Reason.MethodDisabled -> R.string.reason_method
             Sales.Reason.ModifiersInvalid -> R.string.reason_modifiers
@@ -28,5 +28,10 @@ fun reasonText(reason: Sales.Reason): String =
             Sales.Reason.SentToKitchen -> R.string.reason_sent_to_kitchen
             Sales.Reason.NotPaid -> R.string.reason_not_paid
             Sales.Reason.MoreThanRefundable -> R.string.reason_more_than_refundable
+            Sales.Reason.PresetGone -> R.string.reason_preset_gone
+            Sales.Reason.SplitNothing -> R.string.reason_split_nothing
+            Sales.Reason.SplitEverything -> R.string.reason_split_everything
+            Sales.Reason.ShiftNotClosed -> R.string.reason_shift_not_closed
+            Sales.Reason.NothingToCorrect -> R.string.reason_nothing_to_correct
         }
     )

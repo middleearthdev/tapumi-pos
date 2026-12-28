@@ -7,11 +7,13 @@ const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:8080/v1";
 
 const nextConfig: NextConfig = {
   output: isDev ? undefined : "export",
+  // bottom right: the default corner covers the theme switch in the sidebar
+  devIndicators: { position: "bottom-right" },
   trailingSlash: true,
   // /v1 API paths have no trailing slash; without this next dev redirects /v1/health to /v1/health/
   skipTrailingSlashRedirect: true,
   images: { unoptimized: true },
-  transpilePackages: ["@tapumi-pos/api-client"],
+  transpilePackages: ["@tapumi-pos/api-client", "@tapumi-pos/ui"],
   ...(isDev && {
     rewrites: async () => [{ source: "/v1/:path*", destination: `${apiBaseUrl}/:path*` }],
   }),

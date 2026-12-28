@@ -11,6 +11,11 @@ android {
     }
 }
 
+// support export vector shared with the Go tool lives in /testdata
+tasks.withType<Test>().configureEach {
+    systemProperty("pos.testdata", rootProject.file("../testdata").absolutePath)
+}
+
 dependencies {
     api(project(":core:api"))
     api(project(":core:auth"))

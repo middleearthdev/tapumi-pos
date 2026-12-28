@@ -9,10 +9,12 @@ object ReceiptRenderer {
     fun render(
         d: ReceiptDoc,
         paper: Paper,
-        openDrawer: Boolean = false
+        openDrawer: Boolean = false,
+        logo: Bitmap1? = null
     ): PrintJob {
         val l = Layout(paper)
         if (openDrawer) l.drawer()
+        logo?.let(l::image)
         l.text(d.header.outletName, Align.Center, bold = true, large = true)
         if (d.header.address.isNotBlank()) l.text(d.header.address, Align.Center)
         if (d.header.taxNumber.isNotBlank()) l.text("NPWPD ${d.header.taxNumber}", Align.Center)
@@ -37,12 +39,12 @@ object ReceiptRenderer {
                 l.text("+ $name" + if (price > 0) " (${formatRupiah(price)})" else "", indent = 3)
             }
             if (item.note.isNotBlank()) l.text("Catatan: ${item.note}", indent = 3)
-            if (item.lineDiscount > 0) l.row("Diskon", "-" + formatRupiah(item.lineDiscount), indent = 3)
+            if (item.lineDiscount > 0) l.row(item.discountName.ifBlank { "Diskon" }, "-" + formatRupiah(item.lineDiscount), indent = 3)
         }
         l.divider()
         l.row("Subtotal", formatRupiah(d.gross))
         val orderDiscount = d.discountTotal - d.items.sumOf { it.lineDiscount }
-        if (orderDiscount > 0) l.row("Diskon", "-" + formatRupiah(orderDiscount))
+        if (orderDiscount > 0) l.row(d.discountName.ifBlank { "Diskon" }, "-" + formatRupiah(orderDiscount))
         if (d.service > 0) l.row("Service ${Labels.rate(d.serviceRateBp)}", formatRupiah(d.service))
         if (d.tax > 0 && !d.taxInclusive) l.row("${d.taxLabel} ${Labels.rate(d.taxRateBp)}", formatRupiah(d.tax))
         if (d.rounding != 0L) l.row("Pembulatan", formatRupiah(d.rounding))
@@ -75,10 +77,12 @@ object RefundRenderer {
     fun render(
         d: RefundDoc,
         paper: Paper,
-        openDrawer: Boolean = false
+        openDrawer: Boolean = false,
+        logo: Bitmap1? = null
     ): PrintJob {
         val l = Layout(paper)
         if (openDrawer) l.drawer()
+        logo?.let(l::image)
         l.text(d.header.outletName, Align.Center, bold = true, large = true)
         if (d.header.address.isNotBlank()) l.text(d.header.address, Align.Center)
         l.text("REFUND", Align.Center, bold = true, large = true)
@@ -116,8 +120,10 @@ object KitchenTicketRenderer {
         when (d.kind) {
             TicketKind.Void -> l.text("BATAL", Align.Center, bold = true, large = true)
             TicketKind.Add -> l.text("TAMBAHAN", Align.Center, bold = true, large = true)
+            TicketKind.Moved -> l.text("PINDAH", Align.Center, bold = true, large = true)
             TicketKind.New -> Unit
         }
+        if (d.kind == TicketKind.Moved && d.movedFrom.isNotBlank()) l.text("Dari ${d.movedFrom} ke", Align.Center)
         l.text(d.queueNo?.let { "#$it" } ?: d.receiptNo, Align.Center, bold = true, large = true)
         l.text(Labels.orderType(d.orderType), Align.Center, bold = true)
         if (d.customerName.isNotBlank()) l.text(d.customerName, Align.Center)

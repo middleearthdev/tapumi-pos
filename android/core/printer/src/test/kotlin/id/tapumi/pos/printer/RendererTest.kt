@@ -203,6 +203,17 @@ class RendererTest {
     }
 
     @Test
+    fun movedTicketNamesTheOldAndTheNewPlace() {
+        val doc =
+            KitchenTicketDoc(
+                TicketKind.Moved, "A1-261201-009", 9, "dine_in", "Meja 5", at, jakarta,
+                listOf(KitchenItem(1, "Kopi", "Hot", emptyList(), "")), movedFrom = "#7 Meja 3"
+            )
+        val text = KitchenTicketRenderer.render(doc, Paper.Mm58).preview()
+        assertTrue(listOf("PINDAH", "Dari #7 Meja 3 ke", "#9", "Meja 5").all { it in text })
+    }
+
+    @Test
     fun addOnAndCancelTicketsSayWhatTheyAre() {
         fun first(kind: TicketKind) =
             KitchenTicketRenderer

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -21,21 +23,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import id.tapumi.pos.db.DiscountPresetEntity
 import id.tapumi.pos.designsystem.AmountPad
 import id.tapumi.pos.designsystem.ChoicePill
 import id.tapumi.pos.designsystem.PosAlertDialog
 import id.tapumi.pos.designsystem.PosColors
+import id.tapumi.pos.designsystem.SoftButton
 import id.tapumi.pos.money.Discount
 import id.tapumi.pos.money.DiscountKind
 import id.tapumi.pos.money.formatRupiah
 
-/** Percent or rupiah discount; percent is entered in whole percent and stored in basis points. */
+/** Owner's presets first, then a manual percent or rupiah discount; percent is entered in whole percent. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DiscountDialog(
     title: String,
     current: Discount?,
     onApply: (Discount?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    presets: List<DiscountPresetEntity> = emptyList(),
+    onPreset: (String) -> Unit = {}
 ) {
     var kind by remember { mutableStateOf(current?.kind ?: DiscountKind.Percent) }
     var value by remember {
@@ -51,7 +58,16 @@ fun DiscountDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (presets.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        presets.forEach { p ->
+                            val off = if (p.kind == "percent") percent(p.value.toInt()) else formatRupiah(p.value)
+                            SoftButton("${p.name} · $off", { onPreset(p.id) })
+                        }
+                    }
+                    Text(stringResource(R.string.discount_manual), style = MaterialTheme.typography.titleSmall)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoicePill(kind == DiscountKind.Percent, {
                         kind = DiscountKind.Percent
@@ -122,6 +138,38 @@ fun VoidDialog(
         confirmButton = {
             Button(enabled = !numbered || reason.isNotBlank(), onClick = { onVoid(reason) }) {
                 Text(confirm ?: stringResource(R.string.void_confirm), color = MaterialTheme.colorScheme.onPrimary)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+    )
+}
+
+/** Another table or name for an Open bill; free text (docs/ORDERS.md → Pindah meja). */
+@Composable
+fun MoveBillDialog(
+    current: String,
+    onMove: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf(current) }
+    PosAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.move_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.move_message), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(40) },
+                    label = { Text(stringResource(R.string.bill_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(enabled = name.isNotBlank() && name.trim() != current, onClick = { onMove(name) }) {
+                Text(stringResource(R.string.move_action))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }

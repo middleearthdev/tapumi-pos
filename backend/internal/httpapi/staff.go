@@ -25,6 +25,9 @@ func memberOut(m staff.Member) apigen.StaffMember {
 	if m.Email != "" {
 		out.Email = &m.Email
 	}
+	if m.Lockout != nil {
+		out.LastPinLockout = &apigen.StaffPinLockout{OccurredAt: m.Lockout.At, DeviceName: m.Lockout.DeviceName}
+	}
 	return out
 }
 

@@ -29,5 +29,8 @@ internal fun OutletSettings.toEntity(nowMillis: Long) =
         paymentMethods = paymentMethods.joinToString(",") { it.value },
         cashOutLimit = cashOutLimit,
         blindClose = blindClose,
-        idleLockMinutes = idleLockMinutes
+        idleLockMinutes = idleLockMinutes,
+        pinPerTransaction = pinPerTransaction ?: false,
+        qrisImageHash = qrisImageHash.orEmpty(),
+        logoImageHash = logoImageHash.orEmpty()
     )

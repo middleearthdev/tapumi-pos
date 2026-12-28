@@ -37,7 +37,11 @@ data class OutletSettingsEntity(
     val paymentMethods: String = "cash,qris_static,card_debit,card_credit,transfer",
     @ColumnInfo(defaultValue = "100000") val cashOutLimit: Long = 100_000,
     @ColumnInfo(defaultValue = "1") val blindClose: Boolean = true,
-    @ColumnInfo(defaultValue = "5") val idleLockMinutes: Int = 5
+    @ColumnInfo(defaultValue = "5") val idleLockMinutes: Int = 5,
+    @ColumnInfo(defaultValue = "0") val pinPerTransaction: Boolean = false,
+    /** SHA-256 of the images in OutletImages; empty without one. */
+    @ColumnInfo(defaultValue = "") val qrisImageHash: String = "",
+    @ColumnInfo(defaultValue = "") val logoImageHash: String = ""
 )
 
 @Dao

@@ -117,6 +117,7 @@ type Catalog struct {
 	Categories []Category
 	Items      []Item
 	Groups     []Group
+	Presets    []Preset
 }
 
 // Service reads and writes the catalog inside the request merchant.
@@ -165,7 +166,13 @@ func (s *Service) Get(ctx context.Context, outletID uuid.UUID) (Catalog, error) 
 		if err != nil {
 			return err
 		}
-		c.Groups, err = groupsWithModifiers(ctx, q, groups)
+		if c.Groups, err = groupsWithModifiers(ctx, q, groups); err != nil {
+			return err
+		}
+		presets, err := q.ListDiscountPresets(ctx, outletID)
+		for _, r := range presets {
+			c.Presets = append(c.Presets, presetFrom(r))
+		}
 		return err
 	})
 	return c, err
@@ -562,8 +569,9 @@ type Changes struct {
 	Categories []Category
 	Items      []Item
 	Groups     []Group
+	Presets    []Preset
 	// Seqs are the change_seq of each kind's rows, ascending, for paging.
-	CategorySeqs, ItemSeqs, GroupSeqs []int64
+	CategorySeqs, ItemSeqs, GroupSeqs, PresetSeqs []int64
 }
 
 // ChangesAfter returns rows of an outlet changed after a cursor, deleted ones included.
@@ -596,6 +604,14 @@ func ChangesAfter(ctx context.Context, q *dbq.Queries, outletID uuid.UUID, after
 	}
 	for _, r := range groupRows {
 		c.GroupSeqs = append(c.GroupSeqs, r.ChangeSeq)
+	}
+	presets, err := q.PullDiscountPresets(ctx, dbq.PullDiscountPresetsParams{OutletID: outletID, After: after, Lim: limit})
+	if err != nil {
+		return c, err
+	}
+	for _, r := range presets {
+		c.Presets = append(c.Presets, presetFrom(r))
+		c.PresetSeqs = append(c.PresetSeqs, r.ChangeSeq)
 	}
 	return c, nil
 }

@@ -8,4 +8,7 @@
     <string name="revoked_action">Set up again</string>
     <string name="revoked_unsent">Masih ada %1$d transaksi yang belum terkirim. Penjualan sebelum perangkat dicabut tetap diterima server; pasang ulang setelah semuanya terkirim.</string>
     <string name="revoked_send">Send now</string>
+    <string name="revoked_export">Export for support</string>
+    <string name="revoked_export_saved">File tersimpan. Kirim file itu ke tim Tapumi.</string>
+    <string name="revoked_export_failed">File tidak tersimpan. Coba lagi atau pilih folder lain.</string>
 </resources>

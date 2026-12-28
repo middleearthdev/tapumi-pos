@@ -39,7 +39,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     };
   }, [router]);
 
-  if (failed) return <p className="page muted">Server tidak bisa dihubungi. Muat ulang halaman sebentar lagi.</p>;
-  if (!session) return <p className="page muted">Memuat…</p>;
+  if (failed) return <p className="state">Server tidak bisa dihubungi. Muat ulang halaman sebentar lagi.</p>;
+  if (!session) return <p className="state">Memuat…</p>;
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }

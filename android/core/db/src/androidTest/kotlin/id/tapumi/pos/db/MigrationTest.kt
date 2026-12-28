@@ -112,6 +112,65 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate5To6PullsMasterDataAgainAndGuardsCorrections() {
+        helper.createDatabase(dbName, 5).use { db ->
+            db.execSQL("INSERT INTO sync_state (`key`, value) VALUES ('pull_cursor', '42'), ('last_push_millis', '7')")
+            db.execSQL(
+                "INSERT INTO sync_outbox (id, entity, entityId, payloadJson, createdAtMillis, attempts, lastError) " +
+                    "VALUES ('x1', 'order', 'o1', '{}', 1, 0, '')"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 6, true, Migrations.MIGRATION_5_6).use { db ->
+            db.query("SELECT `key` FROM sync_state").use { c ->
+                assertEquals(1, c.count)
+                c.moveToFirst()
+                assertEquals("last_push_millis", c.getString(0))
+            }
+            db.query("SELECT COUNT(*) FROM sync_outbox").use { c ->
+                c.moveToFirst()
+                assertEquals(1, c.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'shift_adjustments%'").use { c ->
+                c.moveToFirst()
+                assertEquals(SalesGuards.ADJUSTMENT_SQL.size, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    fun migrate6To7KeepsUnsentSalesAndPullsSettingsAgain() {
+        helper.createDatabase(dbName, 6).use { db ->
+            db.execSQL("INSERT INTO sync_state (`key`, value) VALUES ('pull_cursor', '42'), ('last_push_millis', '7')")
+            db.execSQL(
+                "INSERT INTO sync_outbox (id, entity, entityId, payloadJson, createdAtMillis, attempts, lastError) " +
+                    "VALUES ('x1', 'order', 'o1', '{}', 1, 0, '')"
+            )
+            db.execSQL(
+                "INSERT INTO outlet_settings (outletId, name, edition, timezone, businessDayStartsAt, taxRateBp, taxLabel, taxInclusive, " +
+                    "serviceRateBp, serviceTaxable, updatedAtMillis) " +
+                    "VALUES ('o', 'Senja', 'counter', 'Asia/Jakarta', '04:00', 1000, 'PBJT', 0, 0, 0, 1)"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 7, true, Migrations.MIGRATION_6_7).use { db ->
+            db.query("SELECT pinPerTransaction, qrisImageHash, logoImageHash FROM outlet_settings").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+                assertEquals("", c.getString(1))
+                assertEquals("", c.getString(2))
+            }
+            db.query("SELECT `key` FROM sync_state").use { c ->
+                assertEquals(1, c.count)
+                c.moveToFirst()
+                assertEquals("last_push_millis", c.getString(0))
+            }
+            db.query("SELECT COUNT(*) FROM sync_outbox").use { c ->
+                c.moveToFirst()
+                assertEquals(1, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
     fun everyVersionOpensWithAllMigrations() {
         helper.createDatabase(dbName, 1).close()
         helper.runMigrationsAndValidate(

@@ -21,7 +21,9 @@ data class ReceiptItem(
     val modifiers: List<Pair<String, Long>>,
     val note: String,
     val gross: Long,
-    val lineDiscount: Long
+    val lineDiscount: Long,
+    /** Preset name; empty for a manual discount. */
+    val discountName: String = ""
 )
 
 data class ReceiptPayment(
@@ -56,10 +58,12 @@ data class ReceiptDoc(
     val total: Long,
     val rounding: Long,
     val payments: List<ReceiptPayment>,
-    val voidReason: String = ""
+    val voidReason: String = "",
+    /** Preset name; empty for a manual discount. */
+    val discountName: String = ""
 )
 
-enum class TicketKind { New, Add, Void }
+enum class TicketKind { New, Add, Void, Moved }
 
 data class KitchenItem(
     val qty: Long,
@@ -77,7 +81,9 @@ data class KitchenTicketDoc(
     val customerName: String,
     val atMillis: Long,
     val zone: ZoneId,
-    val items: List<KitchenItem>
+    val items: List<KitchenItem>,
+    /** Old queue number and name on a PINDAH ticket. */
+    val movedFrom: String = ""
 )
 
 data class ShiftDoc(

@@ -1,6 +1,8 @@
 package id.tapumi.pos.register
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,18 +34,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +66,9 @@ import id.tapumi.pos.designsystem.PosIcons
 import id.tapumi.pos.money.formatRupiah
 import id.tapumi.pos.order.PaymentMethod
 import id.tapumi.pos.order.Tender
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Full-screen payment (docs/PAYMENTS.md): the total and change stay on the left, method, quick cash and keypad on the right.
@@ -74,8 +84,12 @@ fun PaymentScreen(
     roundingMode: String,
     error: String?,
     onPay: (PaymentMethod, Long, String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    qrisImage: File? = null
 ) {
+    val qris by produceState<ImageBitmap?>(null, qrisImage) {
+        value = qrisImage?.let { f -> withContext(Dispatchers.IO) { BitmapFactory.decodeFile(f.path)?.asImageBitmap() } }
+    }
     val remaining = order.total - payments.sumOf { it.amount }
     var method by remember { mutableStateOf(methods.firstOrNull() ?: PaymentMethod.Cash) }
     val cash = method == PaymentMethod.Cash
@@ -95,15 +109,7 @@ fun PaymentScreen(
                 Modifier.weight(1f).fillMaxHeight().padding(horizontal = 32.dp, vertical = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        stringResource(R.string.pay_title),
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(stringResource(R.string.pay_split_help), fontSize = 14.sp, color = PosColors.muted)
-                }
+                Text(stringResource(R.string.pay_title), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     methods.forEach { m ->
                         MethodButton(methodLabel(m.code), methodIcon(m), m == method, Modifier.weight(1f)) { method = m }
@@ -166,7 +172,10 @@ fun PaymentScreen(
                         }
                         error?.let { Text(it, color = PosColors.unavailable, fontSize = 15.sp) }
                     }
-                    AmountPad(amount, { amount = it }, Modifier.width(340.dp), keyHeight = 68.dp)
+                    // non-cash is always the whole bill, so there is nothing to type
+                    if (cash) AmountPad(amount, { amount = it }, Modifier.width(340.dp), keyHeight = 68.dp)
+                    val code = qris
+                    if (method == PaymentMethod.QrisStatic && code != null) QrisPanel(code, Modifier.weight(1f).fillMaxHeight())
                 }
                 val label = methodLabel(method.code)
                 ChargeButton(
@@ -178,13 +187,34 @@ fun PaymentScreen(
                         stringResource(R.string.pay_confirm_other, label, formatRupiah(amount))
                     },
                     onClick = { onPay(method, amount, reference) },
-                    enabled = amount > 0,
+                    enabled = amount > 0 && amount >= due,
                     amountColor = PosColors.highlight,
                     height = 76.dp,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         }
+    }
+}
+
+/** The static QRIS as large as the screen allows, on white so every phone reads it. */
+@Composable
+private fun QrisPanel(
+    image: ImageBitmap,
+    modifier: Modifier
+) {
+    Column(
+        modifier.background(Color.White, RoundedCornerShape(18.dp)).border(1.dp, PosColors.line, RoundedCornerShape(18.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            image,
+            contentDescription = stringResource(R.string.pay_qris_image),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        )
+        Text(stringResource(R.string.pay_qris_scan), fontSize = 14.sp, color = PosColors.muted, textAlign = TextAlign.Center)
     }
 }
 
@@ -219,11 +249,7 @@ private fun Summary(
             val who =
                 listOfNotNull(order.customerName.takeIf { it.isNotBlank() }, order.queueNo?.let { "#$it" }, orderTypeLabel(order.orderType))
             Text(who.joinToString(" · "), color = soft, fontSize = 15.sp)
-            Text(
-                stringResource(if (payments.isEmpty()) R.string.pay_total else R.string.pay_remaining),
-                color = soft,
-                fontSize = 15.sp
-            )
+            Text(stringResource(R.string.pay_total), color = soft, fontSize = 15.sp)
             Text(formatRupiah(due), color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 56.sp)
             roundedFrom?.let { Text(stringResource(R.string.pay_rounded, formatRupiah(it)), color = soft, fontSize = 14.sp) }
         }

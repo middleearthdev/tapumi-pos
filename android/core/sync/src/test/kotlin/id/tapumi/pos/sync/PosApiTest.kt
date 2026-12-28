@@ -28,7 +28,10 @@ class PosApiTest {
                     .Builder()
                     .code(200)
                     .addHeader("Content-Type", "application/json")
-                    .body("""{"nextCursor":42,"hasMore":false,"categories":[],"items":[],"modifierGroups":[],"staff":[],"extra":1}""")
+                    .body(
+                        """{"nextCursor":42,"hasMore":false,"categories":[],"items":[],"modifierGroups":[],"staff":[],
+                        "discountPresets":[],"extra":1}"""
+                    )
                     .build()
             )
             val res = api().pull(7)

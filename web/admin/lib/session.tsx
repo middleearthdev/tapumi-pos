@@ -1,0 +1,42 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { components } from "@tapumi-pos/api-client";
+import { api } from "@/lib/api";
+
+export type AdminSession = components["schemas"]["AdminSession"];
+
+const SessionContext = createContext<AdminSession | null>(null);
+
+export function useSession(): AdminSession {
+  const s = useContext(SessionContext);
+  if (!s) throw new Error("useSession outside SessionGate");
+  return s;
+}
+
+export function SessionGate({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const [session, setSession] = useState<AdminSession | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .GET("/v1/admin/auth/session")
+      .then(({ data, response }) => {
+        if (!active) return;
+        if (data) setSession(data);
+        else if (response.status === 401) router.replace("/login/");
+        else setFailed(true);
+      })
+      .catch(() => active && setFailed(true));
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  if (failed) return <p className="state">Server tidak bisa dihubungi. Muat ulang halaman sebentar lagi.</p>;
+  if (!session) return <p className="state">Memuat…</p>;
+  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+}

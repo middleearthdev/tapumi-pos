@@ -91,7 +91,13 @@ class Printers(
 
         private fun rasterBytes(job: PrintJob): ByteArray =
             EscPosRaster.encode(
-                Rasterizer.render(job.copy(lines = job.lines.filter { it is PrintLine.Text || it is PrintLine.Feed })),
+                Rasterizer.render(
+                    job.copy(
+                        lines = job.lines.filter {
+                            it is PrintLine.Text || it is PrintLine.Feed || it is PrintLine.Image
+                        }
+                    )
+                ),
                 cut = PrintLine.Cut in job.lines,
                 openDrawer = PrintLine.OpenDrawer in job.lines
             )

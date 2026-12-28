@@ -40,6 +40,8 @@ type Settings struct {
 	CashOutLimit          int64
 	BlindClose            bool
 	IdleLockMinutes       int
+	// PinPerTransaction is nil when the client does not know the setting; the saved value stays.
+	PinPerTransaction *bool
 }
 
 var (
@@ -172,7 +174,8 @@ func (s *Service) UpdateSettings(ctx context.Context, id uuid.UUID, in Settings)
 			ReceiptHeader:         in.ReceiptHeader, ReceiptFooter: in.ReceiptFooter, TaxNumber: in.TaxNumber,
 			CounterPreset: in.CounterPreset, OrderTypes: in.OrderTypes, OrderName: in.OrderName,
 			PaymentMethods: in.PaymentMethods, CashOutLimit: in.CashOutLimit, BlindClose: in.BlindClose,
-			IdleLockMinutes: int32(in.IdleLockMinutes), //nolint:gosec // bounded by Normalize
+			IdleLockMinutes:   int32(in.IdleLockMinutes), //nolint:gosec // bounded by Normalize
+			PinPerTransaction: optBool(in.PinPerTransaction),
 		})
 		return err
 	})
@@ -183,6 +186,13 @@ func (s *Service) UpdateSettings(ctx context.Context, id uuid.UUID, in Settings)
 		return dbq.Outlet{}, fmt.Errorf("tenant: update settings: %w", err)
 	}
 	return o, nil
+}
+
+func optBool(b *bool) pgtype.Bool {
+	if b == nil {
+		return pgtype.Bool{}
+	}
+	return pgtype.Bool{Bool: *b, Valid: true}
 }
 
 // ParseClock turns a validated "HH:MM" into a Postgres time.

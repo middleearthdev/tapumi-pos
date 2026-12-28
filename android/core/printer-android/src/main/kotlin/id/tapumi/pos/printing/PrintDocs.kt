@@ -47,7 +47,8 @@ class PrintDocs(
                     mods[l.id].orEmpty().map { it.name to it.price },
                     l.note,
                     l.gross,
-                    l.lineDiscount
+                    l.lineDiscount,
+                    l.discountName
                 )
             },
             gross = o.gross,
@@ -63,7 +64,8 @@ class PrintDocs(
             payments = db.sales().payments(orderId).map {
                 ReceiptPayment(it.method, it.amount, it.tendered, it.changeAmount, it.reference)
             },
-            voidReason = o.voidReason
+            voidReason = o.voidReason,
+            discountName = o.orderDiscountName
         )
     }
 
@@ -95,13 +97,15 @@ class PrintDocs(
     suspend fun kitchenTicket(
         orderId: String,
         kind: TicketKind = TicketKind.New,
-        items: List<KitchenItem>? = null
+        items: List<KitchenItem>? = null,
+        movedFrom: String = ""
     ): KitchenTicketDoc? {
         val o = db.sales().order(orderId) ?: return null
         val outlet = db.outletSettings().get() ?: return null
         val mods = db.sales().modifiers(orderId).groupBy { it.lineId }
         return KitchenTicketDoc(
             kind = kind,
+            movedFrom = movedFrom,
             receiptNo = o.receiptNo.orEmpty(),
             queueNo = o.queueNo,
             orderType = o.orderType,

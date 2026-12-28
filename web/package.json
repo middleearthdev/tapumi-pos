@@ -3,12 +3,14 @@
   "private": true,
   "workspaces": [
     "api-client",
-    "backoffice"
+    "ui",
+    "backoffice",
+    "admin"
   ],
   "scripts": {
     "openapi": "npm run generate -w @tapumi-pos/api-client",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
-    "build": "npm run build -w @tapumi-pos/backoffice"
+    "build": "npm run build -w @tapumi-pos/backoffice -w @tapumi-pos/admin"
   }
 }
