@@ -10,7 +10,18 @@
 | **P3 Sinkron & cetak** | push/pull, idempotensi, rollup laporan; struk & tiket dapur ESC/POS (teks + raster), printer bawaan terminal POS, laci, Test print | data offline masuk server tanpa duplikat; struk tercetak di 58 & 80 mm. **Bagian sinkron tercapai 2026-12-14:** push idempoten + rollup harian (`TestPushIsIdempotentAndFinalRowsStay`, `TestPushFlagsButNeverRefusesASale`), `OutboxPusher` + WorkManager di emulator (`OutboxPusherTest`). **Bagian cetak dibangun 2026-12-14** (struk, tiket dapur, ringkasan shift, laci + No sale, cetak ulang SALINAN, Test print, Bluetooth/LAN/USB/raster; lihat `PRINTING.md` → Dibangun) tetapi kriteria "tercetak di 58 & 80 mm" baru terbukti di emulator dan printer TCP palsu, belum di printer fisik. Celah yang ditutup 2026-12-14: tiket TAMBAHAN/BATAL Open bill + PIN untuk void item/order yang sudah ke dapur (`KitchenTicketsTest`), push perangkat dicabut untuk event sebelum `revoked_at` (`TestRevokedDeviceStillDeliversEarlierSales`), layar Settings → Sync dengan Send again. Export terenkripsi untuk support dibangun 2026-12-28 |
 | **P4 Laporan & refund** | laporan backoffice, export CSV, refund, cetak ulang, riwayat | owner menutup buku harian dari backoffice. **Dibangun 2026-12-24:** refund per item/nominal offline dengan PIN manajer (`RefundTest`, `RefundsTest`), push refund (`TestRefundIsIdempotentAppendOnlyAndNeverChangesTheSale`), 7 laporan + export CSV (`TestReports`), riwayat dan pencarian struk, struk REFUND. Diuji ujung ke ujung di emulator + database sementara. **Ditambah 2026-12-24** (branch `feat/register-advanced`): preset diskon owner, koreksi shift, refund struk dari tablet lain, pindah meja, split bill per item (`BillAndShiftTest`, `SaleLookupTest`, `register_advanced_integration_test.go`). **Celah P0–P4 ditutup 2026-12-28:** gambar QRIS outlet, logo struk, PIN per transaksi, laporan PIN terkunci, rate limit push/pull, export untuk support. Belum: struk REFUND di printer fisik, konfirmasi pajak atas refund. Open bill bersama antar tablet ditunda (keputusan founder 2026-12-24) |
 | **P5 Integrasi Tapumi** | Connect Tapumi, stempel dari transaksi, kirim menu ke draf Tapumi, "Tidak tersedia" | kasir memberi stempel Tapumi dari layar setelah bayar |
-| **P6 Rilis** | billing, APK publik, staging/production, backup, pilot 3–5 merchant | merchant pilot berjualan ≥ 2 minggu tanpa kehilangan data |
+| **P6 Rilis** | billing, APK publik, staging/production, backup, pilot 2–3 kedai | merchant pilot berjualan ≥ 2 minggu tanpa kehilangan atau penggandaan data, kas cocok, kasir bisa tanpa didampingi |
+
+### Urutan berikutnya
+
+Diputuskan 2027-01-01: **P6 (rilis) dikerjakan sebelum P5 (integrasi Tapumi)**, supaya masalah kasir dan masalah integrasi tidak bercampur. Kode fase tidak berubah.
+
+1. **Stabilkan:** foto import yang tertinggal dibersihkan, integration test dan test emulator lolos, lalu merge.
+2. **Uji perangkat nyata:** tablet + printer Bluetooth 58 mm (terminal POS dengan printer bawaan bila calon merchant memakainya); jualan seharian offline, struk, laci, tutup shift, lalu sinkron.
+3. **Pilot** di 2–3 kedai beralur Counter, utamakan merchant Tapumi.
+4. **Rilis edisi Counter:** nama, harga, landing page, panduan merchant.
+5. **Integrasi Tapumi (P5):** stempel lewat scan QR member dulu; tukar voucher menyusul. Syarat: keputusan #14.
+6. **Edisi berikutnya** (Table atau Bakery) dipastikan dari permintaan merchant pilot; default tetap Table dulu.
 
 ## Keputusan terbuka
 
@@ -30,7 +41,7 @@
 | 12 | Hilt vs DI manual di Android | **diputuskan 2026-12-13:** DI manual |
 | 13 | Satu VPS dengan Tapumi atau terpisah | **diputuskan 2026-12-13:** terpisah (server, database, Redis sendiri); integrasi hanya lewat API |
 | 14 | Membuka aturan 1 Tapumi ("tanpa integrasi kasir") untuk Tapumi POS | wajib diputuskan sebelum P5 |
-| 15 | Edisi POS dan urutan rilis | **diputuskan 2026-12-13:** Counter (P0–P6) → Table → Bakery (`PRODUCT.md` → Target pengguna) |
+| 15 | Edisi POS dan urutan rilis | **diputuskan 2026-12-13:** Counter → Table → Bakery (`PRODUCT.md` → Target pengguna); urutan Table/Bakery ditinjau setelah pilot (2027-01-01) |
 
 ## Backlog setelah rilis
 

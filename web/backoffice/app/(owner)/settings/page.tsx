@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { components } from "@tapumi-pos/api-client";
 import { Empty, PageHeader, SwitchRow } from "@tapumi-pos/ui";
 import { OutletImageField } from "@/components/OutletImage";
+import { ReceiptPreview } from "@/components/ReceiptPreview";
+import { showSuccess } from "@tapumi-pos/ui/success";
 import { api } from "@/lib/api";
 import { useOutletSelection } from "@/lib/outlets";
 import { webClient } from "@/lib/session";
@@ -97,10 +99,16 @@ function PercentInput({ bp, onChange, id }: { bp: number; onChange: (bp: number)
   );
 }
 
+const itemLayouts = {
+  compact: { label: "Ringkas", help: "Jumlah di depan nama item. Paling hemat kertas." },
+  detailed: { label: "Rinci", help: "Nama item satu baris penuh, harga satuan di bawahnya." },
+  itemized: { label: "Tambahan terpisah", help: "Setiap Tambahan berbayar punya harga sendiri di kolom kanan." },
+};
+
 function SettingsForm({ outlet, onSaved }: { outlet: Outlet; onSaved: (o: Outlet) => void }) {
   const [form, setForm] = useState<Input>(toInput(outlet));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"" | "saving" | "saved" | "failed">("");
+  const [status, setStatus] = useState<"" | "saving" | "failed">("");
   const set = <K extends keyof Input>(k: K, v: Input[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     setStatus("");
@@ -117,7 +125,8 @@ function SettingsForm({ outlet, onSaved }: { outlet: Outlet; onSaved: (o: Outlet
     if (data) {
       setForm(toInput(data));
       onSaved(data);
-      setStatus("saved");
+      setStatus("");
+      showSuccess("Pengaturan tersimpan", "Tablet kasir memakai pengaturan baru saat sinkron berikutnya.");
       return;
     }
     setErrors(error?.code === "validation_failed" ? parseFieldErrors(error.detail) : {});
@@ -307,27 +316,43 @@ function SettingsForm({ outlet, onSaved }: { outlet: Outlet; onSaved: (o: Outlet
 
       <section className="card form">
         <h2>Receipt</h2>
-        <OutletImageField
-          outlet={outlet}
-          kind="logo"
-          label="Receipt logo"
-          help="PNG atau JPG, dicetak hitam putih di atas struk. Logo sederhana dengan garis tebal paling jelas. Langsung tersimpan."
-          onSaved={onSaved}
-        />
-        <Field label="Receipt header" error={errors.receiptHeader} help="Teks di atas struk, mis. nomor WhatsApp outlet.">
-          <textarea value={form.receiptHeader} maxLength={500} rows={2} onChange={(e) => set("receiptHeader", e.target.value)} />
-        </Field>
-        <Field label="Receipt footer" error={errors.receiptFooter} help="Teks di bawah struk, mis. ucapan terima kasih.">
-          <textarea value={form.receiptFooter} maxLength={500} rows={2} onChange={(e) => set("receiptFooter", e.target.value)} />
-        </Field>
+        <div className="receipt-layout">
+          <div className="form">
+            <OutletImageField
+              outlet={outlet}
+              kind="logo"
+              label="Receipt logo"
+              help="PNG atau JPG, dicetak hitam putih di atas struk. Logo sederhana dengan garis tebal paling jelas. Langsung tersimpan."
+              onSaved={onSaved}
+            />
+            <Field label="Item layout" error={errors.receiptItemLayout} help={itemLayouts[form.receiptItemLayout ?? "compact"].help}>
+              <select
+                value={form.receiptItemLayout ?? "compact"}
+                onChange={(e) => set("receiptItemLayout", e.target.value as Input["receiptItemLayout"])}
+              >
+                {Object.entries(itemLayouts).map(([value, l]) => (
+                  <option key={value} value={value}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Receipt header" error={errors.receiptHeader} help="Teks di atas struk, mis. nomor WhatsApp outlet. Baris baru ikut tercetak.">
+              <textarea value={form.receiptHeader} maxLength={500} rows={2} onChange={(e) => set("receiptHeader", e.target.value)} />
+            </Field>
+            <Field label="Receipt footer" error={errors.receiptFooter} help="Teks di bawah struk, mis. ucapan terima kasih. Baris baru ikut tercetak.">
+              <textarea value={form.receiptFooter} maxLength={500} rows={2} onChange={(e) => set("receiptFooter", e.target.value)} />
+            </Field>
+          </div>
+          <ReceiptPreview outlet={outlet} form={form} />
+        </div>
       </section>
 
       <div className="actions save-bar">
         <button type="submit" className="btn btn-primary" disabled={status === "saving"}>
           {status === "saving" ? "Saving…" : "Save changes"}
         </button>
-        <span role="status" className={status === "failed" ? "error" : "muted"}>
-          {status === "saved" && "Tersimpan. Tablet kasir memakai pengaturan baru saat sinkron berikutnya."}
+        <span role="status" className="error">
           {status === "failed" && "Belum tersimpan. Periksa isian yang ditandai."}
         </span>
       </div>

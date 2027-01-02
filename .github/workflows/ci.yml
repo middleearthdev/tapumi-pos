@@ -72,6 +72,7 @@ jobs:
         run: npm run openapi && git diff --exit-code -- api-client
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1

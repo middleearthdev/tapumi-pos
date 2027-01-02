@@ -13,7 +13,7 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 
 ## Admin platform
 
-`merchants.disabled_at` (nonaktif), `merchants.owner_phone` (kontak), `platform_admins`, `admin_sessions`, `admin_audit_log` (append-only). Tanpa `merchant_id` scope dan tanpa grant ke `tapumipos_merchant`; lihat `ADMIN.md`.
+`merchants.disabled_at` (nonaktif), `merchants.owner_phone_enc` (kontak, E.164, AES-256-GCM di aplikasi) + `owner_phone_hash` (HMAC-SHA256 + pepper; keduanya null bila kosong), `platform_admins`, `admin_sessions`, `admin_audit_log` (append-only). Tanpa `merchant_id` scope dan tanpa grant ke `tapumipos_merchant`; lihat `ADMIN.md`.
 
 ## Katalog (master, server → perangkat)
 
@@ -22,10 +22,12 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 - `variants(id, merchant_id, item_id, name, price bigint ≥ 0, position)`; setiap item minimal satu Varian. ID Varian dipertahankan saat item disimpan ulang bila memang milik item itu.
 - `modifier_groups(id, merchant_id, outlet_id, name, min_select, max_select, position, change_seq, deleted_at)`, `modifiers(id, merchant_id, group_id, name, price, available, position)`, `item_modifier_groups(merchant_id, item_id, group_id, position)`
 - `discount_presets(id, merchant_id, outlet_id, name, kind ('percent','amount'), value, scope ('line','order'), position, change_seq, deleted_at)`; `value` dalam basis poin untuk persen
+- `outlet_menus(outlet_id, merchant_id, draft jsonb null, published_at, updated_at)`: draf menu (kategori, item + Varian, grup Tambahan) yang belum di-publish; `null` = sama dengan menu terbit. Tabel `categories`, `items`, `variants`, dan `modifier_*` selalu berisi **menu terbit**, yang ditarik perangkat. Publish menulis hanya baris yang berubah dengan ID yang sama, jadi `change_seq` naik seperlunya dan hapus tetap menjadi tombstone. Penyimpanan draf berurutan per outlet lewat advisory lock.
+- `menu_imports(id, merchant_id, outlet_id, status, error, item_count, dropped_count, skipped_count, model, input_tokens, output_tokens)` dan `menu_import_photos(import_id, position, merchant_id, data bytea ≤ 2 MB)`: foto dihapus begitu selesai dibaca atau gagal; token dicatat untuk setiap panggilan, termasuk yang gagal.
 - `payment_methods(id, merchant_id, outlet_id, code, label, enabled, position)`
 - Satu katalog per outlet (sama dengan "satu menu per outlet" Tapumi); salin antar outlet = salinan independen.
 - `change_seq bigint` dari satu sequence `change_seq`, diisi trigger `bump_change_seq` pada setiap insert/update (hapus = soft delete `deleted_at`) di `outlets`, `categories`, `items`, `modifier_groups`, `staff`, dengan advisory lock per merchant supaya urutan nomor = urutan commit. Varian, pilihan Tambahan, dan tautan item–grup ditulis ulang bersama induknya. Detail pull: `OFFLINE_SYNC.md` → Pull.
-- Menghapus kategori membuat itemnya tanpa kategori; menghapus grup Tambahan melepasnya dari semua item (item ikut naik `change_seq`).
+- (Di draf, berlaku saat Publish.) Menghapus kategori membuat itemnya tanpa kategori; menghapus grup Tambahan melepasnya dari semua item (item ikut naik `change_seq`).
 
 ## Transaksi (perangkat → server, immutable setelah ditutup)
 
@@ -48,6 +50,7 @@ Draf skema awal. Semua tabel bisnis: `id uuid` (UUIDv7, dibuat klien untuk trans
 - **Dibangun (P4), migrasi `00008_refunds_reports`:** `refunds` (`approved_by`, `reference`, `flags`, tanpa `override_id`), `refund_lines`, keduanya append-only; `push_rejections` (baris push yang ditolak per perangkat); `daily_sales.tax_base`/`refunds`/`refund_amount`, `daily_item_sales.category_name`, `daily_payment_totals.refunds`/`refund_amount`.
 - **Migrasi `00009_register_advanced`:** `discount_presets`, `shift_adjustments(id, merchant_id, outlet_id, device_id, shift_id, amount, reason, staff_id, approved_by, occurred_at, received_at)` (append-only, `amount` bertanda dan tidak pernah 0), `orders.order_discount_name`, `order_lines.discount_name`.
 - **Migrasi `00012_register_gaps`:** `outlets.pin_per_transaction`/`qris_image_hash`/`logo_image_hash`, `outlet_images` (QRIS statis dan logo struk, satu per jenis per outlet), `pin_lockouts` (laporan kunci PIN dari perangkat). Room skema **v7** (`MIGRATION_6_7`): `outlet_settings.pinPerTransaction`/`qrisImageHash`/`logoImageHash`, cursor pull diulang; gambarnya berupa file di `files/outlet-images`, bukan di Room.
+- **Migrasi `00015_receipt_item_layout`:** `outlets.receipt_item_layout` ('compact' default, 'detailed', 'itemized'). Room v8 menambah kolom yang sama dan menarik ulang master data sekali.
 
 ## Room (perangkat)
 

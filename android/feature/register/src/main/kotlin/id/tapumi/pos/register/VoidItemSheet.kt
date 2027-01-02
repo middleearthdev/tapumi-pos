@@ -175,7 +175,7 @@ fun VoidItemSheet(
                         }
                     }
                     Row(
-                        Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF8F7FD), RoundedCornerShape(20.dp)).padding(18.dp),
+                        Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF6F9FE), RoundedCornerShape(20.dp)).padding(18.dp),
                         horizontalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -44,6 +44,7 @@
 - Item dan grup Tambahan dikirim utuh (Varian, pilihan, tautan grup); perangkat mengganti seluruh anaknya.
 - Staf yang dinonaktifkan atau tidak lagi ditugaskan ke outlet dikirim sebagai tombstone tanpa hash PIN; perangkat menghapusnya.
 - Penghapusan dikirim sebagai tombstone (`deleted: true`).
+- Pull hanya berisi menu yang sudah di-publish; draf menu tidak pernah dikirim ke perangkat.
 - Perubahan katalog tidak memengaruhi keranjang/open bill yang sudah berisi snapshot harga.
 
 ## Pemicu sinkron

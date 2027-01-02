@@ -57,6 +57,23 @@ class PosApiTest {
         }
 
     @Test
+    fun unreadableAnswerIsAProblemNotACrash() =
+        runTest {
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(200)
+                    .addHeader("Content-Type", "application/json")
+                    .body(
+                        """{"nextCursor":42,"hasMore":false,"categories":[],"items":[],"modifierGroups":[],"discountPresets":[],
+                        "staff":[{"id":"s1","name":"","role":"","activationPending":false,"deleted":true}]}"""
+                    )
+                    .build()
+            )
+            assertEquals(ApiResult.Problem(0, "unreadable_response", null), api().pull(0))
+        }
+
+    @Test
     fun noConnectionIsOffline() =
         runTest {
             val url = server.url("/").toString().trimEnd('/')

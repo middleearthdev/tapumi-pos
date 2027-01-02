@@ -14,12 +14,6 @@ RETURNING *;
 -- name: DeleteCategory :execrows
 UPDATE categories SET deleted_at = now() WHERE id = @id AND outlet_id = @outlet_id AND deleted_at IS NULL;
 
--- name: UncategorizeItems :exec
-UPDATE items SET category_id = NULL WHERE category_id = @category_id AND deleted_at IS NULL;
-
--- name: CategoryInOutlet :one
-SELECT EXISTS (SELECT 1 FROM categories WHERE id = @id AND outlet_id = @outlet_id AND deleted_at IS NULL);
-
 -- name: ListItems :many
 SELECT * FROM items WHERE outlet_id = @outlet_id AND deleted_at IS NULL ORDER BY position, name, id;
 
@@ -43,9 +37,6 @@ UPDATE items SET available = @available WHERE id = @id AND outlet_id = @outlet_i
 -- name: DeleteItem :execrows
 UPDATE items SET deleted_at = now() WHERE id = @id AND outlet_id = @outlet_id AND deleted_at IS NULL;
 
--- name: TouchItems :exec
-UPDATE items SET updated_at = now() WHERE id = ANY(@ids::uuid[]);
-
 -- name: ListVariantsForItems :many
 SELECT * FROM variants WHERE item_id = ANY(@item_ids::uuid[]) ORDER BY item_id, position, id;
 
@@ -67,9 +58,6 @@ DELETE FROM item_modifier_groups WHERE item_id = @item_id;
 -- name: InsertItemGroup :exec
 INSERT INTO item_modifier_groups (merchant_id, item_id, group_id, position) VALUES (app_merchant_id(), @item_id, @group_id, @position);
 
--- name: CountGroupsInOutlet :one
-SELECT count(*) FROM modifier_groups WHERE id = ANY(@ids::uuid[]) AND outlet_id = @outlet_id AND deleted_at IS NULL;
-
 -- name: ListModifierGroups :many
 SELECT * FROM modifier_groups WHERE outlet_id = @outlet_id AND deleted_at IS NULL ORDER BY position, name, id;
 
@@ -88,9 +76,6 @@ RETURNING *;
 
 -- name: DeleteModifierGroup :execrows
 UPDATE modifier_groups SET deleted_at = now() WHERE id = @id AND outlet_id = @outlet_id AND deleted_at IS NULL;
-
--- name: ItemsUsingGroup :many
-SELECT item_id FROM item_modifier_groups WHERE group_id = @group_id;
 
 -- name: UnlinkGroup :exec
 DELETE FROM item_modifier_groups WHERE group_id = @group_id;

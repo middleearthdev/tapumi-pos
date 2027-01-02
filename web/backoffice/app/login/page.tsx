@@ -14,7 +14,7 @@ const errors: Record<string, string> = {
 
 function DevLogin() {
   const router = useRouter();
-  const [email, setEmail] = useState("owner@kopisenja.test");
+  const [email, setEmail] = useState("owner@rawabelong.test");
   const [error, setError] = useState("");
 
   async function submit(e: React.FormEvent) {

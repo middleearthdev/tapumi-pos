@@ -9,7 +9,6 @@
     <string name="pin_help">Masukkan PIN 6 angka kamu.</string>
     <string name="staff_empty_title">No staff yet</string>
     <string name="staff_empty_message">Data staf belum ada di perangkat ini. Pastikan perangkat online sebentar supaya data outlet terunduh, atau tambahkan staf di backoffice → Team.</string>
-    <string name="staff_no_pin">%1$s belum punya PIN. Minta owner membuat kode PIN di backoffice → Team.</string>
     <string name="role_owner">Owner</string>
     <string name="role_manager">Manager</string>
     <string name="role_cashier">Cashier</string>
@@ -18,8 +17,9 @@
     <string name="pin_wrong">PIN salah. Sisa %1$d percobaan sebelum dikunci 15 menit.</string>
     <string name="pin_locked">Terlalu banyak PIN salah. Coba lagi pukul %1$s, atau minta manager membantu.</string>
     <string name="pin_unavailable">PIN ini sudah tidak berlaku. Minta owner membuat kode PIN baru.</string>
+    <string name="pin_new_code">Punya kode baru?</string>
     <string name="activation_title">Create PIN untuk %1$s</string>
-    <string name="activation_help">Masukkan kode 8 angka dari owner, lalu buat PIN 6 angka yang mudah kamu ingat. Jangan pakai angka yang sama semua. Langkah ini butuh internet.</string>
+    <string name="activation_help">Minta kode 8 angka ke owner, lalu buat PIN 6 angka yang mudah kamu ingat. Jangan pakai angka yang sama semua. Langkah ini butuh internet.</string>
     <string name="activation_code">Kode dari owner</string>
     <string name="activation_new_pin">PIN baru</string>
     <string name="activation_confirm_pin">Ulangi PIN</string>
@@ -28,6 +28,8 @@
     <string name="activation_error_mismatch">PIN tidak sama. Ketik ulang.</string>
     <string name="activation_error_offline">Perangkat tidak terhubung ke internet. Cek Wi-Fi, lalu coba lagi.</string>
     <string name="activation_error_code">Kode tidak cocok atau sudah tidak berlaku. Minta owner membuat kode baru.</string>
+    <string name="activation_error_tries">Terlalu banyak percobaan. Tunggu 10 menit, lalu coba lagi.</string>
+    <string name="activation_back">Back to PIN</string>
     <string name="activation_error_weak">PIN harus 6 angka dan tidak boleh angka yang sama semua.</string>
     <string name="activation_error_failed">PIN belum tersimpan. Coba lagi sebentar lagi.</string>
 </resources>

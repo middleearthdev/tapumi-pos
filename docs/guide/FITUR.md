@@ -29,10 +29,10 @@ Keadaan per 28 Desember 2026.
 |---|---|
 | Overview | Uang diterima, transaksi, rata-rata, void, dan refund hari ini |
 | Reports | Summary, Sales by item, Payment methods, Shifts, Voids & refunds, Hourly, Tax. Bisa Export CSV |
-| Menu | Item, kategori, Varian, Tambahan, diskon, Mark unavailable |
+| Menu | Item, kategori, Varian, Tambahan, diskon, Mark unavailable. Perubahan jadi draf sampai Publish. Bisa diisi dari foto menu |
 | Cashiers & Devices | Tambah kasir, kode PIN, pasang dan cabut tablet |
 | Team | Tambah manajer |
-| Settings | Pajak, service charge, alur kasir, metode bayar, QRIS, logo, struk |
+| Settings | Pajak, service charge, alur kasir, metode bayar, QRIS, logo, struk dengan preview 58 dan 80 mm |
 
 ## Belum bisa
 

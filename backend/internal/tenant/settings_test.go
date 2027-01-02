@@ -50,6 +50,7 @@ func TestNormalizeErrors(t *testing.T) {
 		{"paymentMethods", func(s *Settings) { s.PaymentMethods = []string{"cash", "card_number"} }},
 		{"cashOutLimit", func(s *Settings) { s.CashOutLimit = -1 }},
 		{"idleLockMinutes", func(s *Settings) { s.IdleLockMinutes = 0 }},
+		{"receiptItemLayout", func(s *Settings) { l := "fancy"; s.ReceiptItemLayout = &l }},
 		{"idleLockMinutes", func(s *Settings) { s.IdleLockMinutes = 61 }},
 		{"businessDayStartsAt", func(s *Settings) { s.BusinessDayStartsAt = "24:00" }},
 		{"businessDayStartsAt", func(s *Settings) { s.BusinessDayStartsAt = "4:00" }},

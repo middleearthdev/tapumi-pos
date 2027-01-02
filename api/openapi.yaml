@@ -239,7 +239,8 @@ paths:
     get:
       operationId: getCatalog
       tags: [catalog]
-      summary: Categories, items and Tambahan groups of an outlet
+      summary: The menu as the owner edits it, draft included
+      description: Category, item and Tambahan writes go to the draft; devices see them after publishMenu. Availability and discounts apply at once.
       security:
         - ownerSession: []
       responses:
@@ -540,7 +541,7 @@ paths:
     put:
       operationId: setItemAvailability
       tags: [catalog]
-      summary: Mark an item available or Tidak tersedia
+      summary: Mark an item available or Tidak tersedia, at once and outside the draft
       security:
         - ownerSession: []
       parameters:
@@ -560,6 +561,130 @@ paths:
                 $ref: "#/components/schemas/Item"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/menu-imports:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: startMenuImport
+      tags: [catalog]
+      summary: Read menu photos in the background
+      description: >-
+        The items land in the menu draft, never in the published menu. Photos are deleted once they are read.
+        At most 10 imports per outlet per hour.
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuImportInput"
+      responses:
+        "202":
+          description: Queued; poll getMenuImport
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuImport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/menu-imports/{importId}:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: importId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      operationId: getMenuImport
+      tags: [catalog]
+      summary: Status of an import
+      security:
+        - ownerSession: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuImport"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/menu/publish:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: publishMenu
+      tags: [catalog]
+      summary: Send the menu draft to the outlet's devices
+      description: Only what changed is written, with the same ids. Without a draft nothing happens. A menu without items is refused with 409 menu_empty.
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "200":
+          description: The menu after publishing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalog"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/backoffice/outlets/{outletId}/menu/draft:
+    parameters:
+      - name: outletId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    delete:
+      operationId: discardMenuDraft
+      tags: [catalog]
+      summary: Throw the draft away and go back to the published menu
+      security:
+        - ownerSession: []
+      parameters:
+        - $ref: "#/components/parameters/ClientHeader"
+      responses:
+        "200":
+          description: The published menu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalog"
         "401":
           $ref: "#/components/responses/Problem"
         "403":
@@ -1754,6 +1879,10 @@ components:
     PaymentMethodCode:
       type: string
       enum: [cash, qris_static, card_debit, card_credit, transfer]
+    ReceiptItemLayout:
+      type: string
+      enum: [compact, detailed, itemized]
+      description: How items print on the receipt; compact = quantity before the name, detailed = unit price under the name, itemized = every Tambahan with its own amount (docs/PRINTING.md).
     OutletSettingsInput:
       type: object
       required: [name, address, timezone, businessDayStartsAt, taxRateBp, taxLabel, taxInclusive, serviceRateBp, serviceTaxable, cashRoundingUnit, cashRoundingMode, manualDiscountLimitBp, receiptHeader, receiptFooter, taxNumber, counterPreset, orderTypes, orderName, paymentMethods, cashOutLimit, blindClose, idleLockMinutes]
@@ -1817,6 +1946,10 @@ components:
         pinPerTransaction:
           type: boolean
           description: Lock the register after every paid order so the next sale starts with a PIN; omitted keeps the saved value.
+        receiptItemLayout:
+          allOf:
+            - $ref: "#/components/schemas/ReceiptItemLayout"
+          description: Omitted keeps the saved value.
     OutletSettings:
       allOf:
         - $ref: "#/components/schemas/OutletSettingsInput"
@@ -1991,8 +2124,13 @@ components:
             $ref: "#/components/schemas/Modifier"
     Catalog:
       type: object
-      required: [categories, items, modifierGroups, discountPresets]
+      required: [categories, items, modifierGroups, discountPresets, photoImport, hasDraft, changes]
       properties:
+        hasDraft: {type: boolean, description: The draft differs from the published menu.}
+        changes:
+          $ref: "#/components/schemas/MenuChanges"
+        publishedAt: {type: string, format: date-time, description: Absent when the menu was never published from a draft.}
+        photoImport: {type: boolean, description: Whether this server can read menu photos.}
         categories:
           type: array
           items:
@@ -2009,6 +2147,48 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DiscountPreset"
+    MenuImportInput:
+      type: object
+      required: [photos]
+      properties:
+        photos:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: {type: string, maxLength: 2800000}
+          description: JPEG files, base64; at most 2 MB and 2048 pixels per side each.
+    MenuImportStatus:
+      type: string
+      enum: [pending, processing, succeeded, failed]
+      x-enum-varnames: [ImportPending, ImportProcessing, ImportSucceeded, ImportFailed]
+    MenuImport:
+      type: object
+      required: [id, status, itemCount, droppedCount, skippedCount]
+      properties:
+        id: {type: string, format: uuid}
+        status:
+          $ref: "#/components/schemas/MenuImportStatus"
+        error: {type: string, description: Why it failed, in Indonesian.}
+        itemCount: {type: integer, description: Items added to the draft.}
+        droppedCount: {type: integer, description: Items left out because the name or price was unreadable.}
+        skippedCount: {type: integer, description: Items that were already in the menu.}
+    MenuChanges:
+      type: object
+      description: What the draft changes compared with the published menu.
+      required: [addedItems, updatedItems, removedItems, structure, modifierGroups]
+      properties:
+        addedItems:
+          type: array
+          items: {type: string, format: uuid}
+        updatedItems:
+          type: array
+          items: {type: string, format: uuid}
+        removedItems:
+          type: array
+          description: Names of published items that the draft deletes.
+          items: {type: string}
+        structure: {type: boolean, description: "Categories, their order, item order or an item's category changed."}
+        modifierGroups: {type: boolean, description: Tambahan groups changed.}
     DiscountPresetInput:
       type: object
       description: A discount the owner allows without a manager PIN (docs/ORDERS.md).

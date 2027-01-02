@@ -149,7 +149,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Categories, items and Tambahan groups of an outlet */
+        /**
+         * The menu as the owner edits it, draft included
+         * @description Category, item and Tambahan writes go to the draft; devices see them after publishMenu. Availability and discounts apply at once.
+         */
         get: operations["getCatalog"];
         put?: never;
         post?: never;
@@ -293,10 +296,93 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Mark an item available or Tidak tersedia */
+        /** Mark an item available or Tidak tersedia, at once and outside the draft */
         put: operations["setItemAvailability"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/menu-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read menu photos in the background
+         * @description The items land in the menu draft, never in the published menu. Photos are deleted once they are read. At most 10 imports per outlet per hour.
+         */
+        post: operations["startMenuImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/menu-imports/{importId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                importId: string;
+            };
+            cookie?: never;
+        };
+        /** Status of an import */
+        get: operations["getMenuImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/menu/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the menu draft to the outlet's devices
+         * @description Only what changed is written, with the same ids. Without a draft nothing happens. A menu without items is refused with 409 menu_empty.
+         */
+        post: operations["publishMenu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/backoffice/outlets/{outletId}/menu/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Throw the draft away and go back to the published menu */
+        delete: operations["discardMenuDraft"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1076,6 +1162,11 @@ export interface components {
         OrderNameMode: "off" | "optional" | "required";
         /** @enum {string} */
         PaymentMethodCode: "cash" | "qris_static" | "card_debit" | "card_credit" | "transfer";
+        /**
+         * @description How items print on the receipt; compact = quantity before the name, detailed = unit price under the name, itemized = every Tambahan with its own amount (docs/PRINTING.md).
+         * @enum {string}
+         */
+        ReceiptItemLayout: "compact" | "detailed" | "itemized";
         OutletSettingsInput: {
             name: string;
             address: string;
@@ -1106,6 +1197,8 @@ export interface components {
             idleLockMinutes: number;
             /** @description Lock the register after every paid order so the next sale starts with a PIN; omitted keeps the saved value. */
             pinPerTransaction?: boolean;
+            /** @description Omitted keeps the saved value. */
+            receiptItemLayout?: components["schemas"]["ReceiptItemLayout"];
         };
         OutletSettings: components["schemas"]["OutletSettingsInput"] & {
             /** Format: uuid */
@@ -1222,10 +1315,50 @@ export interface components {
             modifiers: components["schemas"]["Modifier"][];
         };
         Catalog: {
+            /** @description The draft differs from the published menu. */
+            hasDraft: boolean;
+            changes: components["schemas"]["MenuChanges"];
+            /**
+             * Format: date-time
+             * @description Absent when the menu was never published from a draft.
+             */
+            publishedAt?: string;
+            /** @description Whether this server can read menu photos. */
+            photoImport: boolean;
             categories: components["schemas"]["Category"][];
             items: components["schemas"]["Item"][];
             modifierGroups: components["schemas"]["ModifierGroup"][];
             discountPresets: components["schemas"]["DiscountPreset"][];
+        };
+        MenuImportInput: {
+            /** @description JPEG files, base64; at most 2 MB and 2048 pixels per side each. */
+            photos: string[];
+        };
+        /** @enum {string} */
+        MenuImportStatus: "pending" | "processing" | "succeeded" | "failed";
+        MenuImport: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["MenuImportStatus"];
+            /** @description Why it failed */
+            error?: string;
+            /** @description Items added to the draft. */
+            itemCount: number;
+            /** @description Items left out because the name or price was unreadable. */
+            droppedCount: number;
+            /** @description Items that were already in the menu. */
+            skippedCount: number;
+        };
+        /** @description What the draft changes compared with the published menu. */
+        MenuChanges: {
+            addedItems: string[];
+            updatedItems: string[];
+            /** @description Names of published items that the draft deletes. */
+            removedItems: string[];
+            /** @description Categories, their order, item order or an item's category changed. */
+            structure: boolean;
+            /** @description Tambahan groups changed. */
+            modifierGroups: boolean;
         };
         /** @description A discount the owner allows without a manager PIN (docs/ORDERS.md). */
         DiscountPresetInput: {
@@ -2655,6 +2788,122 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    startMenuImport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuImportInput"];
+            };
+        };
+        responses: {
+            /** @description Queued; poll getMenuImport */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuImport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    getMenuImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuImport"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    publishMenu: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The menu after publishing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    discardMenuDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md). */
+                "X-Pos-Client": components["parameters"]["ClientHeader"];
+            };
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The published menu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
+            };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];

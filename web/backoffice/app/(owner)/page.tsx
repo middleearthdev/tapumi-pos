@@ -37,7 +37,7 @@ function Today({ outlet }: { outlet: Outlet }) {
         <Link href="/reports">Open reports</Link>
       </div>
       <div className="grid-kpi">
-        <Kpi icon="wallet" tone="purple" label="Diterima setelah refund" value={show((t) => formatRupiah(t.received))} />
+        <Kpi icon="wallet" tone="brand" label="Diterima setelah refund" value={show((t) => formatRupiah(t.received))} />
         <Kpi icon="file" tone="blue" label="Transaksi" value={show((t) => t.orders.toLocaleString("id-ID"))} />
         <Kpi icon="chart" tone="green" label="Rata-rata per transaksi" value={show((t) => formatRupiah(t.average))} />
         <Kpi icon="refresh" tone="orange" label="Void dan refund" value={show((t) => `${t.voids} void, ${t.refunds} refund`)} />

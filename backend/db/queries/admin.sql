@@ -74,10 +74,10 @@ ORDER BY m.disabled_at IS NOT NULL, m.name, m.id;
 SELECT * FROM merchants WHERE id = @id FOR UPDATE;
 
 -- name: InsertMerchant :exec
-INSERT INTO merchants (id, name, owner_phone) VALUES (@id, @name, @owner_phone);
+INSERT INTO merchants (id, name, owner_phone_enc, owner_phone_hash) VALUES (@id, @name, @owner_phone_enc, @owner_phone_hash);
 
 -- name: SetOwnerPhone :exec
-UPDATE merchants SET owner_phone = @owner_phone, updated_at = now() WHERE id = @id;
+UPDATE merchants SET owner_phone_enc = @owner_phone_enc, owner_phone_hash = @owner_phone_hash, updated_at = now() WHERE id = @id;
 
 -- name: AdminUpdateMerchant :exec
 UPDATE merchants SET name = @name, disabled_at = @disabled_at, updated_at = now() WHERE id = @id;

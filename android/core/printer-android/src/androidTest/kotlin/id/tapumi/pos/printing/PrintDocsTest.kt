@@ -84,8 +84,8 @@ class PrintDocsTest {
 
             val receipt = ReceiptRenderer.render(docs.receipt(o.id, ReceiptKind.Sale)!!, Paper.Mm58, openDrawer = true)
             val text = receipt.preview()
-            assertTrue(text, text.contains("2x Kopi Susu            Rp50.000"))
-            assertTrue(text, text.contains("   + Less sugar"))
+            assertTrue(text, text.contains("2x Kopi Susu, Large     Rp50.000"))
+            assertTrue(text, text.contains("   Less sugar"))
             assertTrue(text, text.contains("PBJT 10%                 Rp5.000"))
             assertTrue(text, text.contains("TOTAL                   Rp55.000"))
             assertTrue(text, text.contains("Tunai                   Rp60.000"))
@@ -95,6 +95,11 @@ class PrintDocsTest {
 
             val copy = ReceiptRenderer.render(docs.receipt(o.id, ReceiptKind.Copy)!!, Paper.Mm80).preview()
             assertTrue(copy.contains("SALINAN"))
+
+            db.outletSettings().upsert(db.outletSettings().get()!!.copy(receiptItemLayout = "detailed"))
+            val detailed = ReceiptRenderer.render(docs.receipt(o.id, ReceiptKind.Sale)!!, Paper.Mm58).preview()
+            val lines = "Kopi Susu, Large\n  Less sugar\n  Catatan: Es dipisah\n  2 x Rp25.000          Rp50.000"
+            assertTrue(detailed, detailed.contains(lines))
 
             val ticket = KitchenTicketRenderer.render(docs.kitchenTicket(o.id)!!, Paper.Mm58).preview()
             assertTrue(ticket, ticket.contains("#1"))

@@ -5,7 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -23,36 +25,36 @@ var ErrNotFound = errors.New("catalog: not found")
 // MaxPrice is a sanity cap per Varian or Tambahan, Rp100.000.000.
 const MaxPrice int64 = 100_000_000
 
-// Category groups items on the register.
+// Category groups items on the register; the JSON names are the stored draft format.
 type Category struct {
-	ID       uuid.UUID
-	Name     string
-	Position int
-	Deleted  bool
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Position int       `json:"position"`
+	Deleted  bool      `json:"-"`
 }
 
 // Variant is one sellable price of an item; an item without Varian has one with an empty name.
 type Variant struct {
-	ID    uuid.UUID
-	Name  string
-	Price int64
+	ID    uuid.UUID `json:"id"`
+	Name  string    `json:"name"`
+	Price int64     `json:"price"`
 }
 
 // Item is an item with its Varian and linked Tambahan groups.
 type Item struct {
-	ID             uuid.UUID
-	CategoryID     *uuid.UUID
-	Name           string
-	Description    string
-	SKU            string
-	Barcode        string
-	Taxable        bool
-	ServiceApplies bool
-	Position       int
-	Available      bool
-	Variants       []Variant
-	GroupIDs       []uuid.UUID
-	Deleted        bool
+	ID             uuid.UUID   `json:"id"`
+	CategoryID     *uuid.UUID  `json:"categoryId,omitempty"`
+	Name           string      `json:"name"`
+	Description    string      `json:"description"`
+	SKU            string      `json:"sku"`
+	Barcode        string      `json:"barcode"`
+	Taxable        bool        `json:"taxable"`
+	ServiceApplies bool        `json:"serviceApplies"`
+	Position       int         `json:"position"`
+	Available      bool        `json:"available"`
+	Variants       []Variant   `json:"variants"`
+	GroupIDs       []uuid.UUID `json:"groupIds"`
+	Deleted        bool        `json:"-"`
 }
 
 // VariantInput keeps an existing Varian when ID belongs to the item.
@@ -78,10 +80,10 @@ type ItemInput struct {
 
 // Modifier is one Tambahan option.
 type Modifier struct {
-	ID        uuid.UUID
-	Name      string
-	Price     int64
-	Available bool
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Price     int64     `json:"price"`
+	Available bool      `json:"available"`
 }
 
 // ModifierInput keeps an existing option when ID belongs to the group.
@@ -94,13 +96,13 @@ type ModifierInput struct {
 
 // Group is a Tambahan group with min/max choices.
 type Group struct {
-	ID        uuid.UUID
-	Name      string
-	MinSelect int
-	MaxSelect int
-	Position  int
-	Modifiers []Modifier
-	Deleted   bool
+	ID        uuid.UUID  `json:"id"`
+	Name      string     `json:"name"`
+	MinSelect int        `json:"minSelect"`
+	MaxSelect int        `json:"maxSelect"`
+	Position  int        `json:"position"`
+	Modifiers []Modifier `json:"modifiers"`
+	Deleted   bool       `json:"-"`
 }
 
 // GroupInput is what the backoffice sends for a Tambahan group.
@@ -112,12 +114,13 @@ type GroupInput struct {
 	Modifiers []ModifierInput
 }
 
-// Catalog is the whole live menu of one outlet.
+// Catalog is the menu of one outlet as the owner edits it: the draft when there is one, else the published menu.
 type Catalog struct {
-	Categories []Category
-	Items      []Item
-	Groups     []Group
-	Presets    []Preset
+	Content
+	Presets []Preset
+	// Diff is what publishing would change.
+	Diff        Diff
+	PublishedAt *time.Time
 }
 
 // Service reads and writes the catalog inside the request merchant.
@@ -141,40 +144,28 @@ func outletExists(ctx context.Context, q *dbq.Queries, outletID uuid.UUID) error
 	return nil
 }
 
-// Get returns the live catalog of an outlet.
+// Get returns the menu being edited and the live discounts.
 func (s *Service) Get(ctx context.Context, outletID uuid.UUID) (Catalog, error) {
 	var c Catalog
 	err := s.tx(ctx, func(q *dbq.Queries) error {
-		if err := outletExists(ctx, q, outletID); err != nil {
-			return err
-		}
-		cats, err := q.ListCategories(ctx, outletID)
-		if err != nil {
-			return err
-		}
-		for _, r := range cats {
-			c.Categories = append(c.Categories, categoryFrom(r))
-		}
-		items, err := q.ListItems(ctx, outletID)
-		if err != nil {
-			return err
-		}
-		if c.Items, err = withChildren(ctx, q, items); err != nil {
-			return err
-		}
-		groups, err := q.ListModifierGroups(ctx, outletID)
-		if err != nil {
-			return err
-		}
-		if c.Groups, err = groupsWithModifiers(ctx, q, groups); err != nil {
-			return err
-		}
-		presets, err := q.ListDiscountPresets(ctx, outletID)
-		for _, r := range presets {
-			c.Presets = append(c.Presets, presetFrom(r))
-		}
+		var err error
+		c, err = get(ctx, q, outletID)
 		return err
 	})
+	return c, err
+}
+
+func get(ctx context.Context, q *dbq.Queries, outletID uuid.UUID) (Catalog, error) {
+	m, err := loadMenu(ctx, q, outletID)
+	if err != nil {
+		return Catalog{}, err
+	}
+	c := Catalog{Content: m.draft, Diff: diff(m.live, m.draft), PublishedAt: m.publishedAt}
+	c.sort()
+	presets, err := q.ListDiscountPresets(ctx, outletID)
+	for _, r := range presets {
+		c.Presets = append(c.Presets, presetFrom(r))
+	}
 	return c, err
 }
 
@@ -244,7 +235,7 @@ func nonNil[T any](s []T) []T {
 	return s
 }
 
-// SaveCategory creates (id nil) or updates a category.
+// SaveCategory creates (id nil) or updates a category in the draft.
 func (s *Service) SaveCategory(ctx context.Context, outletID uuid.UUID, id *uuid.UUID, name string, position int) (Category, error) {
 	name = strings.TrimSpace(name)
 	var c validate.Collector
@@ -252,35 +243,37 @@ func (s *Service) SaveCategory(ctx context.Context, outletID uuid.UUID, id *uuid
 	if err := c.Err(); err != nil {
 		return Category{}, err
 	}
-	var out Category
-	err := s.tx(ctx, func(q *dbq.Queries) error {
-		if err := outletExists(ctx, q, outletID); err != nil {
-			return err
-		}
-		var r dbq.Category
-		var err error
+	out := Category{ID: ids.New(), Name: name, Position: position}
+	err := s.edit(ctx, outletID, func(m *Content) error {
 		if id == nil {
-			r, err = q.InsertCategory(ctx, dbq.InsertCategoryParams{ID: ids.New(), OutletID: outletID, Name: name, Position: int32(position)}) //nolint:gosec // positions are small
-		} else {
-			r, err = q.UpdateCategory(ctx, dbq.UpdateCategoryParams{ID: *id, OutletID: outletID, Name: name, Position: int32(position)}) //nolint:gosec // positions are small
+			m.Categories = append(m.Categories, out)
+			return nil
 		}
-		out = categoryFrom(r)
-		return err
+		i := m.category(*id)
+		if i < 0 {
+			return ErrNotFound
+		}
+		out.ID = *id
+		m.Categories[i] = out
+		return nil
 	})
 	return out, err
 }
 
-// DeleteCategory soft-deletes a category; its items stay without a category.
+// DeleteCategory removes a category from the draft; its items stay without a category.
 func (s *Service) DeleteCategory(ctx context.Context, outletID, id uuid.UUID) error {
-	return s.tx(ctx, func(q *dbq.Queries) error {
-		n, err := q.DeleteCategory(ctx, dbq.DeleteCategoryParams{ID: id, OutletID: outletID})
-		if err != nil {
-			return err
-		}
-		if n == 0 {
+	return s.edit(ctx, outletID, func(m *Content) error {
+		i := m.category(id)
+		if i < 0 {
 			return ErrNotFound
 		}
-		return q.UncategorizeItems(ctx, uuid.NullUUID{UUID: id, Valid: true})
+		m.Categories = slices.Delete(m.Categories, i, i+1)
+		for j := range m.Items {
+			if c := m.Items[j].CategoryID; c != nil && *c == id {
+				m.Items[j].CategoryID = nil
+			}
+		}
+		return nil
 	})
 }
 
@@ -333,120 +326,90 @@ func normalizeItem(in ItemInput) (ItemInput, error) {
 	return in, c.Err()
 }
 
-// SaveItem creates (id nil) or replaces an item with its Varian and Tambahan links.
+// SaveItem creates (id nil) or replaces an item in the draft; Varian ids of the item are kept so reports stay grouped.
 func (s *Service) SaveItem(ctx context.Context, outletID uuid.UUID, id *uuid.UUID, in ItemInput) (Item, error) {
 	in, err := normalizeItem(in)
 	if err != nil {
 		return Item{}, err
 	}
 	var out Item
-	err = s.tx(ctx, func(q *dbq.Queries) error {
-		if err := outletExists(ctx, q, outletID); err != nil {
-			return err
-		}
+	err = s.edit(ctx, outletID, func(m *Content) error {
 		var c validate.Collector
-		if in.CategoryID != nil {
-			ok, err := q.CategoryInOutlet(ctx, dbq.CategoryInOutletParams{ID: *in.CategoryID, OutletID: outletID})
-			if err != nil {
-				return err
-			}
-			if !ok {
-				c.Add("categoryId", "Kategori tidak ditemukan.")
-			}
+		if in.CategoryID != nil && m.category(*in.CategoryID) < 0 {
+			c.Add("categoryId", "Kategori tidak ditemukan.")
 		}
-		if len(in.GroupIDs) > 0 {
-			n, err := q.CountGroupsInOutlet(ctx, dbq.CountGroupsInOutletParams{Ids: in.GroupIDs, OutletID: outletID})
-			if err != nil {
-				return err
-			}
-			if int(n) != len(in.GroupIDs) {
+		for _, g := range in.GroupIDs {
+			if m.group(g) < 0 {
 				c.Add("modifierGroupIds", "Grup Tambahan tidak ditemukan.")
 			}
 		}
 		if err := c.Err(); err != nil {
 			return err
 		}
-		pos := int32(in.Position) //nolint:gosec // positions are small
-		var r dbq.Item
-		var err error
+		out = Item{
+			ID: ids.New(), CategoryID: in.CategoryID, Name: in.Name, Description: in.Description, SKU: in.SKU, Barcode: in.Barcode,
+			Taxable: in.Taxable, ServiceApplies: in.ServiceApplies, Position: in.Position, Available: true, GroupIDs: nonNil(in.GroupIDs),
+		}
 		existing := map[uuid.UUID]bool{}
-		if id == nil {
-			r, err = q.InsertItem(ctx, dbq.InsertItemParams{
-				ID: ids.New(), OutletID: outletID, CategoryID: toNull(in.CategoryID), Name: in.Name, Description: in.Description,
-				Sku: in.SKU, Barcode: in.Barcode, Taxable: in.Taxable, ServiceApplies: in.ServiceApplies, Position: pos,
-			})
-		} else {
-			r, err = q.UpdateItem(ctx, dbq.UpdateItemParams{
-				ID: *id, OutletID: outletID, CategoryID: toNull(in.CategoryID), Name: in.Name, Description: in.Description,
-				Sku: in.SKU, Barcode: in.Barcode, Taxable: in.Taxable, ServiceApplies: in.ServiceApplies, Position: pos,
-			})
-			if err == nil {
-				var vs []dbq.Variant
-				vs, err = q.ListVariantsForItems(ctx, []uuid.UUID{*id})
-				for _, v := range vs {
-					existing[v.ID] = true
-				}
+		at := -1
+		if id != nil {
+			if at = m.item(*id); at < 0 {
+				return ErrNotFound
+			}
+			out.ID, out.Available = *id, m.Items[at].Available
+			for _, v := range m.Items[at].Variants {
+				existing[v.ID] = true
 			}
 		}
-		if err != nil {
-			return err
-		}
-		keep := make([]uuid.UUID, 0, len(in.Variants))
-		for i, v := range in.Variants {
+		for _, v := range in.Variants {
 			vid := ids.New()
 			if v.ID != nil && existing[*v.ID] {
 				vid = *v.ID
+				delete(existing, vid)
 			}
-			keep = append(keep, vid)
-			if err := q.UpsertVariant(ctx, dbq.UpsertVariantParams{ID: vid, ItemID: r.ID, Name: v.Name, Price: v.Price, Position: int32(i)}); err != nil { //nolint:gosec // at most 20
-				return err
-			}
+			out.Variants = append(out.Variants, Variant{ID: vid, Name: v.Name, Price: v.Price})
 		}
-		if err := q.DeleteVariantsExcept(ctx, dbq.DeleteVariantsExceptParams{ItemID: r.ID, Keep: keep}); err != nil {
-			return err
+		if at < 0 {
+			m.Items = append(m.Items, out)
+		} else {
+			m.Items[at] = out
 		}
-		if err := q.DeleteItemGroups(ctx, r.ID); err != nil {
-			return err
-		}
-		for i, g := range in.GroupIDs {
-			if err := q.InsertItemGroup(ctx, dbq.InsertItemGroupParams{ItemID: r.ID, GroupID: g, Position: int32(i)}); err != nil { //nolint:gosec // at most 20
-				return err
-			}
-		}
-		items, err := withChildren(ctx, q, []dbq.Item{r})
-		if err == nil {
-			out = items[0]
-		}
-		return err
+		return nil
 	})
 	return out, err
 }
 
-// SetAvailable marks an item available or "Tidak tersedia".
+// SetAvailable marks an item available or "Tidak tersedia"; a published item changes at once, outside the draft.
 func (s *Service) SetAvailable(ctx context.Context, outletID, id uuid.UUID, available bool) (Item, error) {
 	var out Item
-	err := s.tx(ctx, func(q *dbq.Queries) error {
-		r, err := q.SetItemAvailable(ctx, dbq.SetItemAvailableParams{ID: id, OutletID: outletID, Available: available})
-		if err != nil {
-			return err
+	err := s.edit(ctx, outletID, func(m *Content) error {
+		i := m.item(id)
+		if i < 0 {
+			return ErrNotFound
 		}
-		items, err := withChildren(ctx, q, []dbq.Item{r})
-		if err == nil {
-			out = items[0]
+		m.Items[i].Available = available
+		out = m.Items[i]
+		return nil
+	}, func(ctx context.Context, q *dbq.Queries) error {
+		_, err := q.SetItemAvailable(ctx, dbq.SetItemAvailableParams{ID: id, OutletID: outletID, Available: available})
+		if errors.Is(err, pgx.ErrNoRows) {
+			// not published yet: the draft carries it
+			return nil
 		}
 		return err
 	})
 	return out, err
 }
 
-// DeleteItem soft-deletes an item; past orders keep their snapshot.
+// DeleteItem removes an item from the draft; past orders keep their snapshot.
 func (s *Service) DeleteItem(ctx context.Context, outletID, id uuid.UUID) error {
-	return s.tx(ctx, func(q *dbq.Queries) error {
-		n, err := q.DeleteItem(ctx, dbq.DeleteItemParams{ID: id, OutletID: outletID})
-		if err == nil && n == 0 {
+	return s.edit(ctx, outletID, func(m *Content) error {
+		i := m.item(id)
+		if i < 0 {
 			return ErrNotFound
 		}
-		return err
+		m.Items = slices.Delete(m.Items, i, i+1)
+		return nil
 	})
 }
 
@@ -490,77 +453,56 @@ func normalizeGroup(in GroupInput) (GroupInput, error) {
 	return in, c.Err()
 }
 
-// SaveGroup creates (id nil) or replaces a Tambahan group; items using it are re-sent to devices.
+// SaveGroup creates (id nil) or replaces a Tambahan group in the draft.
 func (s *Service) SaveGroup(ctx context.Context, outletID uuid.UUID, id *uuid.UUID, in GroupInput) (Group, error) {
 	in, err := normalizeGroup(in)
 	if err != nil {
 		return Group{}, err
 	}
 	var out Group
-	err = s.tx(ctx, func(q *dbq.Queries) error {
-		if err := outletExists(ctx, q, outletID); err != nil {
-			return err
-		}
-		var r dbq.ModifierGroup
-		var err error
+	err = s.edit(ctx, outletID, func(m *Content) error {
+		out = Group{ID: ids.New(), Name: in.Name, MinSelect: in.MinSelect, MaxSelect: in.MaxSelect, Position: in.Position}
 		existing := map[uuid.UUID]bool{}
-		minSel, maxSel, pos := int32(in.MinSelect), int32(in.MaxSelect), int32(in.Position) //nolint:gosec // bounded above
-		if id == nil {
-			r, err = q.InsertModifierGroup(ctx, dbq.InsertModifierGroupParams{ID: ids.New(), OutletID: outletID, Name: in.Name, MinSelect: minSel, MaxSelect: maxSel, Position: pos})
-		} else {
-			r, err = q.UpdateModifierGroup(ctx, dbq.UpdateModifierGroupParams{ID: *id, OutletID: outletID, Name: in.Name, MinSelect: minSel, MaxSelect: maxSel, Position: pos})
-			if err == nil {
-				var ms []dbq.Modifier
-				ms, err = q.ListModifiersForGroups(ctx, []uuid.UUID{*id})
-				for _, m := range ms {
-					existing[m.ID] = true
-				}
+		at := -1
+		if id != nil {
+			if at = m.group(*id); at < 0 {
+				return ErrNotFound
+			}
+			out.ID = *id
+			for _, x := range m.Groups[at].Modifiers {
+				existing[x.ID] = true
 			}
 		}
-		if err != nil {
-			return err
-		}
-		keep := make([]uuid.UUID, 0, len(in.Modifiers))
-		for i, m := range in.Modifiers {
+		for _, x := range in.Modifiers {
 			mid := ids.New()
-			if m.ID != nil && existing[*m.ID] {
-				mid = *m.ID
+			if x.ID != nil && existing[*x.ID] {
+				mid = *x.ID
+				delete(existing, mid)
 			}
-			keep = append(keep, mid)
-			if err := q.UpsertModifier(ctx, dbq.UpsertModifierParams{ID: mid, GroupID: r.ID, Name: m.Name, Price: m.Price, Available: m.Available, Position: int32(i)}); err != nil { //nolint:gosec // at most 30
-				return err
-			}
+			out.Modifiers = append(out.Modifiers, Modifier{ID: mid, Name: x.Name, Price: x.Price, Available: x.Available})
 		}
-		if err := q.DeleteModifiersExcept(ctx, dbq.DeleteModifiersExceptParams{GroupID: r.ID, Keep: keep}); err != nil {
-			return err
+		if at < 0 {
+			m.Groups = append(m.Groups, out)
+		} else {
+			m.Groups[at] = out
 		}
-		groups, err := groupsWithModifiers(ctx, q, []dbq.ModifierGroup{r})
-		if err == nil {
-			out = groups[0]
-		}
-		return err
+		return nil
 	})
 	return out, err
 }
 
-// DeleteGroup soft-deletes a Tambahan group and unlinks it from items.
+// DeleteGroup removes a Tambahan group from the draft and unlinks it from items.
 func (s *Service) DeleteGroup(ctx context.Context, outletID, id uuid.UUID) error {
-	return s.tx(ctx, func(q *dbq.Queries) error {
-		n, err := q.DeleteModifierGroup(ctx, dbq.DeleteModifierGroupParams{ID: id, OutletID: outletID})
-		if err != nil {
-			return err
-		}
-		if n == 0 {
+	return s.edit(ctx, outletID, func(m *Content) error {
+		i := m.group(id)
+		if i < 0 {
 			return ErrNotFound
 		}
-		items, err := q.ItemsUsingGroup(ctx, id)
-		if err != nil {
-			return err
+		m.Groups = slices.Delete(m.Groups, i, i+1)
+		for j := range m.Items {
+			m.Items[j].GroupIDs = slices.DeleteFunc(m.Items[j].GroupIDs, func(g uuid.UUID) bool { return g == id })
 		}
-		if err := q.UnlinkGroup(ctx, id); err != nil {
-			return err
-		}
-		return q.TouchItems(ctx, items)
+		return nil
 	})
 }
 

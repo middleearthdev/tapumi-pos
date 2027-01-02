@@ -54,6 +54,7 @@ Setelah mengupload QRIS, scan sekali dari layar tablet dan pastikan nama usahany
 | Manual discount without PIN | Diskon manual di atas batas ini butuh PIN manajer. 0 berarti selalu butuh PIN |
 | Cash out without PIN | Kas keluar di atas jumlah ini butuh PIN manajer |
 | Kasir menghitung laci tanpa melihat kas seharusnya | Sebaiknya tetap menyala, supaya hitungan kasir jujur |
+| Item layout | Susunan item di struk: Ringkas, Rinci (ada harga satuan), atau Tambahan terpisah. Lihat hasilnya di Preview |
 | Receipt logo, header, footer | Tampil di struk. Logo dicetak hitam putih, jadi pilih yang garisnya tebal |
 
 ## 3. Isi menu
@@ -66,6 +67,11 @@ Buka **Menu**.
 2. Pilih **Add item**, isi nama, kategori, dan harga.
 3. Satu harga saja? Biarkan nama Varian kosong. Lebih dari satu? Pilih **Add Varian** dan beri nama masing-masing, misalnya Regular dan Large.
 4. Centang grup Tambahan yang berlaku, lalu pilih **Save item**.
+5. Pilih **Publish**. Sebelum itu semua perubahan masih draf dan tablet kasir memakai menu lama.
+
+**Punya menu di kertas?** Pilih **Import from photo**, lalu pilih atau foto sampai 5 halaman menu. Item, harga, dan Varian terisi otomatis di draf dengan tanda Baru. Periksa nama dan harganya sebelum Publish. Tambahan seperti topping tidak ikut terbaca, jadi buat sendiri di tab Tambahan.
+
+**Salah ubah?** Pilih **View changes**, lalu **Discard draft** untuk kembali ke menu yang sedang dipakai tablet.
 
 ![Tambah item](images/web-add-item.webp)
 
@@ -73,11 +79,11 @@ Buka **Menu**.
 
 ![Tambahan](images/web-tambahan.webp)
 
-**Item sedang tidak ada?** Pilih tombol **⋯** di baris item, lalu **Mark unavailable**. Item tetap terlihat di tablet dengan tanda Tidak tersedia, tetapi tidak bisa dipesan.
+**Item sedang tidak ada?** Pilih tombol **⋯** di baris item, lalu **Mark unavailable**. Item tetap terlihat di tablet dengan tanda Tidak tersedia, tetapi tidak bisa dipesan. Tanda ini langsung berlaku, tanpa Publish.
 
 ![Aksi item](images/web-item-menu.webp)
 
-**Diskon siap pakai.** Di tab Discounts, buat diskon yang boleh dipakai kasir tanpa PIN, misalnya Promo Senin 10%.
+**Diskon siap pakai.** Di tab Discounts, buat diskon yang boleh dipakai kasir tanpa PIN, misalnya Promo Senin 10%. Diskon juga langsung berlaku.
 
 ![Diskon](images/web-discounts.webp)
 

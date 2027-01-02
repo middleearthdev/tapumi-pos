@@ -11,6 +11,7 @@
     "openapi": "npm run generate -w @tapumi-pos/api-client",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present",
     "build": "npm run build -w @tapumi-pos/backoffice -w @tapumi-pos/admin"
   }
 }

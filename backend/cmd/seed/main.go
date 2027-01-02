@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"time"
@@ -37,7 +38,7 @@ var (
 const devCashierPin = "246810"
 
 // ownerEmail signs in through POST /v1/auth/dev-login (backoffice → Dev sign-in).
-const ownerEmail = "owner@kopisenja.test"
+const ownerEmail = "owner@rawabelong.test"
 
 // adminEmail signs in through POST /v1/admin/auth/dev-login (platform admin → Dev sign-in).
 const adminEmail = "admin@tapumi.test"
@@ -50,6 +51,8 @@ func main() {
 }
 
 func run() error {
+	menuOutlet := flag.String("menu-outlet", "", "only add the sample menu, as a draft, to this empty outlet")
+	flag.Parse()
 	cfg, err := config.Load(nil)
 	if err != nil {
 		return err
@@ -64,6 +67,9 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+	if *menuOutlet != "" {
+		return seedOutletMenu(ctx, pool, *menuOutlet)
+	}
 	token, err := seed(ctx, pool)
 	if err != nil {
 		return err
@@ -72,7 +78,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("seeded merchant Kopi Senja, outlet Senja Kemang (counter), device Kasir 1 (code K1), owner", ownerEmail, "and platform admin", adminEmail)
+	fmt.Println("seeded merchant Kopi Rawabelong, outlet Rawabelong (counter), device Kasir 1 (code K1), owner", ownerEmail, "and platform admin", adminEmail)
 	fmt.Println("staff: Sari (owner), Budi (cashier, PIN " + devCashierPin + "), Rina (manager, activation code " + code + ")")
 	fmt.Println("device token (dev only, rotates on every seed):", token)
 	return nil
@@ -81,11 +87,11 @@ func run() error {
 func seed(ctx context.Context, pool *pgxpool.Pool) (string, error) {
 	token, hash := device.NewToken()
 	err := db.InTx(ctx, pool, func(q *dbq.Queries) error {
-		if err := q.UpsertMerchant(ctx, dbq.UpsertMerchantParams{ID: merchantID, Name: "Kopi Senja"}); err != nil {
+		if err := q.UpsertMerchant(ctx, dbq.UpsertMerchantParams{ID: merchantID, Name: "Kopi Rawabelong"}); err != nil {
 			return err
 		}
 		if err := q.UpsertOutlet(ctx, dbq.UpsertOutletParams{
-			ID: outletID, MerchantID: merchantID, Name: "Senja Kemang", Edition: "counter",
+			ID: outletID, MerchantID: merchantID, Name: "Rawabelong", Edition: "counter",
 			Timezone: "Asia/Jakarta", TaxRateBp: 1000, ServiceRateBp: 0,
 		}); err != nil {
 			return err
@@ -114,11 +120,11 @@ func seedCatalogAndStaff(ctx context.Context, pool *pgxpool.Pool) (string, error
 		return "", err
 	}
 	if len(c.Categories) == 0 {
-		if err := seedMenu(ctx, cat); err != nil {
+		if err := seedMenu(ctx, cat, outletID); err != nil {
 			return "", err
 		}
 	}
-	if err := seedFullMenu(ctx, cat); err != nil {
+	if _, err := cat.Publish(ctx, outletID); err != nil {
 		return "", err
 	}
 	existing := map[uuid.UUID]bool{}
@@ -161,211 +167,146 @@ func seedCatalogAndStaff(ctx context.Context, pool *pgxpool.Pool) (string, error
 	return code, err
 }
 
-func seedMenu(ctx context.Context, cat *catalog.Service) error {
-	sugar, err := cat.SaveGroup(ctx, outletID, nil, catalog.GroupInput{Name: "Level gula", MinSelect: 1, MaxSelect: 1, Modifiers: []catalog.ModifierInput{
-		{Name: "Normal", Available: true}, {Name: "Less sugar", Available: true}, {Name: "Tanpa gula", Available: true},
-	}})
+// seedOutletMenu fills an existing outlet that has no menu yet and leaves publishing to the owner.
+func seedOutletMenu(ctx context.Context, pool *pgxpool.Pool, outlet string) error {
+	id, err := uuid.Parse(outlet)
 	if err != nil {
 		return err
 	}
-	topping, err := cat.SaveGroup(ctx, outletID, nil, catalog.GroupInput{Name: "Topping", MinSelect: 0, MaxSelect: 2, Position: 1, Modifiers: []catalog.ModifierInput{
-		{Name: "Boba", Price: 5000, Available: true}, {Name: "Extra shot", Price: 6000, Available: true}, {Name: "Cheese foam", Price: 7000, Available: true},
-	}})
+	var merchant uuid.UUID
+	if err := pool.QueryRow(ctx, "SELECT merchant_id FROM outlets WHERE id = $1", id).Scan(&merchant); err != nil {
+		return fmt.Errorf("outlet %s: %w", id, err)
+	}
+	ctx = tenantctx.WithMerchant(ctx, merchant)
+	cat := catalog.NewService(pool)
+	c, err := cat.Get(ctx, id)
 	if err != nil {
 		return err
 	}
-	coffee, err := cat.SaveCategory(ctx, outletID, nil, "Kopi", 0)
-	if err != nil {
+	if len(c.Categories)+len(c.Items)+len(c.Groups) > 0 {
+		return fmt.Errorf("outlet %s already has a menu", id)
+	}
+	if err := seedMenu(ctx, cat, id); err != nil {
 		return err
 	}
-	nonCoffee, err := cat.SaveCategory(ctx, outletID, nil, "Non-kopi", 1)
-	if err != nil {
-		return err
-	}
-	food, err := cat.SaveCategory(ctx, outletID, nil, "Makanan", 2)
-	if err != nil {
-		return err
-	}
-	one := func(price int64) []catalog.VariantInput { return []catalog.VariantInput{{Price: price}} }
-	sizes := func(r, l int64) []catalog.VariantInput {
-		return []catalog.VariantInput{{Name: "Regular", Price: r}, {Name: "Large", Price: l}}
-	}
-	drinks := []uuid.UUID{sugar.ID, topping.ID}
-	items := []catalog.ItemInput{
-		{CategoryID: &coffee.ID, Name: "Es Kopi Susu Senja", Variants: sizes(18000, 22000), GroupIDs: drinks},
-		{CategoryID: &coffee.ID, Name: "Americano", Variants: sizes(20000, 24000), GroupIDs: []uuid.UUID{sugar.ID}, Position: 1},
-		{CategoryID: &coffee.ID, Name: "Cappuccino", Variants: one(25000), GroupIDs: drinks, Position: 2},
-		{CategoryID: &coffee.ID, Name: "Kopi Tubruk", Variants: one(12000), GroupIDs: []uuid.UUID{sugar.ID}, Position: 3},
-		{CategoryID: &nonCoffee.ID, Name: "Matcha Latte", Variants: sizes(25000, 29000), GroupIDs: drinks},
-		{CategoryID: &nonCoffee.ID, Name: "Coklat Panas", Variants: one(22000), GroupIDs: []uuid.UUID{sugar.ID}, Position: 1},
-		{CategoryID: &nonCoffee.ID, Name: "Teh Tarik", Variants: one(18000), GroupIDs: drinks, Position: 2},
-		{CategoryID: &food.ID, Name: "Roti Bakar Coklat Keju", Variants: one(20000)},
-		{CategoryID: &food.ID, Name: "Kentang Goreng", Variants: one(18000), Position: 1},
-		{CategoryID: &food.ID, Name: "Croissant Butter", Variants: one(23000), Position: 2},
-	}
-	for _, in := range items {
-		in.Taxable, in.ServiceApplies = true, true
-		it, err := cat.SaveItem(ctx, outletID, nil, in)
-		if err != nil {
-			return err
-		}
-		if in.Name == "Croissant Butter" {
-			if _, err := cat.SetAvailable(ctx, outletID, it.ID, false); err != nil {
-				return err
-			}
-		}
-	}
+	fmt.Println("sample menu added as a draft to outlet", id)
 	return nil
 }
 
-// seedFullMenu tops the sample menu up to a realistic cafe size; it adds only what is missing, by name.
-func seedFullMenu(ctx context.Context, cat *catalog.Service) error {
-	c, err := cat.Get(ctx, outletID)
-	if err != nil {
-		return err
-	}
-	cats := map[string]uuid.UUID{}
-	for _, k := range c.Categories {
-		if !k.Deleted {
-			cats[k.Name] = k.ID
+// seedMenu writes the sample menu of a neighbourhood coffee shop to an empty outlet.
+func seedMenu(ctx context.Context, cat *catalog.Service, outletID uuid.UUID) error {
+	free := func(names ...string) []catalog.ModifierInput {
+		var out []catalog.ModifierInput
+		for _, n := range names {
+			out = append(out, catalog.ModifierInput{Name: n, Available: true})
 		}
-	}
-	items := map[string]bool{}
-	for _, it := range c.Items {
-		items[it.Name] = true
+		return out
 	}
 	groups := map[string]uuid.UUID{}
-	for _, g := range c.Groups {
-		groups[g.Name] = g.ID
-	}
-	if _, ok := groups["Level es"]; !ok {
-		g, err := cat.SaveGroup(ctx, outletID, nil, catalog.GroupInput{Name: "Level es", MinSelect: 0, MaxSelect: 1, Position: 2, Modifiers: []catalog.ModifierInput{
-			{Name: "Less ice", Available: true}, {Name: "Tanpa es", Available: true}, {Name: "Es dipisah", Available: true},
-		}})
+	for i, g := range []catalog.GroupInput{
+		{Name: "Gula", MinSelect: 1, MaxSelect: 1, Modifiers: free("Normal", "Sedikit", "Tanpa gula")},
+		{Name: "Es", MaxSelect: 1, Modifiers: free("Es sedikit", "Es pisah")},
+		{Name: "Tambah kopi", MaxSelect: 3, Modifiers: []catalog.ModifierInput{
+			{Name: "Espresso", Price: 6000, Available: true}, {Name: "Gula aren", Price: 3000, Available: true}, {Name: "Ganti susu oat", Price: 8000, Available: true},
+		}},
+		{Name: "Pedas", MinSelect: 1, MaxSelect: 1, Modifiers: free("Tidak pedas", "Sedang", "Pedas")},
+		{Name: "Tambah lauk", MaxSelect: 4, Modifiers: []catalog.ModifierInput{
+			{Name: "Nasi putih", Price: 5000, Available: true}, {Name: "Telur ceplok", Price: 5000, Available: true}, {Name: "Telur dadar", Price: 6000, Available: true}, {Name: "Kerupuk", Price: 2000, Available: true},
+		}},
+	} {
+		g.Position = i
+		saved, err := cat.SaveGroup(ctx, outletID, nil, g)
 		if err != nil {
 			return err
 		}
-		groups["Level es"] = g.ID
-	}
-	if _, ok := groups["Tingkat pedas"]; !ok {
-		g, err := cat.SaveGroup(ctx, outletID, nil, catalog.GroupInput{Name: "Tingkat pedas", MinSelect: 1, MaxSelect: 1, Position: 3, Modifiers: []catalog.ModifierInput{
-			{Name: "Tidak pedas", Available: true}, {Name: "Sedang", Available: true}, {Name: "Pedas", Available: true}, {Name: "Extra pedas", Price: 2000, Available: true},
-		}})
-		if err != nil {
-			return err
-		}
-		groups["Tingkat pedas"] = g.ID
-	}
-	if len(c.Presets) == 0 {
-		for i, p := range []catalog.Preset{
-			{Name: "Promo Senin", Kind: "percent", Value: 1000, Scope: "order"},
-			{Name: "Diskon karyawan", Kind: "percent", Value: 2000, Scope: "order"},
-			{Name: "Bawa tumbler", Kind: "amount", Value: 3000, Scope: "line"},
-		} {
-			p.Position = i
-			if _, err := cat.SavePreset(ctx, outletID, nil, p); err != nil {
-				return err
-			}
-		}
-	}
-	for i, name := range []string{"Kopi", "Non-kopi", "Makanan", "Teh", "Makanan berat", "Snack", "Dessert", "Bakery", "Minuman botol"} {
-		if _, ok := cats[name]; ok {
-			continue
-		}
-		k, err := cat.SaveCategory(ctx, outletID, nil, name, i)
-		if err != nil {
-			return err
-		}
-		cats[name] = k.ID
+		groups[g.Name] = saved.ID
 	}
 	one := func(price int64) []catalog.VariantInput { return []catalog.VariantInput{{Price: price}} }
-	sizes := func(r, l int64) []catalog.VariantInput {
-		return []catalog.VariantInput{{Name: "Regular", Price: r}, {Name: "Large", Price: l}}
-	}
 	hotIce := func(hot, ice int64) []catalog.VariantInput {
-		return []catalog.VariantInput{{Name: "Panas", Price: hot}, {Name: "Dingin", Price: ice}}
+		return []catalog.VariantInput{{Name: "Panas", Price: hot}, {Name: "Es", Price: ice}}
 	}
-	cold := []uuid.UUID{groups["Level gula"], groups["Level es"]}
-	spicy := []uuid.UUID{groups["Tingkat pedas"]}
+	liter := func(cup, bottle int64) []catalog.VariantInput {
+		return []catalog.VariantInput{{Name: "Gelas", Price: cup}, {Name: "Botol 1 liter", Price: bottle}}
+	}
 	type row struct {
-		cat, name string
-		variants  []catalog.VariantInput
-		groups    []uuid.UUID
-		barcode   string
-		off       bool
+		name, note string
+		variants   []catalog.VariantInput
+		groups     []string
+		off        bool
 	}
-	rows := []row{
-		{"Kopi", "Kopi Susu Gula Aren", sizes(20000, 24000), cold, "", false},
-		{"Kopi", "Caffe Latte", hotIce(25000, 27000), cold, "", false},
-		{"Kopi", "Flat White", one(27000), nil, "", false},
-		{"Kopi", "Espresso", one(18000), nil, "", false},
-		{"Kopi", "Mocha", hotIce(28000, 30000), cold, "", false},
-		{"Kopi", "Caramel Macchiato", sizes(29000, 33000), cold, "", false},
-		{"Kopi", "Vietnam Drip", one(22000), nil, "", false},
-		{"Kopi", "Affogato", one(30000), nil, "", true},
-		{"Kopi", "Cold Brew", sizes(26000, 30000), nil, "", false},
-		{"Kopi", "Kopi Pandan", one(23000), cold, "", false},
-		{"Non-kopi", "Red Velvet Latte", sizes(25000, 29000), cold, "", false},
-		{"Non-kopi", "Taro Latte", sizes(25000, 29000), cold, "", false},
-		{"Non-kopi", "Susu Segar Madu", one(20000), cold, "", false},
-		{"Non-kopi", "Es Jeruk", one(15000), cold, "", false},
-		{"Non-kopi", "Jus Alpukat", one(24000), cold, "", false},
-		{"Non-kopi", "Soda Gembira", one(18000), nil, "", false},
-		{"Teh", "Es Teh Manis", one(8000), cold, "", false},
-		{"Teh", "Teh Lemon", hotIce(12000, 14000), cold, "", false},
-		{"Teh", "Lychee Tea", one(22000), cold, "", false},
-		{"Teh", "Thai Tea", sizes(18000, 22000), cold, "", false},
-		{"Teh", "Teh Melati Poci", one(25000), nil, "", false},
-		{"Teh", "Peach Tea", one(22000), cold, "", false},
-		{"Makanan berat", "Nasi Goreng Kampung", one(28000), spicy, "", false},
-		{"Makanan berat", "Mie Goreng Jawa", one(27000), spicy, "", false},
-		{"Makanan berat", "Ayam Geprek", one(25000), spicy, "", false},
-		{"Makanan berat", "Nasi Ayam Bakar Madu", one(35000), spicy, "", false},
-		{"Makanan berat", "Spaghetti Bolognese", one(38000), nil, "", false},
-		{"Makanan berat", "Chicken Katsu Curry", one(39000), nil, "", false},
-		{"Makanan berat", "Nasi Rendang", one(40000), nil, "", true},
-		{"Makanan berat", "Sop Buntut", one(55000), nil, "", false},
-		{"Snack", "Pisang Goreng Keju", one(18000), nil, "", false},
-		{"Snack", "Tahu Cabai Garam", one(17000), spicy, "", false},
-		{"Snack", "Onion Rings", one(20000), nil, "", false},
-		{"Snack", "Cireng Rujak", one(15000), nil, "", false},
-		{"Snack", "Chicken Wings", one(32000), spicy, "", false},
-		{"Snack", "Dimsum Ayam", one(22000), nil, "", false},
-		{"Snack", "Mix Platter", one(45000), nil, "", false},
-		{"Dessert", "Pancake Durian", one(30000), nil, "", false},
-		{"Dessert", "Es Krim Vanila", one(15000), nil, "", false},
-		{"Dessert", "Brownies Lumer", one(25000), nil, "", false},
-		{"Dessert", "Pudding Coklat", one(18000), nil, "", false},
-		{"Dessert", "Banana Split", one(32000), nil, "", false},
-		{"Bakery", "Croissant Almond", one(28000), nil, "", false},
-		{"Bakery", "Pain au Chocolat", one(27000), nil, "", false},
-		{"Bakery", "Cinnamon Roll", one(25000), nil, "", false},
-		{"Bakery", "Banana Bread", one(22000), nil, "", false},
-		{"Bakery", "Donat Gula", one(10000), nil, "", false},
-		{"Bakery", "Roti Sobek Pandan", one(20000), nil, "", false},
-		{"Minuman botol", "Air Mineral 600 ml", one(6000), nil, "8990000000017", false},
-		{"Minuman botol", "Teh Botol 350 ml", one(8000), nil, "8990000000024", false},
-		{"Minuman botol", "Soda Lemon 330 ml", one(12000), nil, "8990000000031", false},
-		{"Minuman botol", "Kopi Botol 250 ml", one(15000), nil, "8990000000048", false},
-	}
-	pos := map[string]int{}
-	for _, r := range rows {
-		pos[r.cat]++
-		if items[r.name] {
-			continue
-		}
-		id := cats[r.cat]
-		it, err := cat.SaveItem(ctx, outletID, nil, catalog.ItemInput{
-			CategoryID: &id, Name: r.name, Variants: r.variants, GroupIDs: r.groups, Barcode: r.barcode,
-			Position: 10 + pos[r.cat], Taxable: true, ServiceApplies: true,
-		})
+	sweet, iced := []string{"Gula"}, []string{"Gula", "Es"}
+	milk, meal := []string{"Gula", "Es", "Tambah kopi"}, []string{"Pedas", "Tambah lauk"}
+	for i, c := range []struct {
+		name string
+		rows []row
+	}{
+		{"Kopi", []row{
+			{name: "Es Kopi Susu", note: "Robusta, susu, gula aren", variants: liter(18000, 78000), groups: milk},
+			{name: "Kopi Tubruk", variants: one(10000), groups: sweet},
+			{name: "Kopi Hitam", variants: hotIce(13000, 15000), groups: iced},
+			{name: "Kopi Susu Kental Manis", variants: hotIce(13000, 15000)},
+			{name: "Latte", variants: hotIce(23000, 25000), groups: milk},
+			{name: "Cappuccino", variants: hotIce(23000, 25000), groups: milk},
+			{name: "V60", note: "Tanya barista biji hari ini", variants: hotIce(25000, 27000)},
+			{name: "Espresso", variants: one(14000)},
+		}},
+		{"Bukan Kopi", []row{
+			{name: "Teh Tawar", variants: hotIce(4000, 5000)},
+			{name: "Teh Manis", variants: hotIce(6000, 7000), groups: iced},
+			{name: "Teh Tarik", variants: hotIce(14000, 16000), groups: iced},
+			{name: "Lemon Tea", variants: hotIce(13000, 15000), groups: iced},
+			{name: "Cokelat", variants: hotIce(19000, 21000), groups: iced},
+			{name: "Matcha Susu", variants: hotIce(22000, 24000), groups: iced},
+			{name: "Jeruk Peras", variants: hotIce(12000, 13000), groups: iced},
+			{name: "Wedang Jahe", variants: one(11000), groups: sweet},
+			{name: "Air Mineral", note: "600 ml", variants: one(5000)},
+		}},
+		{"Makan", []row{
+			{name: "Nasi Goreng Telur", variants: one(23000), groups: meal},
+			{name: "Nasi Goreng Teri", variants: one(26000), groups: meal},
+			{name: "Nasi Ayam Sambal Matah", variants: one(28000), groups: meal},
+			{name: "Nasi Telur Kecap", variants: one(17000), groups: meal},
+			{name: "Mie Nyemek", variants: one(19000), groups: meal},
+			{name: "Mie Goreng Telur", variants: one(18000), groups: meal},
+			{name: "Soto Ayam", note: "Sudah pakai nasi", variants: one(24000), groups: []string{"Tambah lauk"}, off: true},
+		}},
+		{"Camilan", []row{
+			{name: "Pisang Goreng", note: "5 potong", variants: one(15000)},
+			{name: "Tempe Mendoan", note: "4 lembar, sambal kecap", variants: one(14000)},
+			{name: "Tahu Cabe Garam", variants: one(16000)},
+			{name: "Cireng Bumbu Rujak", variants: one(14000)},
+			{name: "Kentang Goreng", variants: one(17000)},
+			{name: "Singkong Keju", variants: one(16000)},
+			{name: "Roti Bakar", variants: []catalog.VariantInput{{Name: "Cokelat", Price: 16000}, {Name: "Keju", Price: 17000}, {Name: "Cokelat keju", Price: 19000}}},
+		}},
+	} {
+		saved, err := cat.SaveCategory(ctx, outletID, nil, c.name, i)
 		if err != nil {
 			return err
 		}
-		if r.off {
-			if _, err := cat.SetAvailable(ctx, outletID, it.ID, false); err != nil {
+		for n, x := range c.rows {
+			in := catalog.ItemInput{CategoryID: &saved.ID, Name: x.name, Description: x.note, Variants: x.variants, Position: n, Taxable: true, ServiceApplies: true}
+			for _, g := range x.groups {
+				in.GroupIDs = append(in.GroupIDs, groups[g])
+			}
+			it, err := cat.SaveItem(ctx, outletID, nil, in)
+			if err != nil {
 				return err
 			}
+			if x.off {
+				if _, err := cat.SetAvailable(ctx, outletID, it.ID, false); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	for i, p := range []catalog.Preset{
+		{Name: "Karyawan", Kind: "percent", Value: 2000, Scope: "order"},
+		{Name: "Bawa gelas sendiri", Kind: "amount", Value: 2000, Scope: "line"},
+	} {
+		p.Position = i
+		if _, err := cat.SavePreset(ctx, outletID, nil, p); err != nil {
+			return err
 		}
 	}
 	return nil

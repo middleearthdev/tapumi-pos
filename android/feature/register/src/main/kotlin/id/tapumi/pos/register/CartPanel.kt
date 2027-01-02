@@ -98,7 +98,7 @@ fun CartPanel(
             }
         }
         Column(
-            Modifier.fillMaxWidth().background(Color(0xFFFCFBFF)).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
+            Modifier.fillMaxWidth().background(Color(0xFFFAFCFF)).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Totals(order, payments)
@@ -137,7 +137,7 @@ private fun CartHeader(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             order.queueNo?.takeIf { policy.usesQueue }?.let {
                 Box(Modifier.size(56.dp).background(PosColors.highlight, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    Text("#$it", color = PosColors.primary, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("#$it", color = PosColors.onHighlight, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Column(Modifier.weight(1f)) {
@@ -158,7 +158,7 @@ private fun CartHeader(
             }
         }
         if (policy.asksOrderType && policy.orderTypes.size > 1) {
-            Row(Modifier.fillMaxWidth().background(Color(0xFFF1EFFA), RoundedCornerShape(12.dp)).padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().background(Color(0xFFEDF3FB), RoundedCornerShape(12.dp)).padding(4.dp)) {
                 policy.orderTypes.forEach { t ->
                     val on = order.orderType == t
                     Button(

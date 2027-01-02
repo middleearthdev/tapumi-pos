@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { components } from "@tapumi-pos/api-client";
+import { showSuccess } from "@tapumi-pos/ui/success";
 import { api } from "@/lib/api";
+import { toBase64 } from "@/lib/image";
 import type { Outlet } from "@/lib/outlets";
 import { webClient } from "@/lib/session";
 import { parseFieldErrors } from "@tapumi-pos/ui/format";
@@ -30,13 +32,20 @@ async function prepare(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("canvas"))), "image/jpeg", 0.9));
 }
 
-function toBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
+// The stored image as a data URL; undefined without one or while it loads.
+export function useOutletImage(outletId: string, kind: Kind, hash: string): string | undefined {
+  const [loaded, setLoaded] = useState<{ hash: string; src: string } | null>(null);
+  useEffect(() => {
+    if (!hash) return;
+    let active = true;
+    api.GET("/v1/backoffice/outlets/{outletId}/images/{kind}", { params: { path: { outletId, kind } } }).then(({ data }) => {
+      if (active && data) setLoaded({ hash, src: `data:${data.contentType};base64,${data.data}` });
+    });
+    return () => {
+      active = false;
+    };
+  }, [outletId, kind, hash]);
+  return hash && loaded?.hash === hash ? loaded.src : undefined;
 }
 
 // Saved on its own, apart from the settings form: the tablet downloads it after its next sync.
@@ -54,22 +63,11 @@ export function OutletImageField({
   onSaved: (o: Outlet) => void;
 }) {
   const hash = (kind === "qris" ? outlet.qrisImageHash : outlet.logoImageHash) ?? "";
-  const [loaded, setLoaded] = useState<{ hash: string; src: string } | null>(null);
+  const src = useOutletImage(outlet.id, kind, hash);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const path = { outletId: outlet.id, kind };
-
-  useEffect(() => {
-    if (!hash) return;
-    let active = true;
-    api.GET("/v1/backoffice/outlets/{outletId}/images/{kind}", { params: { path: { outletId: outlet.id, kind } } }).then(({ data }) => {
-      if (active && data) setLoaded({ hash, src: `data:${data.contentType};base64,${data.data}` });
-    });
-    return () => {
-      active = false;
-    };
-  }, [outlet.id, kind, hash]);
 
   async function upload(file: File) {
     setBusy(true);
@@ -77,8 +75,10 @@ export function OutletImageField({
     try {
       const data = await toBase64(await prepare(file));
       const res = await api.PUT("/v1/backoffice/outlets/{outletId}/images/{kind}", { params: { path, header: webClient }, body: { data } });
-      if (res.data) onSaved(res.data);
-      else setError(parseFieldErrors(res.error?.detail).data ?? "Gambar belum tersimpan. Coba lagi.");
+      if (res.data) {
+        onSaved(res.data);
+        showSuccess("Gambar tersimpan", "Tablet kasir memakai gambar baru saat sinkron berikutnya.");
+      } else setError(parseFieldErrors(res.error?.detail).data ?? "Gambar belum tersimpan. Coba lagi.");
     } catch {
       setError("Gambar tidak bisa dibaca. Pakai PNG atau JPG.");
     }
@@ -89,17 +89,19 @@ export function OutletImageField({
     setBusy(true);
     setError("");
     const { data } = await api.DELETE("/v1/backoffice/outlets/{outletId}/images/{kind}", { params: { path, header: webClient } });
-    if (data) onSaved(data);
-    else setError("Gambar belum terhapus. Coba lagi.");
+    if (data) {
+      onSaved(data);
+      showSuccess("Gambar dihapus");
+    } else setError("Gambar belum terhapus. Coba lagi.");
     setBusy(false);
   }
 
   return (
     <div className="field" role="group" aria-label={label}>
       <span>{label}</span>
-      {hash && loaded?.hash === hash && (
+      {src && (
         // eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing for next/image to optimize
-        <img src={loaded.src} alt={label} className={`outlet-image outlet-image-${kind}`} />
+        <img src={src} alt={label} className={`outlet-image outlet-image-${kind}`} />
       )}
       <span className="actions">
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => input.current?.click()}>

@@ -25,6 +25,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ids"
+	"github.com/middleearthdev/tapumi-pos/internal/core/pii"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
 	"github.com/middleearthdev/tapumi-pos/internal/core/tenantctx"
@@ -71,6 +72,10 @@ func newServer(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 	pool := testenv.Postgres(t)
 	rdb := testenv.Redis(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	keys, err := pii.New(bytes.Repeat([]byte{7}, 32), bytes.Repeat([]byte{9}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
 	authSvc := &auth.Service{Pool: pool, Clock: clock.Real{}, Log: log}
 	adminAuth := &auth.AdminService{Pool: pool, Clock: clock.Real{}}
 	devices := device.NewService(pool, clock.Real{})
@@ -86,13 +91,14 @@ func newServer(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 		Tenants:       tenant.NewService(pool),
 		Auth:          authSvc,
 		Catalog:       catalog.NewService(pool),
+		MenuImporter:  &catalog.Importer{Pool: pool, Log: log, Jobs: newInserter(t, pool, log)},
 		Staff:         staffSvc,
 		Sync:          &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices, Limit: pullLimit},
 		Pusher:        &possync.Pusher{Pool: pool, Jobs: newInserter(t, pool, log), Clock: clock.Real{}, Log: log},
 		Reports:       &report.Service{Pool: pool, Clock: clock.Real{}},
 		Limiter:       ratelimit.New(rdb),
 		AdminAuth:     adminAuth,
-		Platform:      &platform.Service{Pool: pool, Clock: clock.Real{}},
+		Platform:      &platform.Service{Pool: pool, Clock: clock.Real{}, PII: keys},
 		BackofficeURL: "http://localhost:3100",
 		WebLogins: []*auth.WebLogin{
 			{Realm: auth.OwnerRealm(authSvc), Log: log, Redis: rdb, Cfg: auth.WebConfig{SiteURL: "http://localhost:3100", DevLogin: true}},

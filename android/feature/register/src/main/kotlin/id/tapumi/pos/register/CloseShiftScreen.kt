@@ -131,7 +131,7 @@ fun CloseShiftScreen(
                 Column(Modifier.width(380.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
                         Modifier.fillMaxWidth().background(
-                            PosColors.primary,
+                            PosColors.primaryDeep,
                             RoundedCornerShape(20.dp)
                         ).padding(horizontal = 24.dp, vertical = 22.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -287,7 +287,7 @@ private fun DenominationRow(
                 formatRupiah(value * count),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (count > 0) PosColors.ink else Color(0xFF8B889C),
+                color = if (count > 0) PosColors.ink else Color(0xFF76839B),
                 textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f)
             )
@@ -319,7 +319,7 @@ private fun CountStepper(
         textStyle = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = PosColors.ink),
         decorationBox = { inner ->
             Box(Modifier.width(48.dp).height(44.dp), contentAlignment = Alignment.Center) {
-                if (count == 0L) Text("0", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8B889C))
+                if (count == 0L) Text("0", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF76839B))
                 inner()
             }
         }

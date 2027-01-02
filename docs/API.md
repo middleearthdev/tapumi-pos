@@ -14,7 +14,9 @@ Konvensi sama dengan Tapumi (`../cafely/docs/API.md`): prefix `/v1`, payload `ca
 | `/v1/device/sales?receiptNo=` | Aplikasi kasir | token perangkat; penjualan lunas di outlet yang sama beserta semua refund-nya, untuk refund di tablet lain (online). 404 bila belum tersinkron, belum lunas, atau milik outlet lain |
 | `/v1/device/staff/{id}/activate` | Aplikasi kasir | token perangkat + kode aktivasi 8 angka; menyetel PIN staf (online) |
 | `/v1/backoffice/*` | Web backoffice (owner) | cookie sesi |
-| `/v1/backoffice/outlets/{id}/catalog`, `…/categories*`, `…/items*` (+ `/availability`), `…/modifier-groups*` | owner | katalog, Varian, Tambahan, Tidak tersedia (P1); metode bayar diatur di pengaturan outlet (P2) |
+| `/v1/backoffice/outlets/{id}/catalog`, `…/categories*`, `…/items*` (+ `/availability`), `…/modifier-groups*` | owner | katalog, Varian, Tambahan (ditulis ke draf), Tidak tersedia (langsung); metode bayar diatur di pengaturan outlet (P2) |
+| `/v1/backoffice/outlets/{id}/menu/publish`, `…/menu/draft` | owner | `POST` kirim draf ke perangkat (409 `menu_empty` bila tanpa item); `DELETE` buang draf |
+| `/v1/backoffice/outlets/{id}/menu-imports`, `…/{importId}` | owner | kirim 1–5 foto JPEG base64 (≤ 2 MB, ≤ 2048 px), lalu cek status; hasil masuk ke draf. 403 `feature_disabled` bila server tidak punya kunci AI, 429 di atas 10 per jam per outlet |
 | `/v1/backoffice/outlets/{id}/devices*`, `…/device-pairings*` | owner | daftar & cabut perangkat, buat/pantau/batalkan kode pairing |
 | `/v1/backoffice/staff*` | owner | staf lintas outlet (penugasan outlet di body), `…/{id}/activation` membuat kode PIN |
 | `/v1/backoffice/reports/*` | owner | ringkasan, per item, per metode, per shift, void & refund, per jam, pajak (`REPORTS.md`); CSV dibuat di browser |

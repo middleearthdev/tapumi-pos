@@ -64,6 +64,8 @@ class StaffLogin(
 
         data object InvalidCode : ActivationResult
 
+        data object TooManyTries : ActivationResult
+
         data object WeakPin : ActivationResult
 
         data object Failed : ActivationResult
@@ -85,7 +87,8 @@ class StaffLogin(
             ApiResult.Offline -> ActivationResult.Offline
             is ApiResult.Problem ->
                 when (res.code) {
-                    "activation_invalid", "rate_limited" -> ActivationResult.InvalidCode
+                    "activation_invalid" -> ActivationResult.InvalidCode
+                    "rate_limited" -> ActivationResult.TooManyTries
                     "validation_failed" -> ActivationResult.WeakPin
                     else -> ActivationResult.Failed
                 }

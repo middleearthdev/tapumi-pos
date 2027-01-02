@@ -2,6 +2,8 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
@@ -24,6 +26,12 @@ type Config struct {
 	GoogleClientSecret string
 	// TrustProxy is true when Caddy sits in front and appends the client IP to X-Forwarded-For.
 	TrustProxy bool
+	// PIIEncKey and PIIPepper protect owner phone numbers (docs/ARCHITECTURE.md).
+	PIIEncKey []byte
+	PIIPepper []byte
+	// OpenAIAPIKey reads menu photos; empty turns the feature off outside development, where a sample menu stands in.
+	OpenAIAPIKey    string
+	MenuImportModel string
 }
 
 // Envs that a process may run in.
@@ -51,6 +59,8 @@ func Load(getenv func(string) string) (Config, error) {
 		GoogleClientID:     getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
 		TrustProxy:         getenv("TRUST_PROXY") == "true",
+		OpenAIAPIKey:       getenv("OPENAI_API_KEY"),
+		MenuImportModel:    or(getenv("MENU_IMPORT_MODEL"), "gpt-6-luna"),
 	}
 	var errs []error
 	switch c.Env {
@@ -73,11 +83,40 @@ func Load(getenv func(string) string) (Config, error) {
 	if c.Env != EnvDevelopment && !strings.HasPrefix(c.AdminURL, "https://") {
 		errs = append(errs, errors.New("ADMIN_URL must be https outside development"))
 	}
+	var err error
+	if c.PIIEncKey, err = secret(getenv("PII_ENC_KEY"), "PII_ENC_KEY", c.IsDev()); err != nil {
+		errs = append(errs, err)
+	}
+	if c.PIIPepper, err = secret(getenv("PII_PEPPER"), "PII_PEPPER", c.IsDev()); err != nil {
+		errs = append(errs, err)
+	}
 	return c, errors.Join(errs...)
 }
 
 // IsDev reports whether dev-only behaviour (seed data, verbose errors) is allowed.
 func (c Config) IsDev() bool { return c.Env == EnvDevelopment }
+
+// secret decodes a base64 32-byte key; development falls back to a fixed, publicly known key.
+func secret(b64, key string, dev bool) ([]byte, error) {
+	if b64 == "" {
+		if !dev {
+			return nil, fmt.Errorf("%s is required outside development", key)
+		}
+		sum := sha256.Sum256([]byte("tapumipos-insecure-dev-" + key))
+		return sum[:], nil
+	}
+	b, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return nil, fmt.Errorf("%s must be base64", key)
+	}
+	if len(b) != 32 {
+		return nil, fmt.Errorf("%s must decode to 32 bytes, got %d", key, len(b))
+	}
+	return b, nil
+}
+
+// MenuImport reports whether menu photos can be read.
+func (c Config) MenuImport() bool { return c.OpenAIAPIKey != "" || c.IsDev() }
 
 func or(v, def string) string {
 	if v == "" {

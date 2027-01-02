@@ -188,7 +188,6 @@ fun PaymentScreen(
                     },
                     onClick = { onPay(method, amount, reference) },
                     enabled = amount > 0 && amount >= due,
-                    amountColor = PosColors.highlight,
                     height = 76.dp,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -232,7 +231,7 @@ private fun Summary(
 ) {
     val soft = Color.White.copy(alpha = 0.8f)
     Column(
-        Modifier.width(440.dp).fillMaxHeight().background(PosColors.primary).padding(horizontal = 32.dp, vertical = 28.dp),
+        Modifier.width(440.dp).fillMaxHeight().background(PosColors.primaryDeep).padding(horizontal = 32.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         OutlinedButton(

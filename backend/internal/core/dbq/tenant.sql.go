@@ -27,7 +27,7 @@ func (q *Queries) DeleteOutletImage(ctx context.Context, arg DeleteOutletImagePa
 }
 
 const getOutlet = `-- name: GetOutlet :one
-SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash FROM outlets WHERE id = $1
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash, receipt_item_layout FROM outlets WHERE id = $1
 `
 
 func (q *Queries) GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error) {
@@ -66,12 +66,13 @@ func (q *Queries) GetOutlet(ctx context.Context, id uuid.UUID) (Outlet, error) {
 		&i.PinPerTransaction,
 		&i.QrisImageHash,
 		&i.LogoImageHash,
+		&i.ReceiptItemLayout,
 	)
 	return i, err
 }
 
 const getOutletIfChanged = `-- name: GetOutletIfChanged :many
-SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash FROM outlets WHERE id = $1 AND change_seq > $2
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash, receipt_item_layout FROM outlets WHERE id = $1 AND change_seq > $2
 `
 
 type GetOutletIfChangedParams struct {
@@ -121,6 +122,7 @@ func (q *Queries) GetOutletIfChanged(ctx context.Context, arg GetOutletIfChanged
 			&i.PinPerTransaction,
 			&i.QrisImageHash,
 			&i.LogoImageHash,
+			&i.ReceiptItemLayout,
 		); err != nil {
 			return nil, err
 		}
@@ -155,7 +157,7 @@ func (q *Queries) GetOutletImage(ctx context.Context, arg GetOutletImageParams) 
 }
 
 const listOutlets = `-- name: ListOutlets :many
-SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash FROM outlets ORDER BY name, id
+SELECT id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash, receipt_item_layout FROM outlets ORDER BY name, id
 `
 
 func (q *Queries) ListOutlets(ctx context.Context) ([]Outlet, error) {
@@ -200,6 +202,7 @@ func (q *Queries) ListOutlets(ctx context.Context) ([]Outlet, error) {
 			&i.PinPerTransaction,
 			&i.QrisImageHash,
 			&i.LogoImageHash,
+			&i.ReceiptItemLayout,
 		); err != nil {
 			return nil, err
 		}
@@ -217,7 +220,7 @@ UPDATE outlets SET
   logo_image_hash = CASE WHEN $1::text = 'logo' THEN $2::text ELSE logo_image_hash END,
   updated_at = now()
 WHERE id = $3
-RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash
+RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash, receipt_item_layout
 `
 
 type SetOutletImageHashParams struct {
@@ -262,6 +265,7 @@ func (q *Queries) SetOutletImageHash(ctx context.Context, arg SetOutletImageHash
 		&i.PinPerTransaction,
 		&i.QrisImageHash,
 		&i.LogoImageHash,
+		&i.ReceiptItemLayout,
 	)
 	return i, err
 }
@@ -278,9 +282,10 @@ UPDATE outlets SET
   payment_methods = $19::text[], cash_out_limit = $20, blind_close = $21,
   idle_lock_minutes = $22,
   pin_per_transaction = COALESCE($23, pin_per_transaction),
+  receipt_item_layout = COALESCE($24, receipt_item_layout),
   updated_at = now()
-WHERE id = $24
-RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash
+WHERE id = $25
+RETURNING id, merchant_id, name, address, edition, timezone, business_day_starts_at, tax_rate_bp, tax_label, tax_inclusive, service_rate_bp, service_taxable, cash_rounding_unit, cash_rounding_mode, manual_discount_limit_bp, receipt_header, receipt_footer, tax_number, tapumi_outlet_id, created_at, updated_at, change_seq, counter_preset, order_types, order_name, payment_methods, cash_out_limit, blind_close, idle_lock_minutes, pin_per_transaction, qris_image_hash, logo_image_hash, receipt_item_layout
 `
 
 type UpdateOutletSettingsParams struct {
@@ -307,6 +312,7 @@ type UpdateOutletSettingsParams struct {
 	BlindClose            bool
 	IdleLockMinutes       int32
 	PinPerTransaction     pgtype.Bool
+	ReceiptItemLayout     *string
 	ID                    uuid.UUID
 }
 
@@ -335,6 +341,7 @@ func (q *Queries) UpdateOutletSettings(ctx context.Context, arg UpdateOutletSett
 		arg.BlindClose,
 		arg.IdleLockMinutes,
 		arg.PinPerTransaction,
+		arg.ReceiptItemLayout,
 		arg.ID,
 	)
 	var i Outlet
@@ -371,6 +378,7 @@ func (q *Queries) UpdateOutletSettings(ctx context.Context, arg UpdateOutletSett
 		&i.PinPerTransaction,
 		&i.QrisImageHash,
 		&i.LogoImageHash,
+		&i.ReceiptItemLayout,
 	)
 	return i, err
 }

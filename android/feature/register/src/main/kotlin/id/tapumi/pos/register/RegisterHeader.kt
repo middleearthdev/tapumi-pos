@@ -94,7 +94,7 @@ fun NavRail(
         Box(
             Modifier.size(48.dp).background(PosColors.highlight, RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center
-        ) { Text("T", color = PosColors.primary, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp) }
+        ) { Text("T", color = PosColors.onHighlight, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp) }
         Spacer(Modifier.height(10.dp))
         entries.forEach { e ->
             val on = e.key == selected
@@ -103,7 +103,7 @@ fun NavRail(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (on) PosColors.highlight else Color.Transparent,
-                    contentColor = if (on) PosColors.primary else Color.White.copy(alpha = 0.85f)
+                    contentColor = if (on) PosColors.onHighlight else Color.White
                 ),
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.width(80.dp).heightIn(min = 72.dp)
@@ -124,7 +124,7 @@ fun NavRail(
                                 .border(if (on) 1.dp else 0.dp, PosColors.primary, RoundedCornerShape(10.dp))
                                 .padding(horizontal = 6.dp),
                             contentAlignment = Alignment.Center
-                        ) { Text(e.badge.toString(), color = PosColors.primary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
+                        ) { Text(e.badge.toString(), color = PosColors.onHighlight, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
                     }
                 }
             }
@@ -137,7 +137,7 @@ fun NavRail(
             contentPadding = PaddingValues(0.dp),
             modifier = Modifier.size(56.dp)
         ) { Text(staffName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
-        Text(stringResource(R.string.header_lock), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+        Text(stringResource(R.string.header_lock), color = Color.White, fontSize = 12.sp)
     }
 }
 

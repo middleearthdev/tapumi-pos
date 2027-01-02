@@ -15,10 +15,10 @@ object ReceiptRenderer {
         val l = Layout(paper)
         if (openDrawer) l.drawer()
         logo?.let(l::image)
-        l.text(d.header.outletName, Align.Center, bold = true, large = true)
-        if (d.header.address.isNotBlank()) l.text(d.header.address, Align.Center)
+        l.text(d.header.outletName, Align.Center, bold = true)
+        if (d.header.address.isNotBlank()) l.paragraph(d.header.address)
         if (d.header.taxNumber.isNotBlank()) l.text("NPWPD ${d.header.taxNumber}", Align.Center)
-        if (d.header.headerText.isNotBlank()) l.text(d.header.headerText, Align.Center)
+        if (d.header.headerText.isNotBlank()) l.paragraph(d.header.headerText)
         when (d.kind) {
             ReceiptKind.Copy -> l.text("SALINAN", Align.Center, bold = true, large = true)
             ReceiptKind.Void -> l.text("VOID", Align.Center, bold = true, large = true)
@@ -32,15 +32,7 @@ object ReceiptRenderer {
         if (d.customerName.isNotBlank()) l.row("Nama", d.customerName)
         d.queueNo?.let { l.text("#$it", Align.Center, bold = true, large = true) }
         l.divider()
-        d.items.forEach { item ->
-            l.row("${item.qty}x ${item.name}", formatRupiah(item.gross))
-            if (item.variant.isNotBlank()) l.text(item.variant, indent = 3)
-            item.modifiers.forEach { (name, price) ->
-                l.text("+ $name" + if (price > 0) " (${formatRupiah(price)})" else "", indent = 3)
-            }
-            if (item.note.isNotBlank()) l.text("Catatan: ${item.note}", indent = 3)
-            if (item.lineDiscount > 0) l.row(item.discountName.ifBlank { "Diskon" }, "-" + formatRupiah(item.lineDiscount), indent = 3)
-        }
+        d.items.forEach { l.item(it, d.itemLayout) }
         l.divider()
         l.row("Subtotal", formatRupiah(d.gross))
         val orderDiscount = d.discountTotal - d.items.sumOf { it.lineDiscount }
@@ -65,10 +57,36 @@ object ReceiptRenderer {
             l.text("Alasan void: ${d.voidReason}")
         }
         l.divider()
-        if (d.header.footerText.isNotBlank()) l.text(d.header.footerText, Align.Center)
+        if (d.header.footerText.isNotBlank()) l.paragraph(d.header.footerText)
         l.text(POWERED_BY, Align.Center)
         l.cut()
         return l.build()
+    }
+
+    private fun Layout.item(
+        item: ReceiptItem,
+        layout: ItemLayout
+    ) {
+        val title = item.name + if (item.variant.isNotBlank()) ", ${item.variant}" else ""
+        val lead = if (layout == ItemLayout.Detailed) "" else "${item.qty}x "
+        val indent = if (layout == ItemLayout.Detailed) 2 else lead.length
+        when (layout) {
+            ItemLayout.Compact -> row(title, formatRupiah(item.gross), lead = lead)
+            ItemLayout.Detailed -> text(title)
+            ItemLayout.Itemized -> row(title, formatRupiah(item.gross - item.modifiers.sumOf { it.second } * item.qty), lead = lead)
+        }
+        item.modifiers.forEach { (name, price) ->
+            when {
+                price <= 0 -> text(name, indent = indent)
+                layout == ItemLayout.Itemized -> row(name, formatRupiah(price * item.qty), indent = indent)
+                else -> text("$name (+${formatRupiah(price)})", indent = indent)
+            }
+        }
+        if (item.note.isNotBlank()) text("Catatan: ${item.note}", indent = indent)
+        if (layout == ItemLayout.Detailed) {
+            row("${item.qty} x ${formatRupiah(item.gross / item.qty)}", formatRupiah(item.gross), indent = indent)
+        }
+        if (item.lineDiscount > 0) row(item.discountName.ifBlank { "Diskon" }, "-" + formatRupiah(item.lineDiscount), indent = indent)
     }
 }
 
@@ -83,8 +101,8 @@ object RefundRenderer {
         val l = Layout(paper)
         if (openDrawer) l.drawer()
         logo?.let(l::image)
-        l.text(d.header.outletName, Align.Center, bold = true, large = true)
-        if (d.header.address.isNotBlank()) l.text(d.header.address, Align.Center)
+        l.text(d.header.outletName, Align.Center, bold = true)
+        if (d.header.address.isNotBlank()) l.paragraph(d.header.address)
         l.text("REFUND", Align.Center, bold = true, large = true)
         l.divider()
         l.row("Struk asal", d.receiptNo)

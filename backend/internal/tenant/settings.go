@@ -42,6 +42,8 @@ type Settings struct {
 	IdleLockMinutes       int
 	// PinPerTransaction is nil when the client does not know the setting; the saved value stays.
 	PinPerTransaction *bool
+	// ReceiptItemLayout is nil when the client does not know the setting; the saved value stays.
+	ReceiptItemLayout *string
 }
 
 var (
@@ -138,6 +140,9 @@ func (s Settings) Normalize() (Settings, error) {
 	if s.IdleLockMinutes < 1 || s.IdleLockMinutes > 60 {
 		c.Add("idleLockMinutes", "Kunci otomatis 1–60 menit.")
 	}
+	if l := s.ReceiptItemLayout; l != nil && *l != "compact" && *l != "detailed" && *l != "itemized" {
+		c.Add("receiptItemLayout", "Pilih Ringkas, Rinci, atau Tambahan terpisah.")
+	}
 	return s, c.Err()
 }
 
@@ -176,6 +181,7 @@ func (s *Service) UpdateSettings(ctx context.Context, id uuid.UUID, in Settings)
 			PaymentMethods: in.PaymentMethods, CashOutLimit: in.CashOutLimit, BlindClose: in.BlindClose,
 			IdleLockMinutes:   int32(in.IdleLockMinutes), //nolint:gosec // bounded by Normalize
 			PinPerTransaction: optBool(in.PinPerTransaction),
+			ReceiptItemLayout: in.ReceiptItemLayout,
 		})
 		return err
 	})

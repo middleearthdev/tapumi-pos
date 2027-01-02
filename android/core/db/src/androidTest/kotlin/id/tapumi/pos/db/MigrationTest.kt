@@ -171,6 +171,37 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate7To8KeepsUnsentSalesAndPullsSettingsAgain() {
+        helper.createDatabase(dbName, 7).use { db ->
+            db.execSQL("INSERT INTO sync_state (`key`, value) VALUES ('pull_cursor', '42'), ('last_push_millis', '7')")
+            db.execSQL(
+                "INSERT INTO sync_outbox (id, entity, entityId, payloadJson, createdAtMillis, attempts, lastError) " +
+                    "VALUES ('x1', 'order', 'o1', '{}', 1, 0, '')"
+            )
+            db.execSQL(
+                "INSERT INTO outlet_settings (outletId, name, edition, timezone, businessDayStartsAt, taxRateBp, taxLabel, taxInclusive, " +
+                    "serviceRateBp, serviceTaxable, updatedAtMillis) " +
+                    "VALUES ('o', 'Uji', 'counter', 'Asia/Jakarta', '04:00', 1000, 'PBJT', 0, 0, 0, 1)"
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 8, true, Migrations.MIGRATION_7_8).use { db ->
+            db.query("SELECT receiptItemLayout FROM outlet_settings").use { c ->
+                c.moveToFirst()
+                assertEquals("compact", c.getString(0))
+            }
+            db.query("SELECT `key` FROM sync_state").use { c ->
+                assertEquals(1, c.count)
+                c.moveToFirst()
+                assertEquals("last_push_millis", c.getString(0))
+            }
+            db.query("SELECT COUNT(*) FROM sync_outbox").use { c ->
+                c.moveToFirst()
+                assertEquals(1, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
     fun everyVersionOpensWithAllMigrations() {
         helper.createDatabase(dbName, 1).close()
         helper.runMigrationsAndValidate(

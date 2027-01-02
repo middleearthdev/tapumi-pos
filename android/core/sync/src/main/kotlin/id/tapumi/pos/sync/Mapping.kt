@@ -32,5 +32,6 @@ internal fun OutletSettings.toEntity(nowMillis: Long) =
         idleLockMinutes = idleLockMinutes,
         pinPerTransaction = pinPerTransaction ?: false,
         qrisImageHash = qrisImageHash.orEmpty(),
-        logoImageHash = logoImageHash.orEmpty()
+        logoImageHash = logoImageHash.orEmpty(),
+        receiptItemLayout = receiptItemLayout?.value ?: "compact"
     )

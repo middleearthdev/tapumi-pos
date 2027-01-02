@@ -5,6 +5,7 @@ import type { components } from "@tapumi-pos/api-client";
 import { Icon } from "@tapumi-pos/ui/Icon";
 import { MoreMenu } from "@tapumi-pos/ui/MoreMenu";
 import { Badge, Dialog, Empty } from "@tapumi-pos/ui";
+import { showSuccess } from "@tapumi-pos/ui/success";
 import { api } from "@/lib/api";
 import { formatRupiah, parseFieldErrors } from "@tapumi-pos/ui/format";
 import { webClient } from "@/lib/session";
@@ -78,6 +79,7 @@ export function ItemsView({
   reload,
   onEdit,
   onAdd,
+  onImport,
 }: {
   outletId: string;
   catalog: Catalog;
@@ -85,6 +87,7 @@ export function ItemsView({
   reload: () => void;
   onEdit: (item: Item) => void;
   onAdd: (categoryId?: string) => void;
+  onImport?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [onlyUnavailable, setOnlyUnavailable] = useState(false);
@@ -187,6 +190,7 @@ export function ItemsView({
         ? await api.POST("/v1/backoffice/outlets/{outletId}/categories", { params: { path: { outletId }, ...header }, body: { name, position: catalog.categories.length } })
         : await putCategory({ id: a.id, name, position: catalog.categories.find((c) => c.id === a.id)?.position ?? 0 });
     if (error) return parseFieldErrors(error.detail).name ?? "Belum tersimpan. Coba lagi.";
+    showSuccess("Kategori tersimpan", "Masuk ke draf. Pilih Publish supaya sampai ke tablet kasir.");
     reload();
     return null;
   }
@@ -298,7 +302,16 @@ export function ItemsView({
         )}
         {sections.length === 0 && (
           <section className="card">
-            <Empty mascot="boba">Menu masih kosong. Mulai dengan menambah kategori, lalu item pertama kamu.</Empty>
+            <Empty mascot="boba">
+              {onImport ? "Menu masih kosong. Tambah kategori pertama, atau isi otomatis dari foto menu kamu." : "Menu masih kosong. Mulai dengan menambah kategori, lalu item pertama kamu."}
+            </Empty>
+            {onImport && (
+              <div className="actions import-cta">
+                <button type="button" className="btn btn-primary" onClick={onImport}>
+                  <Icon name="upload" size={18} /> Import from photo
+                </button>
+              </div>
+            )}
           </section>
         )}
         {filtering && visible.length === 0 && (
@@ -365,6 +378,8 @@ export function ItemsView({
                           <span className="menu-row-text">
                             <span className="menu-row-name">
                               {item.name}
+                              {catalog.changes.addedItems.includes(item.id) && <Badge tone="blue">Baru</Badge>}
+                              {catalog.changes.updatedItems.includes(item.id) && <Badge tone="orange">Diubah</Badge>}
                               {!item.available && <Badge tone="red">Tidak tersedia</Badge>}
                             </span>
                             {item.description && <span className="menu-row-desc">{item.description}</span>}
@@ -409,7 +424,7 @@ export function ItemsView({
           <div className="form">
             <p>
               {ask.kind === "deleteItem"
-                ? "Item hilang dari tablet kasir saat sinkron berikutnya. Transaksi lama tidak berubah."
+                ? "Item hilang dari tablet kasir setelah kamu Publish. Transaksi lama tidak berubah."
                 : "Item di dalamnya tidak ikut terhapus dan pindah ke Tanpa kategori."}
             </p>
             <div className="actions">

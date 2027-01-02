@@ -4,13 +4,16 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
 
-type Tone = "purple" | "blue" | "green" | "orange" | "red" | "grey";
+type Tone = "brand" | "blue" | "green" | "orange" | "red" | "grey";
 
-export function PageHeader({ title, sub, actions }: { title: string; sub?: React.ReactNode; actions?: React.ReactNode }) {
+export function PageHeader({ title, badge, sub, actions }: { title: string; badge?: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <header className="page-head">
       <div>
-        <h1>{title}</h1>
+        <div className="page-title">
+          <h1>{title}</h1>
+          {badge}
+        </div>
         {sub && <p className="muted">{sub}</p>}
       </div>
       {actions && <div className="actions">{actions}</div>}
@@ -18,7 +21,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
   );
 }
 
-export function Badge({ tone = "purple", children }: { tone?: Tone; children: React.ReactNode }) {
+export function Badge({ tone = "brand", children }: { tone?: Tone; children: React.ReactNode }) {
   return <span className={`badge badge-${tone}`}>{children}</span>;
 }
 

@@ -163,7 +163,7 @@ fun ActionTile(
         border = if (primary) null else BorderStroke(1.dp, PosColors.line),
         colors = CardDefaults.cardColors(
             containerColor = if (primary) PosColors.primary else Color.White,
-            disabledContainerColor = Color(0xFFF4F3F8)
+            disabledContainerColor = Color(0xFFF1F5FB)
         ),
         modifier = modifier.fillMaxWidth().heightIn(min = 84.dp)
     ) {
@@ -172,10 +172,14 @@ fun ActionTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            IconBadge(icon, if (primary) PosColors.highlight else PosColors.primaryTint, PosColors.primary)
+            IconBadge(
+                icon,
+                if (primary) PosColors.highlight else PosColors.primaryTint,
+                if (primary) PosColors.onHighlight else PosColors.primary
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (primary) Color.White else PosColors.ink)
-                Text(help, fontSize = 13.sp, lineHeight = 17.sp, color = if (primary) Color(0xFFD9D5F7) else PosColors.muted)
+                Text(help, fontSize = 13.sp, lineHeight = 17.sp, color = if (primary) Color.White else PosColors.muted)
             }
         }
     }

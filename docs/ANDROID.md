@@ -59,14 +59,31 @@ Desain acuan: kanvas "Redesign kasir tablet" (6 layar, 1280×800). Warna dan kom
 - **Rel kiri (96 dp):** Register, Open Bills, Orders (preset Dengan dapur), Receipts, Shift, dengan badge jumlah; tombol Lock berisi inisial staf di bawah. Menu dan keranjang mendapat tinggi layar penuh.
 - **Header terang:** outlet + "Shift {staf} · dibuka {jam} · Kasir {kode}", kolom **cari menu atau scan barcode** (hanya di Register; scanner HID mengetik kode lalu Enter, kode cocok langsung masuk keranjang), pil status sinkron berwarna (hijau tersinkron, kuning offline/gagal, merah ditolak/jam salah), tombol Settings.
 - **Register:** kiri = pil kategori + grid kartu (140 dp, strip warna per kategori dari urutannya, inisial nama, harga terendah, angka jumlah di keranjang, kartu Tidak tersedia diredupkan); pencarian mencari di semua kategori. Kanan (lebar tetap 440 dp) = keranjang: nomor antrean kuning, nama/meja + nomor struk dan jam, tipe pesanan (segmented), baris dengan stepper 44 dp dan status dapur ("Di dapur: n", "Di dapur: n · m baru", "Baru, belum ke dapur") untuk Open bill preset Dengan dapur, ringkasan, Discount / Save bill / Void, tombol **Charge** dengan nominal.
-- **Pay (layar penuh):** panel kiri ungu berisi total, rincian, dan Diterima/Kembalian (kuning) yang selalu terlihat; kanan = 5 tombol metode, nominal cepat (Uang pas + pecahan terdekat), keypad besar, tombol Confirm payment yang menyebut ulang metode, nominal, dan kembalian.
+- **Pay (layar penuh):** panel kiri biru tua berisi total, rincian, dan Diterima/Kembalian (kuning) yang selalu terlihat; kanan = 5 tombol metode, nominal cepat (Uang pas + pecahan terdekat), keypad besar, tombol Confirm payment yang menyebut ulang metode, nominal, dan kembalian.
 - **Lunas (layar penuh):** kembalian sangat besar, nomor antrean, status struk/laci/dapur (struk mengikuti hasil cetak sebenarnya), New order / Print receipt again; kembali otomatis ke pesanan baru setelah 5 detik kecuali kasir menyentuh layar. Preset Cepat tetap memakai banner singkat.
 - **Void item yang sudah ke dapur:** satu sheet kanan berisi jumlah yang dibatalkan, alasan (Pelanggan batal, Salah input, Stok habis, Lainnya), pilih manajer + PIN; tombol merah "Void n item · cetak BATAL".
 - **Open Bills:** kartu per bill, urut paling lama: lama menunggu (hijau < 20 mnt, kuning, merah ≥ 45 mnt), ringkasan item, status dapur, total, Open dan **Charge** langsung dari kartu.
 - **Close shift (layar penuh):** langkah 1 Hitung kas per pecahan (100rb–100, tombol +/− atau ketik jumlah), 2 Lihat selisih (kas seharusnya baru tampil di sini bila blind close), 3 Tutup & cetak. Yang disimpan tetap total kas (`CashDrawer.counted`), rincian pecahan tidak disimpan.
 - Target sentuh ≥ 48 dp, angka uang ≥ 20 sp, kontras tinggi (tablet di bawah lampu/terik).
 
-- **Halaman lain** (Shift, Receipts, Settings, Pairing, buka shift) memakai komponen bersama di `core/designsystem/Page.kt`: `PageHeader` (judul besar + satu baris keterangan), `SectionCard`, `InfoRow`, `StatTile` (angka ringkas di atas), `ActionTile` (aksi dengan ikon dan bantuan, yang utama ungu penuh), `NoticeBar` (peringatan/galat, termasuk gagal cetak), dan `AmountBox`. Alasan kas masuk/keluar dan buka laci punya pilihan cepat yang mengisi kolom alasan; kasir tetap bisa mengetik sendiri.
+- **Halaman lain** (Shift, Receipts, Settings, Pairing, buka shift) memakai komponen bersama di `core/designsystem/Page.kt`: `PageHeader` (judul besar + satu baris keterangan), `SectionCard`, `InfoRow`, `StatTile` (angka ringkas di atas), `ActionTile` (aksi dengan ikon dan bantuan, yang utama biru penuh), `NoticeBar` (peringatan/galat, termasuk gagal cetak), dan `AmountBox`. Alasan kas masuk/keluar dan buka laci punya pilihan cepat yang mengisi kolom alasan; kasir tetap bisa mengetik sendiri.
+
+## Warna
+
+Diputuskan 2027-01-01: POS memakai palet sendiri, tidak lagi ungu Tapumi. Sumber: `PosColors` (`Theme.kt`) di tablet, token di `web/ui/src/styles.css` untuk backoffice dan admin (terang + gelap).
+
+| Token | Nilai | Dipakai untuk |
+|---|---|---|
+| `primary` / `--primary` | `#1769E0` Electric Blue | tombol utama, rel kiri, pilihan aktif, tautan (gelap: `#8DB9FF`) |
+| `primaryDeep` | `#0F4DA8` | panel besar berteks kuning atau teks redup: Pay, Lunas, buka shift, hasil hitung kas |
+| `primaryTint` / `--tint` | `#ECF3FE` | latar ikon, baris terpilih |
+| `highlight` / `--accent` | `#FFC83D` | nomor antrean, kembalian, menu aktif di rel |
+| `onHighlight` | `#0B2A5B` | teks dan ikon di atas kuning |
+| `surface` / `--bg` | `#F4F8FE` | latar halaman |
+| `muted` / `--muted` | `#52607A` / `#5A6882` | teks keterangan |
+
+- Jangan menaruh teks kecil kuning di atas `primary` atau teks `primary` di atas kuning: kontrasnya hanya 3,3:1. Pakai `primaryDeep` dan `onHighlight`.
+- Hijau, kuning, dan merah tetap khusus untuk status. Tone info di web (`--blue`) memakai cyan supaya beda dari warna merek.
 
 ## Kinerja
 

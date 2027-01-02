@@ -11,6 +11,7 @@ import (
 
 	"github.com/riverqueue/river"
 
+	"github.com/middleearthdev/tapumi-pos/internal/catalog"
 	"github.com/middleearthdev/tapumi-pos/internal/core/config"
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/jobs"
@@ -45,6 +46,13 @@ func run() error {
 	workers := river.NewWorkers()
 	periodic := jobs.RegisterSystem(workers, log)
 	report.Register(workers, pool)
+	if cfg.MenuImport() {
+		var reader catalog.Extractor = catalog.SampleExtractor{}
+		if cfg.OpenAIAPIKey != "" {
+			reader = catalog.OpenAIExtractor{APIKey: cfg.OpenAIAPIKey, Model: cfg.MenuImportModel}
+		}
+		catalog.RegisterImport(workers, &catalog.Importer{Pool: pool, Log: log, Extractor: reader})
+	}
 	client, err := jobs.NewRunner(pool, log, workers, periodic, 10)
 	if err != nil {
 		return err

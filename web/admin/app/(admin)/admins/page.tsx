@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ConfirmButton, Empty, Initials, Loading, PageHeader } from "@tapumi-pos/ui";
 import { Icon } from "@tapumi-pos/ui/Icon";
+import { showSuccess } from "@tapumi-pos/ui/success";
 import { FormDialog } from "@/components/form";
 import { api, header, saveErrors } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -17,7 +18,10 @@ export default function AdminsPage() {
   async function setActive(adminId: string, active: boolean) {
     const r = await api.PUT("/v1/admin/admins/{adminId}", { params: { path: { adminId }, ...header }, body: { active } }).catch(() => null);
     setError(r?.data ? "" : (r?.error?.detail ?? "Belum tersimpan. Coba lagi."));
-    if (r?.data) setData(r.data);
+    if (r?.data) {
+      setData(r.data);
+      showSuccess(active ? "Admin diaktifkan" : "Admin dinonaktifkan");
+    }
   }
 
   return (
@@ -46,6 +50,7 @@ export default function AdminsPage() {
             if (!r.data) return saveErrors(r.error, "email");
             setData(r.data);
             setAdding(false);
+            showSuccess("Admin ditambahkan", `${v.name} bisa masuk dengan akun Google-nya.`);
             return null;
           }}
         />

@@ -145,7 +145,7 @@ private fun UndoBar(
         Button(
             onClick = onUndo,
             shape = RoundedCornerShape(8.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PosColors.highlight, contentColor = PosColors.primary),
+            colors = ButtonDefaults.buttonColors(containerColor = PosColors.highlight, contentColor = PosColors.onHighlight),
             contentPadding = PaddingValues(horizontal = 14.dp),
             modifier = Modifier.height(34.dp)
         ) { Text(stringResource(R.string.board_undo), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
@@ -262,7 +262,7 @@ private fun OrderCard(
                                 fontWeight = FontWeight.SemiBold
                             )
                             val extras = mods[l.id].orEmpty().joinToString(", ") { it.name }
-                            if (extras.isNotBlank()) Text(extras, fontSize = 11.sp, lineHeight = 13.sp, color = Color(0xFF3B3852))
+                            if (extras.isNotBlank()) Text(extras, fontSize = 11.sp, lineHeight = 13.sp, color = Color(0xFF334059))
                             if (l.note.isNotBlank()) {
                                 Text(
                                     stringResource(R.string.board_note, l.note),

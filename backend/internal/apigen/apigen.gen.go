@@ -224,6 +224,30 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for MenuImportStatus.
+const (
+	ImportFailed     MenuImportStatus = "failed"
+	ImportPending    MenuImportStatus = "pending"
+	ImportProcessing MenuImportStatus = "processing"
+	ImportSucceeded  MenuImportStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the MenuImportStatus enum.
+func (e MenuImportStatus) Valid() bool {
+	switch e {
+	case ImportFailed:
+		return true
+	case ImportPending:
+		return true
+	case ImportProcessing:
+		return true
+	case ImportSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OrderNameMode.
 const (
 	Off      OrderNameMode = "off"
@@ -458,6 +482,27 @@ func (e PushStatus) Valid() bool {
 	case Duplicate:
 		return true
 	case Rejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReceiptItemLayout.
+const (
+	Compact  ReceiptItemLayout = "compact"
+	Detailed ReceiptItemLayout = "detailed"
+	Itemized ReceiptItemLayout = "itemized"
+)
+
+// Valid indicates whether the value is a known member of the ReceiptItemLayout enum.
+func (e ReceiptItemLayout) Valid() bool {
+	switch e {
+	case Compact:
+		return true
+	case Detailed:
+		return true
+	case Itemized:
 		return true
 	default:
 		return false
@@ -881,6 +926,51 @@ func (e SetItemAvailabilityParamsXPosClient) Valid() bool {
 	}
 }
 
+// Defines values for StartMenuImportParamsXPosClient.
+const (
+	StartMenuImportParamsXPosClientWeb StartMenuImportParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the StartMenuImportParamsXPosClient enum.
+func (e StartMenuImportParamsXPosClient) Valid() bool {
+	switch e {
+	case StartMenuImportParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DiscardMenuDraftParamsXPosClient.
+const (
+	DiscardMenuDraftParamsXPosClientWeb DiscardMenuDraftParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DiscardMenuDraftParamsXPosClient enum.
+func (e DiscardMenuDraftParamsXPosClient) Valid() bool {
+	switch e {
+	case DiscardMenuDraftParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublishMenuParamsXPosClient.
+const (
+	PublishMenuParamsXPosClientWeb PublishMenuParamsXPosClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PublishMenuParamsXPosClient enum.
+func (e PublishMenuParamsXPosClient) Valid() bool {
+	switch e {
+	case PublishMenuParamsXPosClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateModifierGroupParamsXPosClient.
 const (
 	CreateModifierGroupParamsXPosClientWeb CreateModifierGroupParamsXPosClient = "web"
@@ -1231,10 +1321,22 @@ type CashRoundingUnit int
 
 // Catalog defines model for Catalog.
 type Catalog struct {
-	Categories      []Category       `json:"categories"`
+	Categories []Category `json:"categories"`
+
+	// Changes What the draft changes compared with the published menu.
+	Changes         MenuChanges      `json:"changes"`
 	DiscountPresets []DiscountPreset `json:"discountPresets"`
-	Items           []Item           `json:"items"`
-	ModifierGroups  []ModifierGroup  `json:"modifierGroups"`
+
+	// HasDraft The draft differs from the published menu.
+	HasDraft       bool            `json:"hasDraft"`
+	Items          []Item          `json:"items"`
+	ModifierGroups []ModifierGroup `json:"modifierGroups"`
+
+	// PhotoImport Whether this server can read menu photos.
+	PhotoImport bool `json:"photoImport"`
+
+	// PublishedAt Absent when the menu was never published from a draft.
+	PublishedAt *time.Time `json:"publishedAt,omitempty"`
 }
 
 // Category defines model for Category.
@@ -1441,6 +1543,47 @@ type ItemSalesReport struct {
 	Items []ItemSales `json:"items"`
 }
 
+// MenuChanges What the draft changes compared with the published menu.
+type MenuChanges struct {
+	AddedItems []openapi_types.UUID `json:"addedItems"`
+
+	// ModifierGroups Tambahan groups changed.
+	ModifierGroups bool `json:"modifierGroups"`
+
+	// RemovedItems Names of published items that the draft deletes.
+	RemovedItems []string `json:"removedItems"`
+
+	// Structure Categories, their order, item order or an item's category changed.
+	Structure    bool                 `json:"structure"`
+	UpdatedItems []openapi_types.UUID `json:"updatedItems"`
+}
+
+// MenuImport defines model for MenuImport.
+type MenuImport struct {
+	// DroppedCount Items left out because the name or price was unreadable.
+	DroppedCount int `json:"droppedCount"`
+
+	// Error Why it failed
+	Error *string            `json:"error,omitempty"`
+	Id    openapi_types.UUID `json:"id"`
+
+	// ItemCount Items added to the draft.
+	ItemCount int `json:"itemCount"`
+
+	// SkippedCount Items that were already in the menu.
+	SkippedCount int              `json:"skippedCount"`
+	Status       MenuImportStatus `json:"status"`
+}
+
+// MenuImportInput defines model for MenuImportInput.
+type MenuImportInput struct {
+	// Photos JPEG files, base64; at most 2 MB and 2048 pixels per side each.
+	Photos []string `json:"photos"`
+}
+
+// MenuImportStatus defines model for MenuImportStatus.
+type MenuImportStatus string
+
 // Modifier defines model for Modifier.
 type Modifier struct {
 	Available bool               `json:"available"`
@@ -1569,14 +1712,17 @@ type OutletSettings struct {
 	PinPerTransaction *bool `json:"pinPerTransaction,omitempty"`
 
 	// QrisImageHash SHA-256 (hex) of the static QRIS image; empty or absent without one.
-	QrisImageHash  *string `json:"qrisImageHash,omitempty"`
-	ReceiptFooter  string  `json:"receiptFooter"`
-	ReceiptHeader  string  `json:"receiptHeader"`
-	ServiceRateBp  int     `json:"serviceRateBp"`
-	ServiceTaxable bool    `json:"serviceTaxable"`
-	TaxInclusive   bool    `json:"taxInclusive"`
-	TaxLabel       string  `json:"taxLabel"`
-	TaxNumber      string  `json:"taxNumber"`
+	QrisImageHash *string `json:"qrisImageHash,omitempty"`
+	ReceiptFooter string  `json:"receiptFooter"`
+	ReceiptHeader string  `json:"receiptHeader"`
+
+	// ReceiptItemLayout Omitted keeps the saved value.
+	ReceiptItemLayout *ReceiptItemLayout `json:"receiptItemLayout,omitempty"`
+	ServiceRateBp     int                `json:"serviceRateBp"`
+	ServiceTaxable    bool               `json:"serviceTaxable"`
+	TaxInclusive      bool               `json:"taxInclusive"`
+	TaxLabel          string             `json:"taxLabel"`
+	TaxNumber         string             `json:"taxNumber"`
 
 	// TaxRateBp PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md).
 	TaxRateBp int `json:"taxRateBp"`
@@ -1619,11 +1765,14 @@ type OutletSettingsInput struct {
 	PinPerTransaction *bool  `json:"pinPerTransaction,omitempty"`
 	ReceiptFooter     string `json:"receiptFooter"`
 	ReceiptHeader     string `json:"receiptHeader"`
-	ServiceRateBp     int    `json:"serviceRateBp"`
-	ServiceTaxable    bool   `json:"serviceTaxable"`
-	TaxInclusive      bool   `json:"taxInclusive"`
-	TaxLabel          string `json:"taxLabel"`
-	TaxNumber         string `json:"taxNumber"`
+
+	// ReceiptItemLayout Omitted keeps the saved value.
+	ReceiptItemLayout *ReceiptItemLayout `json:"receiptItemLayout,omitempty"`
+	ServiceRateBp     int                `json:"serviceRateBp"`
+	ServiceTaxable    bool               `json:"serviceTaxable"`
+	TaxInclusive      bool               `json:"taxInclusive"`
+	TaxLabel          string             `json:"taxLabel"`
+	TaxNumber         string             `json:"taxNumber"`
 
 	// TaxRateBp PBJT is capped at 10% by UU 1/2022 (docs/ORDERS.md).
 	TaxRateBp int `json:"taxRateBp"`
@@ -1981,6 +2130,9 @@ type PushShiftAdjustment struct {
 
 // PushStatus defines model for PushStatus.
 type PushStatus string
+
+// ReceiptItemLayout How items print on the receipt; compact = quantity before the name, detailed = unit price under the name, itemized = every Tambahan with its own amount (docs/PRINTING.md).
+type ReceiptItemLayout string
 
 // Rupiah Whole rupiah, never a float.
 type Rupiah = int64
@@ -2464,6 +2616,33 @@ type SetItemAvailabilityParams struct {
 // SetItemAvailabilityParamsXPosClient defines parameters for SetItemAvailability.
 type SetItemAvailabilityParamsXPosClient string
 
+// StartMenuImportParams defines parameters for StartMenuImport.
+type StartMenuImportParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient StartMenuImportParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// StartMenuImportParamsXPosClient defines parameters for StartMenuImport.
+type StartMenuImportParamsXPosClient string
+
+// DiscardMenuDraftParams defines parameters for DiscardMenuDraft.
+type DiscardMenuDraftParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient DiscardMenuDraftParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// DiscardMenuDraftParamsXPosClient defines parameters for DiscardMenuDraft.
+type DiscardMenuDraftParamsXPosClient string
+
+// PublishMenuParams defines parameters for PublishMenu.
+type PublishMenuParams struct {
+	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
+	XPosClient PublishMenuParamsXPosClient `json:"X-Pos-Client"`
+}
+
+// PublishMenuParamsXPosClient defines parameters for PublishMenu.
+type PublishMenuParamsXPosClient string
+
 // CreateModifierGroupParams defines parameters for CreateModifierGroup.
 type CreateModifierGroupParams struct {
 	// XPosClient Must be `web` on every write made with the session cookie (CSRF guard, docs/AUTH.md).
@@ -2662,6 +2841,9 @@ type UpdateItemJSONRequestBody = ItemInput
 // SetItemAvailabilityJSONRequestBody defines body for SetItemAvailability for application/json ContentType.
 type SetItemAvailabilityJSONRequestBody = ItemAvailability
 
+// StartMenuImportJSONRequestBody defines body for StartMenuImport for application/json ContentType.
+type StartMenuImportJSONRequestBody = MenuImportInput
+
 // CreateModifierGroupJSONRequestBody defines body for CreateModifierGroup for application/json ContentType.
 type CreateModifierGroupJSONRequestBody = ModifierGroupInput
 
@@ -2745,7 +2927,7 @@ type ServerInterface interface {
 	// UpdateOutletSettings Replace the editable settings of an outlet
 	// (PUT /v1/backoffice/outlets/{outletId})
 	UpdateOutletSettings(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params UpdateOutletSettingsParams)
-	// GetCatalog Categories, items and Tambahan groups of an outlet
+	// GetCatalog The menu as the owner edits it, draft included
 	// (GET /v1/backoffice/outlets/{outletId}/catalog)
 	GetCatalog(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID)
 	// CreateCategory Add a category
@@ -2799,9 +2981,21 @@ type ServerInterface interface {
 	// UpdateItem Replace an item, its Varian and its Tambahan groups
 	// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId})
 	UpdateItem(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params UpdateItemParams)
-	// SetItemAvailability Mark an item available or Tidak tersedia
+	// SetItemAvailability Mark an item available or Tidak tersedia, at once and outside the draft
 	// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId}/availability)
 	SetItemAvailability(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params SetItemAvailabilityParams)
+	// StartMenuImport Read menu photos in the background
+	// (POST /v1/backoffice/outlets/{outletId}/menu-imports)
+	StartMenuImport(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params StartMenuImportParams)
+	// GetMenuImport Status of an import
+	// (GET /v1/backoffice/outlets/{outletId}/menu-imports/{importId})
+	GetMenuImport(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, importId openapi_types.UUID)
+	// DiscardMenuDraft Throw the draft away and go back to the published menu
+	// (DELETE /v1/backoffice/outlets/{outletId}/menu/draft)
+	DiscardMenuDraft(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params DiscardMenuDraftParams)
+	// PublishMenu Send the menu draft to the outlet's devices
+	// (POST /v1/backoffice/outlets/{outletId}/menu/publish)
+	PublishMenu(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params PublishMenuParams)
 	// CreateModifierGroup Add a Tambahan group
 	// (POST /v1/backoffice/outlets/{outletId}/modifier-groups)
 	CreateModifierGroup(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params CreateModifierGroupParams)
@@ -2994,7 +3188,7 @@ func (_ Unimplemented) UpdateOutletSettings(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// GetCatalog Categories, items and Tambahan groups of an outlet
+// GetCatalog The menu as the owner edits it, draft included
 // (GET /v1/backoffice/outlets/{outletId}/catalog)
 func (_ Unimplemented) GetCatalog(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -3102,9 +3296,33 @@ func (_ Unimplemented) UpdateItem(w http.ResponseWriter, r *http.Request, outlet
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// SetItemAvailability Mark an item available or Tidak tersedia
+// SetItemAvailability Mark an item available or Tidak tersedia, at once and outside the draft
 // (PUT /v1/backoffice/outlets/{outletId}/items/{itemId}/availability)
 func (_ Unimplemented) SetItemAvailability(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, itemId openapi_types.UUID, params SetItemAvailabilityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartMenuImport Read menu photos in the background
+// (POST /v1/backoffice/outlets/{outletId}/menu-imports)
+func (_ Unimplemented) StartMenuImport(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params StartMenuImportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMenuImport Status of an import
+// (GET /v1/backoffice/outlets/{outletId}/menu-imports/{importId})
+func (_ Unimplemented) GetMenuImport(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, importId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DiscardMenuDraft Throw the draft away and go back to the published menu
+// (DELETE /v1/backoffice/outlets/{outletId}/menu/draft)
+func (_ Unimplemented) DiscardMenuDraft(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params DiscardMenuDraftParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PublishMenu Send the menu draft to the outlet's devices
+// (POST /v1/backoffice/outlets/{outletId}/menu/publish)
+func (_ Unimplemented) PublishMenu(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params PublishMenuParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4966,6 +5184,203 @@ func (siw *ServerInterfaceWrapper) SetItemAvailability(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// StartMenuImport operation middleware
+func (siw *ServerInterfaceWrapper) StartMenuImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartMenuImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient StartMenuImportParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartMenuImport(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMenuImport operation middleware
+func (siw *ServerInterfaceWrapper) GetMenuImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMenuImport(w, r, outletId, importId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiscardMenuDraft operation middleware
+func (siw *ServerInterfaceWrapper) DiscardMenuDraft(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiscardMenuDraftParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient DiscardMenuDraftParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiscardMenuDraft(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PublishMenu operation middleware
+func (siw *ServerInterfaceWrapper) PublishMenu(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PublishMenuParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Pos-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Pos-Client")]; found {
+		var XPosClient PublishMenuParamsXPosClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Pos-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Pos-Client", valueList[0], &XPosClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Pos-Client", Err: err})
+			return
+		}
+
+		params.XPosClient = XPosClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Pos-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Pos-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PublishMenu(w, r, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateModifierGroup operation middleware
 func (siw *ServerInterfaceWrapper) CreateModifierGroup(w http.ResponseWriter, r *http.Request) {
 
@@ -6075,6 +6490,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/backoffice/outlets/{outletId}/items/{itemId}/availability", wrapper.SetItemAvailability)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/menu-imports", wrapper.StartMenuImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/backoffice/outlets/{outletId}/menu-imports/{importId}", wrapper.GetMenuImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/menu/publish", wrapper.PublishMenu)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/backoffice/outlets/{outletId}/menu/draft", wrapper.DiscardMenuDraft)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/backoffice/outlets/{outletId}/modifier-groups", wrapper.CreateModifierGroup)
@@ -8679,6 +9106,303 @@ func (response SetItemAvailability404ApplicationProblemPlusJSONResponse) VisitSe
 	return err
 }
 
+type StartMenuImportRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   StartMenuImportParams
+	Body     *StartMenuImportJSONRequestBody
+}
+
+type StartMenuImportResponseObject interface {
+	VisitStartMenuImportResponse(w http.ResponseWriter) error
+}
+
+type StartMenuImport202JSONResponse MenuImport
+
+func (response StartMenuImport202JSONResponse) VisitStartMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartMenuImport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response StartMenuImport400ApplicationProblemPlusJSONResponse) VisitStartMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartMenuImport401ApplicationProblemPlusJSONResponse Problem
+
+func (response StartMenuImport401ApplicationProblemPlusJSONResponse) VisitStartMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartMenuImport403ApplicationProblemPlusJSONResponse Problem
+
+func (response StartMenuImport403ApplicationProblemPlusJSONResponse) VisitStartMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartMenuImport404ApplicationProblemPlusJSONResponse Problem
+
+func (response StartMenuImport404ApplicationProblemPlusJSONResponse) VisitStartMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartMenuImport429ApplicationProblemPlusJSONResponse Problem
+
+func (response StartMenuImport429ApplicationProblemPlusJSONResponse) VisitStartMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMenuImportRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	ImportId openapi_types.UUID `json:"importId"`
+}
+
+type GetMenuImportResponseObject interface {
+	VisitGetMenuImportResponse(w http.ResponseWriter) error
+}
+
+type GetMenuImport200JSONResponse MenuImport
+
+func (response GetMenuImport200JSONResponse) VisitGetMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMenuImport401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetMenuImport401ApplicationProblemPlusJSONResponse) VisitGetMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMenuImport404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMenuImport404ApplicationProblemPlusJSONResponse) VisitGetMenuImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardMenuDraftRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   DiscardMenuDraftParams
+}
+
+type DiscardMenuDraftResponseObject interface {
+	VisitDiscardMenuDraftResponse(w http.ResponseWriter) error
+}
+
+type DiscardMenuDraft200JSONResponse Catalog
+
+func (response DiscardMenuDraft200JSONResponse) VisitDiscardMenuDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardMenuDraft401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DiscardMenuDraft401ApplicationProblemPlusJSONResponse) VisitDiscardMenuDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardMenuDraft403ApplicationProblemPlusJSONResponse Problem
+
+func (response DiscardMenuDraft403ApplicationProblemPlusJSONResponse) VisitDiscardMenuDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardMenuDraft404ApplicationProblemPlusJSONResponse Problem
+
+func (response DiscardMenuDraft404ApplicationProblemPlusJSONResponse) VisitDiscardMenuDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PublishMenuRequestObject struct {
+	OutletId openapi_types.UUID `json:"outletId"`
+	Params   PublishMenuParams
+}
+
+type PublishMenuResponseObject interface {
+	VisitPublishMenuResponse(w http.ResponseWriter) error
+}
+
+type PublishMenu200JSONResponse Catalog
+
+func (response PublishMenu200JSONResponse) VisitPublishMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PublishMenu401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PublishMenu401ApplicationProblemPlusJSONResponse) VisitPublishMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PublishMenu403ApplicationProblemPlusJSONResponse Problem
+
+func (response PublishMenu403ApplicationProblemPlusJSONResponse) VisitPublishMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PublishMenu404ApplicationProblemPlusJSONResponse Problem
+
+func (response PublishMenu404ApplicationProblemPlusJSONResponse) VisitPublishMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PublishMenu409ApplicationProblemPlusJSONResponse Problem
+
+func (response PublishMenu409ApplicationProblemPlusJSONResponse) VisitPublishMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateModifierGroupRequestObject struct {
 	OutletId openapi_types.UUID `json:"outletId"`
 	Params   CreateModifierGroupParams
@@ -10246,7 +10970,7 @@ type StrictServerInterface interface {
 	// UpdateOutletSettings Replace the editable settings of an outlet
 	// (PUT /v1/backoffice/outlets/{outletId})
 	UpdateOutletSettings(ctx context.Context, request UpdateOutletSettingsRequestObject) (UpdateOutletSettingsResponseObject, error)
-	// GetCatalog Categories, items and Tambahan groups of an outlet
+	// GetCatalog The menu as the owner edits it, draft included
 	// (GET /v1/backoffice/outlets/{outletId}/catalog)
 	GetCatalog(ctx context.Context, request GetCatalogRequestObject) (GetCatalogResponseObject, error)
 	// CreateCategory Add a category
@@ -10300,9 +11024,21 @@ type StrictServerInterface interface {
 	// UpdateItem Replace an item, its Varian and its Tambahan groups
 	// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId})
 	UpdateItem(ctx context.Context, request UpdateItemRequestObject) (UpdateItemResponseObject, error)
-	// SetItemAvailability Mark an item available or Tidak tersedia
+	// SetItemAvailability Mark an item available or Tidak tersedia, at once and outside the draft
 	// (PUT /v1/backoffice/outlets/{outletId}/items/{itemId}/availability)
 	SetItemAvailability(ctx context.Context, request SetItemAvailabilityRequestObject) (SetItemAvailabilityResponseObject, error)
+	// StartMenuImport Read menu photos in the background
+	// (POST /v1/backoffice/outlets/{outletId}/menu-imports)
+	StartMenuImport(ctx context.Context, request StartMenuImportRequestObject) (StartMenuImportResponseObject, error)
+	// GetMenuImport Status of an import
+	// (GET /v1/backoffice/outlets/{outletId}/menu-imports/{importId})
+	GetMenuImport(ctx context.Context, request GetMenuImportRequestObject) (GetMenuImportResponseObject, error)
+	// DiscardMenuDraft Throw the draft away and go back to the published menu
+	// (DELETE /v1/backoffice/outlets/{outletId}/menu/draft)
+	DiscardMenuDraft(ctx context.Context, request DiscardMenuDraftRequestObject) (DiscardMenuDraftResponseObject, error)
+	// PublishMenu Send the menu draft to the outlet's devices
+	// (POST /v1/backoffice/outlets/{outletId}/menu/publish)
+	PublishMenu(ctx context.Context, request PublishMenuRequestObject) (PublishMenuResponseObject, error)
 	// CreateModifierGroup Add a Tambahan group
 	// (POST /v1/backoffice/outlets/{outletId}/modifier-groups)
 	CreateModifierGroup(ctx context.Context, request CreateModifierGroupRequestObject) (CreateModifierGroupResponseObject, error)
@@ -11546,6 +12282,121 @@ func (sh *strictHandler) SetItemAvailability(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetItemAvailabilityResponseObject); ok {
 		if err := validResponse.VisitSetItemAvailabilityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartMenuImport operation middleware
+func (sh *strictHandler) StartMenuImport(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params StartMenuImportParams) {
+	var request StartMenuImportRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	var body StartMenuImportJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartMenuImport(ctx, request.(StartMenuImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartMenuImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartMenuImportResponseObject); ok {
+		if err := validResponse.VisitStartMenuImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMenuImport operation middleware
+func (sh *strictHandler) GetMenuImport(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, importId openapi_types.UUID) {
+	var request GetMenuImportRequestObject
+
+	request.OutletId = outletId
+	request.ImportId = importId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMenuImport(ctx, request.(GetMenuImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMenuImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMenuImportResponseObject); ok {
+		if err := validResponse.VisitGetMenuImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiscardMenuDraft operation middleware
+func (sh *strictHandler) DiscardMenuDraft(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params DiscardMenuDraftParams) {
+	var request DiscardMenuDraftRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DiscardMenuDraft(ctx, request.(DiscardMenuDraftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiscardMenuDraft")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiscardMenuDraftResponseObject); ok {
+		if err := validResponse.VisitDiscardMenuDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PublishMenu operation middleware
+func (sh *strictHandler) PublishMenu(w http.ResponseWriter, r *http.Request, outletId openapi_types.UUID, params PublishMenuParams) {
+	var request PublishMenuRequestObject
+
+	request.OutletId = outletId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PublishMenu(ctx, request.(PublishMenuRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PublishMenu")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PublishMenuResponseObject); ok {
+		if err := validResponse.VisitPublishMenuResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

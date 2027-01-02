@@ -155,7 +155,7 @@ private fun ItemTile(
         border = BorderStroke(1.dp, PosColors.line),
         colors = CardDefaults.cardColors(
             containerColor = Color.White,
-            disabledContainerColor = Color(0xFFF4F3F8)
+            disabledContainerColor = Color(0xFFF1F5FB)
         ),
         modifier = Modifier.fillMaxWidth().height(140.dp).semantics {
             contentDescription =

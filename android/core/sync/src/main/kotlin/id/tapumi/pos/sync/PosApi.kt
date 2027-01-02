@@ -17,6 +17,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -90,6 +91,9 @@ class PosApi(
                 }
             } catch (_: IOException) {
                 ApiResult.Offline
+            } catch (_: SerializationException) {
+                // an answer this version cannot read must not crash the register
+                ApiResult.Problem(0, "unreadable_response", null)
             }
         }
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { components } from "@tapumi-pos/api-client";
 import { MoreMenu } from "@tapumi-pos/ui/MoreMenu";
 import { Dialog, SwitchRow } from "@tapumi-pos/ui";
+import { showSuccess } from "@tapumi-pos/ui/success";
 import { api } from "@/lib/api";
 import { formatDateTime, parseFieldErrors } from "@tapumi-pos/ui/format";
 import { useOutletSelection, type Outlet } from "@/lib/outlets";
@@ -166,6 +167,7 @@ export function useStaff(addRole: "cashier" | "manager", outletId?: string) {
             if (!saved) return;
             // new staff need a PIN code next, so it is shown right away
             if (added) void issue(saved);
+            else showSuccess("Data staf tersimpan");
             reload();
           }}
         />

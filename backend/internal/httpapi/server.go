@@ -33,21 +33,23 @@ type Pinger interface {
 
 // Deps are the services the handlers call.
 type Deps struct {
-	Log       *slog.Logger
-	Version   string
-	DB        Pinger
-	Redis     Pinger
-	Devices   httpx.DeviceAuthenticator
-	Tenants   *tenant.Service
-	Auth      *auth.Service
-	Catalog   *catalog.Service
-	Staff     *staff.Service
-	DeviceSvc *device.Service
-	Pairer    *device.Pairer
-	Sync      *possync.Service
-	Pusher    *possync.Pusher
-	Reports   *report.Service
-	Limiter   *ratelimit.Limiter
+	Log     *slog.Logger
+	Version string
+	DB      Pinger
+	Redis   Pinger
+	Devices httpx.DeviceAuthenticator
+	Tenants *tenant.Service
+	Auth    *auth.Service
+	Catalog *catalog.Service
+	// MenuImporter is nil when this server cannot read menu photos.
+	MenuImporter *catalog.Importer
+	Staff        *staff.Service
+	DeviceSvc    *device.Service
+	Pairer       *device.Pairer
+	Sync         *possync.Service
+	Pusher       *possync.Pusher
+	Reports      *report.Service
+	Limiter      *ratelimit.Limiter
 	// TrustProxy reads the client IP from the last X-Forwarded-For hop (Caddy in front).
 	TrustProxy bool
 	AdminAuth  *auth.AdminService
@@ -67,6 +69,7 @@ var _ apigen.StrictServerInterface = (*Server)(nil)
 // Router mounts every route with shared middleware; device routes need a device token, backoffice routes an owner session, admin routes an admin session.
 func Router(d Deps) http.Handler {
 	r := chi.NewRouter()
+	r.Use(allowPhotoUpload)
 	r.Use(httpx.RequestID, httpx.Recoverer(d.Log), httpx.ClientIP(d.TrustProxy), httpx.AccessLog(d.Log))
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { problem.Write(w, r, problem.NotFound()) })
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {

@@ -36,6 +36,18 @@ data class ReceiptPayment(
 
 enum class ReceiptKind { Sale, Copy, Void }
 
+/** How items print on the receipt (docs/PRINTING.md); the outlet picks one in the backoffice. */
+enum class ItemLayout {
+    Compact,
+    Detailed,
+    Itemized
+    ;
+
+    companion object {
+        fun of(code: String) = entries.find { it.name.equals(code, ignoreCase = true) } ?: Compact
+    }
+}
+
 data class ReceiptDoc(
     val header: ReceiptHeader,
     val kind: ReceiptKind,
@@ -60,7 +72,8 @@ data class ReceiptDoc(
     val payments: List<ReceiptPayment>,
     val voidReason: String = "",
     /** Preset name; empty for a manual discount. */
-    val discountName: String = ""
+    val discountName: String = "",
+    val itemLayout: ItemLayout = ItemLayout.Compact
 )
 
 enum class TicketKind { New, Add, Void, Moved }

@@ -10,6 +10,7 @@ import (
 	"image"
 	"image/png"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -99,6 +100,33 @@ func TestPinPerTransactionKeepsItsValueWhenOmitted(t *testing.T) {
 	in.PinPerTransaction = nil
 	if s := decode[apigen.OutletSettings](t, owner.do(http.MethodPut, path, in), http.StatusOK); !*s.PinPerTransaction {
 		t.Fatal("an older client must not switch it off")
+	}
+}
+
+func TestReceiptItemLayoutReachesTheDevice(t *testing.T) {
+	srv, pool := newServer(t)
+	a := seed(t, pool, "Kopi Uji", "K1")
+	owner := ownerBrowser(t, srv.URL, a)
+	path := "/v1/backoffice/outlets/" + a.outlet.String()
+	cur := decode[apigen.OutletSettings](t, owner.do(http.MethodGet, path, nil), http.StatusOK)
+	if *cur.ReceiptItemLayout != "compact" {
+		t.Fatalf("default = %s", *cur.ReceiptItemLayout)
+	}
+	in, layout := settingsInput(cur), apigen.ReceiptItemLayout("detailed")
+	in.ReceiptItemLayout = &layout
+	decode[apigen.OutletSettings](t, owner.do(http.MethodPut, path, in), http.StatusOK)
+	in.ReceiptItemLayout = nil
+	if s := decode[apigen.OutletSettings](t, owner.do(http.MethodPut, path, in), http.StatusOK); *s.ReceiptItemLayout != "detailed" {
+		t.Fatal("an older client must not reset it")
+	}
+	pulled := get(t, srv.URL+"/v1/device/sync/pull?cursor=0", a.token)
+	if pulled.status != http.StatusOK || !strings.Contains(string(pulled.body), `"receiptItemLayout":"detailed"`) {
+		t.Fatalf("pull = %d %s", pulled.status, pulled.body)
+	}
+	layout = "fancy"
+	in.ReceiptItemLayout = &layout
+	if res := owner.do(http.MethodPut, path, in); res.status != http.StatusBadRequest {
+		t.Fatalf("unknown layout = %d", res.status)
 	}
 }
 

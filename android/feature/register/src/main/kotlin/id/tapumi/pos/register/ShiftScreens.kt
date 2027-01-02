@@ -75,17 +75,17 @@ fun OpenShiftScreen(
             Column(
                 Modifier.width(
                     380.dp
-                ).fillMaxHeight().background(PosColors.primary, RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
+                ).fillMaxHeight().background(PosColors.primaryDeep, RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
                     .padding(32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Box(Modifier.size(56.dp).background(PosColors.highlight, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    Icon(PosIcons.Shift, contentDescription = null, tint = PosColors.primary, modifier = Modifier.size(28.dp))
+                    Icon(PosIcons.Shift, contentDescription = null, tint = PosColors.onHighlight, modifier = Modifier.size(28.dp))
                 }
                 Text(stringResource(R.string.shift_open_title), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
                     stringResource(R.string.shift_open_message, staffName),
-                    color = Color(0xFFD9D5F7),
+                    color = Color(0xFFD3E4FD),
                     fontSize = 16.sp,
                     lineHeight = 22.sp
                 )

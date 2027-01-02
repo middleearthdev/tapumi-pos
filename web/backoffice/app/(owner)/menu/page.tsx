@@ -4,11 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import type { components } from "@tapumi-pos/api-client";
 import { Icon } from "@tapumi-pos/ui/Icon";
 import { ConfirmButton, Dialog, Empty, Loading, PageHeader, Tabs } from "@tapumi-pos/ui";
+import { showSuccess } from "@tapumi-pos/ui/success";
 import { api } from "@/lib/api";
 import { formatRupiah, parseFieldErrors, parseRupiah } from "@tapumi-pos/ui/format";
 import { useOutletSelection } from "@/lib/outlets";
 import { webClient } from "@/lib/session";
+import { DraftBar } from "./DraftBar";
 import { ItemsView, itemInput } from "./ItemsView";
+import { PhotoImportDialog } from "./PhotoImportDialog";
+import { usePhotoImport } from "./usePhotoImport";
 
 type Catalog = components["schemas"]["Catalog"];
 type Item = components["schemas"]["Item"];
@@ -413,7 +417,9 @@ function Discounts({ outletId, catalog, reload }: { outletId: string; catalog: C
           position={catalog.discountPresets.length}
           onDone={(saved) => {
             setEditing(null);
-            if (saved) reload();
+            if (!saved) return;
+            showSuccess("Diskon tersimpan", "Kasir bisa memakainya setelah tablet sinkron.");
+            reload();
           }}
         />
       )}
@@ -445,26 +451,40 @@ const views = [
 ] as const;
 type View = (typeof views)[number]["id"];
 
-function Menu() {
-  const { outlet } = useOutletSelection();
+function Menu({ outletId }: { outletId: string }) {
   const [view, setView] = useState<View>("items");
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [editingItem, setEditingItem] = useState<Item | { newIn?: string } | null>(null);
   const [editingGroup, setEditingGroup] = useState<Group | "new" | null>(null);
-  const outletId = outlet?.id;
+  const [importing, setImporting] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const reload = useCallback(() => {
-    if (!outletId) return;
-    api.GET("/v1/backoffice/outlets/{outletId}/catalog", { params: { path: { outletId } } }).then(({ data }) => setCatalog(data ?? null));
+    api.GET("/v1/backoffice/outlets/{outletId}/catalog", { params: { path: { outletId } } }).then(
+      ({ data }) => {
+        if (data) setCatalog(data);
+        setFailed(!data);
+      },
+      () => setFailed(true),
+    );
   }, [outletId]);
   useEffect(reload, [reload]);
+  const imp = usePhotoImport(outletId, reload);
 
-  if (outlet && catalog === null) return <Loading>Memuat menu…</Loading>;
-  if (!outlet || !catalog) return <Empty mascot="laptop">Belum ada outlet.</Empty>;
+  if (!catalog) return failed ? <Empty mascot="laptop">Menu belum bisa dimuat. Cek internet, lalu muat ulang halaman ini.</Empty> : <Loading>Memuat menu…</Loading>;
+
+  function openImport() {
+    if (imp.run.stage === "done") imp.reset();
+    setImporting(true);
+  }
+  function closeImport() {
+    setImporting(false);
+    if (imp.run.stage === "done") imp.reset();
+  }
 
   async function removeGroup(g: Group) {
     await api.DELETE("/v1/backoffice/outlets/{outletId}/modifier-groups/{groupId}", {
-      params: { path: { outletId: outlet!.id, groupId: g.id }, ...header },
+      params: { path: { outletId, groupId: g.id }, ...header },
     });
     reload();
   }
@@ -473,37 +493,57 @@ function Menu() {
     <div className="stack">
       <PageHeader
         title="Menu"
-        sub="Perubahan menu sampai ke tablet kasir saat sinkron berikutnya. Pesanan yang sudah dibuat tidak ikut berubah."
+        sub="Perubahan tersimpan sebagai draf dan baru sampai ke tablet kasir setelah kamu pilih Publish. Tidak tersedia dan Discounts langsung berlaku."
         actions={
           view === "items" && (
-            <button type="button" className="btn btn-primary" onClick={() => setEditingItem({ newIn: catalog.categories[0]?.id })}>
-              <Icon name="plus" size={18} /> Add item
-            </button>
+            <>
+              {catalog.photoImport && (
+                <button type="button" className="btn" onClick={openImport}>
+                  <Icon name="upload" size={18} /> {imp.busy ? "Reading photos…" : "Import from photo"}
+                </button>
+              )}
+              <button type="button" className="btn btn-primary" onClick={() => setEditingItem({ newIn: catalog.categories[0]?.id })}>
+                <Icon name="plus" size={18} /> Add item
+              </button>
+            </>
           )
         }
       />
+      <DraftBar outletId={outletId} catalog={catalog} disabled={imp.busy} onChange={setCatalog} />
+      {importing && <PhotoImportDialog imp={imp} onClose={closeImport} />}
+      {!importing && (imp.run.stage === "done" || imp.run.stage === "error") && (
+        <p className="note" role="status">
+          {imp.run.stage === "error" ? imp.run.message : `Foto selesai dibaca. ${imp.run.result.itemCount} item masuk ke draf.`}{" "}
+          <button type="button" className="btn btn-sm" onClick={() => setImporting(true)}>
+            View
+          </button>
+        </p>
+      )}
       <Tabs label="Bagian menu" tabs={views} value={view} onChange={setView} />
 
       {editingItem && (
         <ItemEditor
           key={"id" in editingItem ? editingItem.id : "new"}
-          outletId={outlet.id}
+          outletId={outletId}
           item={"id" in editingItem ? editingItem : null}
           newIn={"id" in editingItem ? undefined : editingItem.newIn}
           catalog={catalog}
           onDone={(saved) => {
             setEditingItem(null);
-            if (saved) reload();
+            if (!saved) return;
+            showSuccess("Item tersimpan", "Masuk ke draf. Pilih Publish supaya sampai ke tablet kasir.");
+            reload();
           }}
         />
       )}
 
       {view === "items" && (
         <ItemsView
-          outletId={outlet.id}
+          outletId={outletId}
           catalog={catalog}
           setCatalog={setCatalog}
           reload={reload}
+          onImport={catalog.photoImport ? openImport : undefined}
           onEdit={setEditingItem}
           onAdd={(newIn) => setEditingItem({ newIn })}
         />
@@ -523,11 +563,13 @@ function Menu() {
         {editingGroup && (
           <GroupEditor
             key={editingGroup === "new" ? "new" : editingGroup.id}
-            outletId={outlet.id}
+            outletId={outletId}
             group={editingGroup === "new" ? null : editingGroup}
             onDone={(saved) => {
               setEditingGroup(null);
-              if (saved) reload();
+              if (!saved) return;
+              showSuccess("Grup Tambahan tersimpan", "Masuk ke draf. Pilih Publish supaya sampai ke tablet kasir.");
+              reload();
             }}
           />
         )}
@@ -550,11 +592,14 @@ function Menu() {
         </ul>
       </section>}
 
-      {view === "discounts" && <Discounts outletId={outlet.id} catalog={catalog} reload={reload} />}
+      {view === "discounts" && <Discounts outletId={outletId} catalog={catalog} reload={reload} />}
     </div>
   );
 }
 
 export default function MenuPage() {
-  return <Menu />;
+  const { outlet } = useOutletSelection();
+  if (!outlet) return <Empty mascot="laptop">Belum ada outlet.</Empty>;
+  // remounted per outlet, so a draft or a running import never shows under another one
+  return <Menu key={outlet.id} outletId={outlet.id} />;
 }

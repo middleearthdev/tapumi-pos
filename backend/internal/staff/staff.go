@@ -307,7 +307,7 @@ type Pulled struct {
 	Seq               int64
 }
 
-// ChangesAfter returns staff changed after a cursor; staff not at the outlet or inactive come back deleted without a hash.
+// ChangesAfter returns staff changed after a cursor; staff not at the outlet or inactive come back deleted with only their role, which the contract requires.
 func (s *Service) ChangesAfter(ctx context.Context, q *dbq.Queries, outletID uuid.UUID, after int64, limit int32) ([]Pulled, error) {
 	rows, err := q.PullStaff(ctx, dbq.PullStaffParams{OutletID: outletID, After: after, Lim: limit})
 	if err != nil {
@@ -315,9 +315,9 @@ func (s *Service) ChangesAfter(ctx context.Context, q *dbq.Queries, outletID uui
 	}
 	out := make([]Pulled, len(rows))
 	for i, r := range rows {
-		p := Pulled{ID: r.ID, Seq: r.ChangeSeq, Deleted: !r.Active || !r.InOutlet}
+		p := Pulled{ID: r.ID, Role: r.Role, Seq: r.ChangeSeq, Deleted: !r.Active || !r.InOutlet}
 		if !p.Deleted {
-			p.Name, p.Role, p.PinHash = r.Name, r.Role, r.PinHash
+			p.Name, p.PinHash = r.Name, r.PinHash
 			p.ActivationPending = s.pinStatus(r.PinHash, r.ActivationExpiresAt) == PinActivationPending
 		}
 		out[i] = p

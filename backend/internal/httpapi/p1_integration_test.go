@@ -220,9 +220,15 @@ func TestCatalogStaffPairingAndPull(t *testing.T) {
 		t.Fatalf("claim cancelled = %d", res.status)
 	}
 
-	// full pull in small pages
+	// full pull in small pages; a draft stays invisible until it is published
 	tok := claimed.DeviceToken
 	var got pulled
+	pullAll(t, srv.URL, tok, &got)
+	if len(got.items)+len(got.categories)+len(got.groups) != 0 {
+		t.Fatalf("draft reached the device: %+v", got)
+	}
+	publishMenu(t, br, a)
+	got = pulled{}
 	pullAll(t, srv.URL, tok, &got)
 	if got.pages < 2 || got.outlet == nil || got.outlet.Id != a.outlet {
 		t.Fatalf("pages %d outlet %+v", got.pages, got.outlet)
@@ -236,7 +242,7 @@ func TestCatalogStaffPairingAndPull(t *testing.T) {
 	if m := got.staff[budi.Id]; m.Deleted || !m.ActivationPending || m.PinHash != nil {
 		t.Fatalf("pulled budi = %+v", m)
 	}
-	if m := got.staff[ownerRow.Id]; !m.Deleted {
+	if m := got.staff[ownerRow.Id]; !m.Deleted || m.Role != apigen.Owner || m.Name != "" {
 		t.Fatalf("owner without outlet must be absent: %+v", m)
 	}
 
@@ -261,6 +267,7 @@ func TestCatalogStaffPairingAndPull(t *testing.T) {
 	if res := br.do(http.MethodDelete, base+"/modifier-groups/"+sugar.Id.String(), nil); res.status != http.StatusNoContent {
 		t.Fatalf("delete group = %d", res.status)
 	}
+	publishMenu(t, br, a)
 	got.items = map[uuid.UUID]apigen.PullItem{}
 	pullAll(t, srv.URL, tok, &got)
 	if got.pages-before != 1 {
@@ -280,7 +287,7 @@ func TestCatalogStaffPairingAndPull(t *testing.T) {
 	// deactivation removes the staff from the device; revoke stops the token
 	decode[apigen.StaffMember](t, br.do(http.MethodPut, "/v1/backoffice/staff/"+budi.Id.String(), apigen.StaffUpdate{Name: "Budi", Role: apigen.Cashier, OutletIds: []uuid.UUID{a.outlet}, Active: false}), http.StatusOK)
 	pullAll(t, srv.URL, tok, &got)
-	if m := got.staff[budi.Id]; !m.Deleted || m.PinHash != nil {
+	if m := got.staff[budi.Id]; !m.Deleted || m.PinHash != nil || m.Role != apigen.Cashier {
 		t.Fatalf("deactivated = %+v", m)
 	}
 	devs := decode[apigen.OutletDeviceList](t, br.do(http.MethodGet, base+"/devices", nil), http.StatusOK)

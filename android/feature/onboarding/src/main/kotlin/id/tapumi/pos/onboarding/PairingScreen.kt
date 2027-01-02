@@ -125,7 +125,7 @@ fun PairingScreen(
                     Button(
                         onClick = { askCamera.launch(Manifest.permission.CAMERA) },
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PosColors.highlight, contentColor = PosColors.primary),
+                        colors = ButtonDefaults.buttonColors(containerColor = PosColors.highlight, contentColor = PosColors.onHighlight),
                         modifier = Modifier.height(52.dp)
                     ) { Text(stringResource(R.string.pairing_allow_camera), fontWeight = FontWeight.Bold) }
                 }
@@ -136,7 +136,7 @@ fun PairingScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
         ) {
             Box(Modifier.size(56.dp).background(PosColors.highlight, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                Text("T", color = PosColors.primary, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
+                Text("T", color = PosColors.onHighlight, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
             }
             Text(stringResource(R.string.pairing_title), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = PosColors.ink)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

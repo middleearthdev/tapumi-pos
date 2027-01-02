@@ -26,6 +26,7 @@ UPDATE outlets SET
   payment_methods = @payment_methods::text[], cash_out_limit = @cash_out_limit, blind_close = @blind_close,
   idle_lock_minutes = @idle_lock_minutes,
   pin_per_transaction = COALESCE(sqlc.narg(pin_per_transaction), pin_per_transaction),
+  receipt_item_layout = COALESCE(sqlc.narg(receipt_item_layout), receipt_item_layout),
   updated_at = now()
 WHERE id = @id
 RETURNING *;

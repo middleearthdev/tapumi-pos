@@ -9,7 +9,7 @@ Web untuk **tim Tapumi** (bukan owner): `web/admin`, `admin.pos.tapumi.app`, lok
 | Dashboard | jumlah merchant, outlet, tablet; **Perlu perhatian** (transaksi ditolak, tablet tidak sinkron > 24 jam, onboarding macet, tidak ada penjualan > 7 hari); kesehatan database, Redis, worker; aktivitas admin |
 | Merchants | daftar + cari, **Add merchant** (nama, owner + email Google + WhatsApp, outlet pertama + zona waktu) → pesan undangan untuk disalin |
 | Onboarding | checklist per outlet: owner masuk → menu terisi → tablet terpasang → PIN siap → penjualan pertama. **Macet** = belum lengkap > 7 hari sejak outlet dibuat |
-| Detail merchant | ganti nama, **Change owner**, **Add outlet**, nonaktifkan/aktifkan, daftar tablet per outlet |
+| Detail merchant | **langkah berikutnya** (hal pertama yang menahan merchant + tombolnya), kartu per outlet (progres 5 langkah, tablet), kontak owner + **Change owner**, 5 aktivitas admin terakhir; **Add outlet**; ganti nama dan nonaktifkan/aktifkan di menu ⋯ |
 | Device Health | tablet yang > 24 jam tidak sinkron atau transaksinya ditolak server |
 | Audit Log | semua perubahan admin, terbaru dulu; filter jenis, merchant, admin |
 | Admins | tambah dan nonaktifkan admin |
@@ -25,7 +25,7 @@ Ditunda: langganan & tagihan (keputusan terbuka #2), masuk sebagai owner, tiket 
 5. **Outlet baru selalu edisi Counter** sampai edisi lain dibuat. Owner otomatis ditugaskan ke outlet baru supaya bisa membuat PIN.
 6. **Setiap perubahan mencatat satu baris `admin_audit_log`** di transaksi yang sama; tabelnya append-only (trigger). Karena tidak bisa dihapus, log **tidak memuat nama, email, atau nomor owner**; perubahan owner hanya mencatat kolom mana yang berubah.
 7. **Alasan wajib** saat menonaktifkan merchant dan mengganti email owner; tampil di Audit Log.
-8. **WhatsApp owner hanya kontak** (`merchants.owner_phone`), bukan untuk masuk. Undangan disalin dan dikirim admin sendiri; platform tidak mengirim pesan.
+8. **WhatsApp owner hanya kontak** (`merchants.owner_phone_enc`, terenkripsi; lihat `ARCHITECTURE.md` → Data pribadi), bukan untuk masuk. Undangan disalin dan dikirim admin sendiri; platform tidak mengirim pesan.
 9. Semua admin punya izin yang sama. Admin tidak bisa menonaktifkan dirinya sendiri.
 
 ## Login

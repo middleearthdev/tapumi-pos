@@ -17,7 +17,7 @@ APK_MAX_BYTES := 20971520
 
 SUPPORT_KEY := $(CURDIR)/.secrets/support_private_key.pem
 
-.PHONY: support-keygen support-open help up down dev migrate migrate-down migrate-status seed admin sqlc openapi openapi-go openapi-ts \
+.PHONY: support-keygen support-open help up down dev migrate migrate-down migrate-status seed seed-menu admin sqlc openapi openapi-go openapi-ts \
 	test test-go test-android test-web test-int lint lint-go lint-android lint-web \
 	build build-go build-web build-android build-android-release apk-size web-install
 
@@ -48,6 +48,9 @@ migrate-status: ## Show migration status
 
 seed: ## Dev merchant, outlet and device; prints a device token
 	cd backend && go run ./cmd/seed
+
+seed-menu: ## Sample menu as a draft in an empty outlet: make seed-menu OUTLET=uuid
+	cd backend && go run ./cmd/seed -menu-outlet "$(OUTLET)"
 
 admin: ## Add a platform admin: make admin EMAIL=me@example.com NAME="My Name"
 	cd backend && go run ./cmd/admin add "$(EMAIL)" "$(NAME)"
@@ -82,7 +85,7 @@ test-android:
 	$(GRADLE) test
 
 test-web: web-install
-	cd web && npm run typecheck
+	cd web && npm run typecheck && npm test
 
 test-int: ## Integration tests (testcontainers Postgres + Redis, needs Docker)
 	cd backend && go test -tags=integration -count=1 ./...

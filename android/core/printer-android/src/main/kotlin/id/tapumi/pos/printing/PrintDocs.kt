@@ -2,6 +2,7 @@ package id.tapumi.pos.printing
 
 import id.tapumi.pos.db.OrderEntity
 import id.tapumi.pos.db.PosDatabase
+import id.tapumi.pos.printer.ItemLayout
 import id.tapumi.pos.printer.KitchenItem
 import id.tapumi.pos.printer.KitchenTicketDoc
 import id.tapumi.pos.printer.ReceiptDoc
@@ -65,7 +66,8 @@ class PrintDocs(
                 ReceiptPayment(it.method, it.amount, it.tendered, it.changeAmount, it.reference)
             },
             voidReason = o.voidReason,
-            discountName = o.orderDiscountName
+            discountName = o.orderDiscountName,
+            itemLayout = ItemLayout.of(outlet.receiptItemLayout)
         )
     }
 

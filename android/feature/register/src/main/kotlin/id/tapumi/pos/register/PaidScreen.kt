@@ -83,7 +83,7 @@ fun PaidScreen(
     val soft = Color.White.copy(alpha = 0.8f)
     Dialog(onDismissRequest = onNew, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Row(
-            Modifier.fillMaxSize().background(PosColors.primary).safeDrawingPadding().pointerInput(Unit) {
+            Modifier.fillMaxSize().background(PosColors.primaryDeep).safeDrawingPadding().pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
                         awaitPointerEvent(PointerEventPass.Initial)
@@ -132,7 +132,7 @@ fun PaidScreen(
                     Button(
                         onClick = onNew,
                         shape = RoundedCornerShape(20.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PosColors.highlight, contentColor = PosColors.primary),
+                        colors = ButtonDefaults.buttonColors(containerColor = PosColors.highlight, contentColor = PosColors.onHighlight),
                         modifier = Modifier.height(72.dp).width(240.dp)
                     ) { Text(stringResource(R.string.paid_new), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
                     OutlinedButton(

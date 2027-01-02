@@ -2,6 +2,7 @@
 package platform
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"regexp"
@@ -17,6 +18,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/dbq"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ids"
+	"github.com/middleearthdev/tapumi-pos/internal/core/pii"
 	"github.com/middleearthdev/tapumi-pos/internal/core/validate"
 	"github.com/middleearthdev/tapumi-pos/internal/tenant"
 )
@@ -41,6 +43,8 @@ var (
 type Service struct {
 	Pool  *pgxpool.Pool
 	Clock clock.Clock
+	// PII encrypts owner phone numbers; cmd/admin leaves it nil because it only adds admins.
+	PII *pii.Keys
 }
 
 // NewMerchant is a merchant with its owner and first outlet.
@@ -50,10 +54,12 @@ type NewMerchant struct {
 
 // Merchant is one merchant without any sales figures.
 type Merchant struct {
-	Row     dbq.Merchant
-	Owner   dbq.GetMerchantOwnerRow
-	Outlets []dbq.AdminListOutletsRow
-	Devices []dbq.AdminListDevicesRow
+	Row   dbq.Merchant
+	Owner dbq.GetMerchantOwnerRow
+	// OwnerPhone is decrypted from Row.OwnerPhoneEnc.
+	OwnerPhone string
+	Outlets    []dbq.AdminListOutletsRow
+	Devices    []dbq.AdminListDevicesRow
 }
 
 // audit never carries owner names, emails or phone numbers: the log cannot be erased.
@@ -101,6 +107,9 @@ func (s *Service) load(ctx context.Context, q *dbq.Queries, id uuid.UUID) (m Mer
 	if m.Row, err = lockMerchant(ctx, q, id); err != nil {
 		return m, err
 	}
+	if m.OwnerPhone, err = s.PII.OpenPhone(m.Row.OwnerPhoneEnc); err != nil {
+		return m, err
+	}
 	if m.Owner, err = q.GetMerchantOwner(ctx, id); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return m, err
 	}
@@ -134,13 +143,17 @@ func (s *Service) CreateMerchant(ctx context.Context, adminID uuid.UUID, in NewM
 	if err := c.Err(); err != nil {
 		return Merchant{}, err
 	}
+	phoneEnc, phoneHash, err := s.PII.SealPhone(in.OwnerPhone)
+	if err != nil {
+		return Merchant{}, err
+	}
 	id := ids.New()
 	var out Merchant
-	err := db.InTx(ctx, s.Pool, func(q *dbq.Queries) error {
+	err = db.InTx(ctx, s.Pool, func(q *dbq.Queries) error {
 		if err := ownerEmailFree(ctx, q, in.OwnerEmail, id); err != nil {
 			return err
 		}
-		if err := q.InsertMerchant(ctx, dbq.InsertMerchantParams{ID: id, Name: in.Name, OwnerPhone: in.OwnerPhone}); err != nil {
+		if err := q.InsertMerchant(ctx, dbq.InsertMerchantParams{ID: id, Name: in.Name, OwnerPhoneEnc: phoneEnc, OwnerPhoneHash: phoneHash}); err != nil {
 			return err
 		}
 		if err := q.UpsertOwner(ctx, dbq.UpsertOwnerParams{ID: ids.New(), MerchantID: id, Name: in.OwnerName, Email: &in.OwnerEmail}); err != nil {
@@ -209,6 +222,10 @@ func (s *Service) UpdateOwner(ctx context.Context, adminID, id uuid.UUID, name, 
 	if err := c.Err(); err != nil {
 		return Merchant{}, err
 	}
+	phoneEnc, phoneHash, err := s.PII.SealPhone(tel)
+	if err != nil {
+		return Merchant{}, err
+	}
 	return s.change(ctx, id, func(q *dbq.Queries, m dbq.Merchant) error {
 		owner, err := q.GetMerchantOwner(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -232,9 +249,9 @@ func (s *Service) UpdateOwner(ctx context.Context, adminID, id uuid.UUID, name, 
 				return err
 			}
 		}
-		if m.OwnerPhone != tel {
+		if !bytes.Equal(m.OwnerPhoneHash, phoneHash) {
 			changed = append(changed, "WhatsApp")
-			if err := q.SetOwnerPhone(ctx, dbq.SetOwnerPhoneParams{ID: id, OwnerPhone: tel}); err != nil {
+			if err := q.SetOwnerPhone(ctx, dbq.SetOwnerPhoneParams{ID: id, OwnerPhoneEnc: phoneEnc, OwnerPhoneHash: phoneHash}); err != nil {
 				return err
 			}
 		}

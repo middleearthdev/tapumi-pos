@@ -18,6 +18,7 @@ import (
 	"github.com/middleearthdev/tapumi-pos/internal/core/db"
 	"github.com/middleearthdev/tapumi-pos/internal/core/jobs"
 	"github.com/middleearthdev/tapumi-pos/internal/core/logging"
+	"github.com/middleearthdev/tapumi-pos/internal/core/pii"
 	"github.com/middleearthdev/tapumi-pos/internal/core/ratelimit"
 	"github.com/middleearthdev/tapumi-pos/internal/core/redisx"
 	"github.com/middleearthdev/tapumi-pos/internal/device"
@@ -58,6 +59,10 @@ func run() error {
 	}
 	defer func() { _ = rdb.Close() }()
 
+	keys, err := pii.New(cfg.PIIEncKey, cfg.PIIPepper)
+	if err != nil {
+		return err
+	}
 	authSvc := &auth.Service{Pool: pool, Clock: clock.Real{}, Log: log}
 	adminAuth := &auth.AdminService{Pool: pool, Clock: clock.Real{}}
 	devices := device.NewService(pool, clock.Real{})
@@ -65,6 +70,10 @@ func run() error {
 	inserter, err := jobs.NewInserter(pool, log)
 	if err != nil {
 		return err
+	}
+	var importer *catalog.Importer
+	if cfg.MenuImport() {
+		importer = &catalog.Importer{Pool: pool, Log: log, Jobs: inserter}
 	}
 	secure := !cfg.IsDev()
 	webLogin := func(realm auth.Realm, siteURL string) *auth.WebLogin {
@@ -84,6 +93,7 @@ func run() error {
 		Tenants:       tenant.NewService(pool),
 		Auth:          authSvc,
 		Catalog:       catalog.NewService(pool),
+		MenuImporter:  importer,
 		Staff:         staffSvc,
 		Sync:          &possync.Service{Pool: pool, Staff: staffSvc, Devices: devices},
 		Pusher:        &possync.Pusher{Pool: pool, Jobs: inserter, Clock: clock.Real{}, Log: log},
@@ -91,7 +101,7 @@ func run() error {
 		Limiter:       ratelimit.New(rdb),
 		TrustProxy:    cfg.TrustProxy,
 		AdminAuth:     adminAuth,
-		Platform:      &platform.Service{Pool: pool, Clock: clock.Real{}},
+		Platform:      &platform.Service{Pool: pool, Clock: clock.Real{}, PII: keys},
 		BackofficeURL: cfg.BackofficeURL,
 		WebLogins:     []*auth.WebLogin{webLogin(auth.OwnerRealm(authSvc), cfg.BackofficeURL), webLogin(auth.AdminRealm(adminAuth), cfg.AdminURL)},
 		CookieSecure:  secure,

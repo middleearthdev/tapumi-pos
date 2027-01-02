@@ -8,16 +8,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** Tapumi brand tokens (../cafely/docs/DESIGN_SYSTEM.md); register screens favour contrast over decoration. */
+/** POS palette (docs/ANDROID.md → Warna); register screens favour contrast over decoration. */
 object PosColors {
-    val primary = Color(0xFF271B71)
-    val primaryTint = Color(0xFFECEAFD)
+    val primary = Color(0xFF1769E0)
+
+    /** Large panels that carry highlight or soft text, which primary is too light for. */
+    val primaryDeep = Color(0xFF0F4DA8)
+    val primaryTint = Color(0xFFECF3FE)
     val highlight = Color(0xFFFFC83D)
-    val surface = Color(0xFFF6F4FF)
+
+    /** Text and icons on highlight. */
+    val onHighlight = Color(0xFF0B2A5B)
+    val surface = Color(0xFFF4F8FE)
     val ink = Color(0xFF0F172A)
-    val muted = Color(0xFF5B5870)
-    val line = Color(0xFFE7E4F5)
-    val divider = Color(0xFFEFEDF8)
+    val muted = Color(0xFF52607A)
+    val line = Color(0xFFDDE6F3)
+    val divider = Color(0xFFE9F0F9)
     val unavailable = Color(0xFFC4291C)
     val success = Color(0xFF1E7B3C)
     val okBg = Color(0xFFE3F7EC)
@@ -32,18 +38,18 @@ object PosColors {
 data class CategoryTint(val band: Color, val bg: Color, val fg: Color)
 
 private val tints = listOf(
-    CategoryTint(Color(0xFF5B3FD6), Color(0xFFECEAFD), Color(0xFF4A30C2)),
+    CategoryTint(Color(0xFF1769E0), Color(0xFFE3EEFD), Color(0xFF0F4DA8)),
     CategoryTint(Color(0xFF2BB3A3), Color(0xFFDDF4F1), Color(0xFF16675E)),
     CategoryTint(Color(0xFFF08A3C), Color(0xFFFDE9D9), Color(0xFF9A4A0F)),
     CategoryTint(Color(0xFFD9467A), Color(0xFFFBE3EC), Color(0xFF9C1F4D)),
-    CategoryTint(Color(0xFF3A86D9), Color(0xFFDDEBFA), Color(0xFF1B5594)),
+    CategoryTint(Color(0xFF7A5AE0), Color(0xFFECE7FC), Color(0xFF4A30C2)),
     CategoryTint(Color(0xFF7FA32B), Color(0xFFEAF3D6), Color(0xFF4A6313)),
     CategoryTint(Color(0xFFE0A100), Color(0xFFFFF1C7), Color(0xFF7A5300)),
     CategoryTint(Color(0xFF8C5A3C), Color(0xFFF3E6DC), Color(0xFF6B3E22)),
     CategoryTint(Color(0xFF14A0C8), Color(0xFFD8F1F8), Color(0xFF0B6178))
 )
 
-val UnavailableTint = CategoryTint(Color(0xFFD5D2E0), Color(0xFFEBE9F2), Color(0xFF6B6880))
+val UnavailableTint = CategoryTint(Color(0xFFCFD7E3), Color(0xFFE9EEF5), Color(0xFF5F6B81))
 
 fun categoryTint(index: Int): CategoryTint = if (index < 0) tints[0] else tints[index % tints.size]
 
@@ -53,7 +59,7 @@ private val scheme = lightColorScheme(
     primaryContainer = PosColors.primaryTint,
     onPrimaryContainer = PosColors.primary,
     secondary = PosColors.highlight,
-    onSecondary = PosColors.primary,
+    onSecondary = PosColors.onHighlight,
     secondaryContainer = PosColors.primaryTint,
     onSecondaryContainer = PosColors.primary,
     background = PosColors.surface,
@@ -70,9 +76,9 @@ private val scheme = lightColorScheme(
     surfaceContainer = Color.White,
     surfaceContainerHigh = Color.White,
     surfaceContainerHighest = PosColors.surface,
-    outline = Color(0xFFC9C5DE),
+    outline = Color(0xFFC1CDDF),
     outlineVariant = PosColors.divider,
-    scrim = Color(0xFF0F0A2D),
+    scrim = Color(0xFF071A36),
     error = PosColors.unavailable
 )
 

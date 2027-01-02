@@ -181,8 +181,8 @@ fun ChoicePill(
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (selected) PosColors.primary else Color.White,
             contentColor = if (selected) Color.White else PosColors.primary,
-            disabledContainerColor = Color(0xFFF4F3F8),
-            disabledContentColor = Color(0xFF8B889C)
+            disabledContainerColor = Color(0xFFF1F5FB),
+            disabledContentColor = Color(0xFF76839B)
         ),
         contentPadding = PaddingValues(horizontal = 18.dp),
         modifier = modifier.height(48.dp)

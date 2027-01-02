@@ -164,7 +164,7 @@ function SummaryView({ data, file }: { data: S["SalesSummary"]; file: string }) 
     <div className="stack">
       <SyncBanner issues={data.syncIssues} />
       <div className="grid-kpi">
-        <Kpi icon="wallet" tone="purple" label="Diterima setelah refund" value={formatRupiah(c.received)}>
+        <Kpi icon="wallet" tone="brand" label="Diterima setelah refund" value={formatRupiah(c.received)}>
           <Change now={c.received} before={data.previous.received} />
         </Kpi>
         <Kpi icon="file" tone="blue" label="Transaksi" value={c.orders.toLocaleString("id-ID")}>

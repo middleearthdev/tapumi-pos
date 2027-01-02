@@ -6,6 +6,7 @@ import type { components } from "@tapumi-pos/api-client";
 import { Icon } from "@tapumi-pos/ui/Icon";
 import { MoreMenu } from "@tapumi-pos/ui/MoreMenu";
 import { Badge, Dialog, Empty, Loading } from "@tapumi-pos/ui";
+import { showSuccess } from "@tapumi-pos/ui/success";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@tapumi-pos/ui/format";
 import { useOutletSelection } from "@/lib/outlets";
@@ -169,7 +170,8 @@ export function Devices() {
 
   async function revoke(d: Device) {
     setRevoking(null);
-    await api.DELETE("/v1/backoffice/outlets/{outletId}/devices/{deviceId}", { params: { path: { outletId: outlet!.id, deviceId: d.id }, ...header } });
+    const { error } = await api.DELETE("/v1/backoffice/outlets/{outletId}/devices/{deviceId}", { params: { path: { outletId: outlet!.id, deviceId: d.id }, ...header } });
+    if (!error) showSuccess("Tablet dicabut", `${d.name} tidak bisa dipakai berjualan sampai dipasang ulang.`);
     reload();
   }
 
@@ -212,7 +214,7 @@ export function Devices() {
           <ul className="list">
             {devices.map((d) => (
               <li key={d.id}>
-                <span className="kpi-icon badge-purple">
+                <span className="kpi-icon badge-brand">
                   <Icon name="device" />
                 </span>
                 <div className="grow">

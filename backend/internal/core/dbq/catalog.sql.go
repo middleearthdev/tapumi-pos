@@ -11,38 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const categoryInOutlet = `-- name: CategoryInOutlet :one
-SELECT EXISTS (SELECT 1 FROM categories WHERE id = $1 AND outlet_id = $2 AND deleted_at IS NULL)
-`
-
-type CategoryInOutletParams struct {
-	ID       uuid.UUID
-	OutletID uuid.UUID
-}
-
-func (q *Queries) CategoryInOutlet(ctx context.Context, arg CategoryInOutletParams) (bool, error) {
-	row := q.db.QueryRow(ctx, categoryInOutlet, arg.ID, arg.OutletID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
-}
-
-const countGroupsInOutlet = `-- name: CountGroupsInOutlet :one
-SELECT count(*) FROM modifier_groups WHERE id = ANY($1::uuid[]) AND outlet_id = $2 AND deleted_at IS NULL
-`
-
-type CountGroupsInOutletParams struct {
-	Ids      []uuid.UUID
-	OutletID uuid.UUID
-}
-
-func (q *Queries) CountGroupsInOutlet(ctx context.Context, arg CountGroupsInOutletParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countGroupsInOutlet, arg.Ids, arg.OutletID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const deleteCategory = `-- name: DeleteCategory :execrows
 UPDATE categories SET deleted_at = now() WHERE id = $1 AND outlet_id = $2 AND deleted_at IS NULL
 `
@@ -396,30 +364,6 @@ func (q *Queries) InsertModifierGroup(ctx context.Context, arg InsertModifierGro
 		&i.UpdatedAt,
 	)
 	return i, err
-}
-
-const itemsUsingGroup = `-- name: ItemsUsingGroup :many
-SELECT item_id FROM item_modifier_groups WHERE group_id = $1
-`
-
-func (q *Queries) ItemsUsingGroup(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, itemsUsingGroup, groupID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var item_id uuid.UUID
-		if err := rows.Scan(&item_id); err != nil {
-			return nil, err
-		}
-		items = append(items, item_id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listCategories = `-- name: ListCategories :many
@@ -866,24 +810,6 @@ func (q *Queries) SetItemAvailable(ctx context.Context, arg SetItemAvailablePara
 		&i.UpdatedAt,
 	)
 	return i, err
-}
-
-const touchItems = `-- name: TouchItems :exec
-UPDATE items SET updated_at = now() WHERE id = ANY($1::uuid[])
-`
-
-func (q *Queries) TouchItems(ctx context.Context, ids []uuid.UUID) error {
-	_, err := q.db.Exec(ctx, touchItems, ids)
-	return err
-}
-
-const uncategorizeItems = `-- name: UncategorizeItems :exec
-UPDATE items SET category_id = NULL WHERE category_id = $1 AND deleted_at IS NULL
-`
-
-func (q *Queries) UncategorizeItems(ctx context.Context, categoryID uuid.NullUUID) error {
-	_, err := q.db.Exec(ctx, uncategorizeItems, categoryID)
-	return err
 }
 
 const unlinkGroup = `-- name: UnlinkGroup :exec

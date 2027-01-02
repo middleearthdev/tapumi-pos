@@ -6,6 +6,19 @@ Sumber kebenaran perilaku produk. Bila tidak tercakup di sini atau di dokumen do
 
 Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kalkulator, atau aplikasi kasir yang terputus dari alat lain. Owner tidak tahu angka harian yang bisa dipercaya, selisih kas sulit dilacak, dan data pelanggan (loyalti Tapumi) terpisah dari data penjualan. Tapumi POS mencatat penjualan dengan cepat, tetap jalan saat internet putus, dan menjadi sumber data transaksi untuk produk Tapumi lain.
 
+## Batas dengan Tapumi
+
+Diputuskan 2027-01-01. Dua produk terpisah untuk merchant yang sama: bisa dipakai sendiri-sendiri, terhubung hanya lewat API resmi (`TAPUMI_INTEGRATION.md`). Tapumi POS mencatat penjualan hari ini, Tapumi membuat pelanggan datang lagi.
+
+| Urusan | Pemilik |
+|---|---|
+| Pesanan, total, metode bayar, struk, shift & kas, laporan penjualan | Tapumi POS |
+| Item, Varian, Tambahan, dan harga jual di kasir | Tapumi POS |
+| Member, stempel, hadiah, voucher, kotak saran | Tapumi |
+| Tampilan menu pelanggan: foto, label, alergen | Tapumi |
+
+Fitur tidak diduplikasi: POS tidak membuat loyalti atau daftar member sendiri, Tapumi tidak mencatat transaksi.
+
 ## Target pengguna
 
 - **Edisi POS** (diputuskan 2026-12-13, latar belakang `MARKET_RESEARCH.md` §4–5): satu inti, tiga edisi, satu outlet = satu edisi yang dipilih saat outlet dibuat. Satu APK untuk semua edisi (`ANDROID.md`).
@@ -27,7 +40,7 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 - **Prinsip layar kasir (semua edisi):** jangan bertanya bila jawabannya selalu sama. Tipe pesanan hanya ditanyakan bila outlet mengaktifkan lebih dari satu tipe; nama/nomor pesanan hanya diminta bila outlet memakainya; setelah bayar kembali ke pesanan baru tanpa langkah tambahan.
 
 - **Segmen awal:** F&B 1–5 outlet, 1–2 tablet kasir per outlet, **edisi Counter**.
-- **Bukan target rilis pertama:** alur meja (denah, HP pelayan, open bill lintas tablet → edisi Table), pre-order & stok kedaluwarsa (→ edisi Bakery), restoran besar dengan KDS, franchise dengan pusat produksi, food court, catering, bisnis non-F&B.
+- **Bukan target rilis pertama:** alur meja (denah, HP pelayan, open bill lintas tablet → edisi Table), pre-order & stok kedaluwarsa (→ edisi Bakery), restoran besar dengan KDS, franchise dengan pusat produksi, food court, catering, bisnis non-F&B. Retail baru dipertimbangkan setelah edisi Bakery terbukti; grocery dan grosir tidak direncanakan (2027-01-01).
 
 ## Peran
 
@@ -43,7 +56,9 @@ Bisnis F&B kecil-menengah di Indonesia mencatat penjualan dengan nota tulis, kal
 ## Fitur rilis pertama (MVP)
 
 1. **Pairing perangkat kasir** ke satu outlet (QR dari backoffice) + login staf dengan PIN.
-2. **Katalog per outlet:** kategori, item, Varian, grup Tambahan, harga, SKU/barcode opsional, "Tidak tersedia". Diatur di backoffice, tersalin ke perangkat.
+2. **Katalog per outlet:** kategori, item, Varian, grup Tambahan, harga, SKU/barcode opsional, "Tidak tersedia". Diatur di backoffice, tersalin ke perangkat setelah Publish.
+2a. **Draf menu** (sama dengan Tapumi, 2026-12-29): tambah, ubah, hapus, dan urutkan item, kategori, atau grup Tambahan masuk ke draf outlet. Tablet tetap memakai menu lama sampai owner memilih **Publish**, yang mengirim semua perubahan sekaligus. **Discard draft** kembali ke menu yang sedang dipakai tablet. Harga baru juga menunggu Publish. "Tidak tersedia" pada item dan diskon siap pakai **langsung berlaku**, tanpa Publish. Menu tanpa item tidak bisa di-publish. Pilihan Tambahan yang ditandai tidak tersedia ikut draf, karena disimpan bersama grupnya.
+2b. **Import from photo:** owner memilih atau memotret 1–5 foto menu; AI membaca kategori, item, deskripsi, Varian, dan harga, lalu hasilnya masuk ke draf (tidak pernah langsung ke tablet). Kategori bernama sama dipakai ulang, item yang sudah ada di kategori itu dilewati, item tanpa nama atau harga terbaca tidak dimasukkan dan jumlahnya disebutkan. Item baru kena pajak dan service charge. Tambahan tidak dibaca. Batas 10 import per jam per outlet.
 3. **Layar kasir (register):** grid kategori + item, cari, scan barcode, keranjang, catatan item, jumlah, diskon.
 4. **Tipe pesanan:** Dine in, Take away, diaktifkan per outlet; bila hanya satu yang aktif, kasir tidak ditanya. Nama/nomor pesanan bebas (mis. nama pelanggan atau nomor meja yang diketik kasir), opsional per outlet.
 4a. **Preset Counter** Cepat / Dengan dapur (lihat Target pengguna). Preset Dengan dapur: nomor antrean otomatis per hari bisnis dan daftar pesanan Diproses → Siap → Diambil di perangkat (offline, tanpa layar dapur).

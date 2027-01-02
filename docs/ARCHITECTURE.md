@@ -56,6 +56,20 @@ Kriteria: cepat, hemat resource, APK kecil, dukungan printer/hardware luas.
 
 Aturan modul sama dengan Tapumi: modul lain dipanggil lewat interface `service`, tidak query tabel modul lain; event lintas modul lewat job River; jangan panggil modul lain dari dalam transaksi.
 
+### Data pribadi
+
+Nomor WhatsApp owner disimpan dengan pola yang sama seperti Tapumi (`internal/core/pii`): `owner_phone_enc` = AES-256-GCM (nonce acak di depan ciphertext), `owner_phone_hash` = HMAC-SHA256 dengan pepper untuk membandingkan tanpa mendekripsi. Dekripsi hanya di modul `platform` untuk web admin.
+
+- Kunci `PII_ENC_KEY` dan `PII_PEPPER` (base64, 32 byte, `openssl rand -base64 32`) wajib di staging/production; development memakai kunci tetap yang tidak aman. Nilainya berbeda dari Tapumi.
+- **Jangan dirotasi atau hilang** setelah ada data: nomor lama tidak bisa dibaca lagi. Simpan salinannya di password manager.
+
+## Import menu dari foto
+
+Pola sama dengan Tapumi, tanpa object storage: browser mengecilkan foto ke JPEG ≤ 2048 px, API menyimpannya di `menu_import_photos` dan membuat job River `catalog.menu_import` dalam satu transaksi, worker membacanya dengan model AI (OpenAI Responses API, skema JSON ketat, `store: false`), membersihkan hasil, menggabungkannya ke draf menu, lalu menghapus foto. Maksimal 3 percobaan.
+
+- `OPENAI_API_KEY` diisi di **api dan worker**; `MENU_IMPORT_MODEL` opsional (default `gpt-6-luna`). Tanpa kunci: di staging/production tombol import tidak tampil, di development hasilnya menu contoh bernama "Contoh …".
+- Token setiap panggilan dicatat di `menu_imports`. Foto dan isi menu tidak masuk log.
+
 ## Laporan
 
 Laporan tidak dihitung dari tabel transaksi mentah setiap request. Job River `report.rollup` (idempoten per `outlet_id` + `business_date`) mengisi `daily_sales`, `daily_item_sales`, `daily_payment_totals` setiap push diterima; transaksi offline yang datang terlambat memicu rollup ulang hari itu.

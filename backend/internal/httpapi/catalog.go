@@ -74,13 +74,15 @@ func groupIn(b *apigen.ModifierGroupInput) catalog.GroupInput {
 
 var errNoBody = problem.BadRequest("Body wajib diisi.")
 
-// GetCatalog returns the live catalog of an outlet.
-func (s *Server) GetCatalog(ctx context.Context, req apigen.GetCatalogRequestObject) (apigen.GetCatalogResponseObject, error) {
-	c, err := s.d.Catalog.Get(ctx, req.OutletId)
-	if err != nil {
-		return nil, mapErr(err)
+func (s *Server) catalogOut(c catalog.Catalog) apigen.Catalog {
+	out := apigen.Catalog{
+		Categories: []apigen.Category{}, Items: []apigen.Item{}, ModifierGroups: []apigen.ModifierGroup{}, DiscountPresets: []apigen.DiscountPreset{},
+		PhotoImport: s.d.MenuImporter != nil, HasDraft: !c.Diff.Empty(), PublishedAt: c.PublishedAt,
+		Changes: apigen.MenuChanges{
+			AddedItems: orEmpty(c.Diff.Added), UpdatedItems: orEmpty(c.Diff.Updated), RemovedItems: orEmpty(c.Diff.Removed),
+			Structure: c.Diff.Structure, ModifierGroups: c.Diff.Groups,
+		},
 	}
-	out := apigen.Catalog{Categories: []apigen.Category{}, Items: []apigen.Item{}, ModifierGroups: []apigen.ModifierGroup{}, DiscountPresets: []apigen.DiscountPreset{}}
 	for _, x := range c.Categories {
 		out.Categories = append(out.Categories, categoryOut(x))
 	}
@@ -93,7 +95,44 @@ func (s *Server) GetCatalog(ctx context.Context, req apigen.GetCatalogRequestObj
 	for _, x := range c.Presets {
 		out.DiscountPresets = append(out.DiscountPresets, presetOut(x))
 	}
-	return apigen.GetCatalog200JSONResponse(out), nil
+	return out
+}
+
+func orEmpty[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
+}
+
+// GetCatalog returns the menu being edited, draft included.
+func (s *Server) GetCatalog(ctx context.Context, req apigen.GetCatalogRequestObject) (apigen.GetCatalogResponseObject, error) {
+	c, err := s.d.Catalog.Get(ctx, req.OutletId)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return apigen.GetCatalog200JSONResponse(s.catalogOut(c)), nil
+}
+
+// PublishMenu sends the draft to the devices.
+func (s *Server) PublishMenu(ctx context.Context, req apigen.PublishMenuRequestObject) (apigen.PublishMenuResponseObject, error) {
+	c, err := s.d.Catalog.Publish(ctx, req.OutletId)
+	if errors.Is(err, catalog.ErrMenuEmpty) {
+		return nil, problem.Conflict("menu_empty", "Menu belum punya item. Tambah minimal satu item dulu.")
+	}
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return apigen.PublishMenu200JSONResponse(s.catalogOut(c)), nil
+}
+
+// DiscardMenuDraft goes back to the published menu.
+func (s *Server) DiscardMenuDraft(ctx context.Context, req apigen.DiscardMenuDraftRequestObject) (apigen.DiscardMenuDraftResponseObject, error) {
+	c, err := s.d.Catalog.Discard(ctx, req.OutletId)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return apigen.DiscardMenuDraft200JSONResponse(s.catalogOut(c)), nil
 }
 
 // CreateCategory adds a category.

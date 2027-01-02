@@ -193,7 +193,7 @@ func (s *Server) adminMerchant(m platform.Merchant) apigen.AdminMerchant {
 		Id: m.Row.ID, Name: m.Row.Name, Active: m.Row.DisabledAt == nil, CreatedAt: m.Row.CreatedAt,
 		Outlets: make([]apigen.AdminOutlet, len(m.Outlets)), Devices: adminDevices(m.Devices),
 	}
-	out.Owner.Name, out.Owner.Phone, out.Owner.SignedIn = m.Owner.Name, m.Row.OwnerPhone, m.Owner.GoogleSub != nil
+	out.Owner.Name, out.Owner.Phone, out.Owner.SignedIn = m.Owner.Name, m.OwnerPhone, m.Owner.GoogleSub != nil
 	if m.Owner.Email != nil {
 		out.Owner.Email = *m.Owner.Email
 	}

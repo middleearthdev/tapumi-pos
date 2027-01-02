@@ -88,6 +88,9 @@ func TestAdminOnboardsAMerchant(t *testing.T) {
 		t.Fatalf("a refused merchant must leave nothing behind, merchants = %d", n)
 	}
 	path := "/v1/admin/merchants/" + m.Id.String()
+	if n := countRows(t, pool, "SELECT count(*) FROM merchants WHERE length(owner_phone_enc) > 12 AND length(owner_phone_hash) = 32 AND position('81234567890'::bytea in owner_phone_enc) = 0"); n != 1 {
+		t.Fatal("the owner phone must be stored encrypted")
+	}
 
 	owner := login(t, srv.URL, "/v1/auth/dev-login", "dina@example.test")
 	m = decode[apigen.AdminMerchant](t, admin.do(http.MethodPost, path+"/outlets", apigen.AdminOutletInput{Name: "Roti Pagi Buah Batu", Timezone: "Asia/Jakarta"}), http.StatusCreated)
@@ -109,13 +112,16 @@ func TestAdminOnboardsAMerchant(t *testing.T) {
 	why := "Salah ketik saat daftar"
 	change.Reason = &why
 	m = decode[apigen.AdminMerchant](t, admin.do(http.MethodPut, path+"/owner", change), http.StatusOK)
-	if m.Owner.Email != "dina.baru@example.test" || m.Owner.SignedIn {
+	if m.Owner.Email != "dina.baru@example.test" || m.Owner.Phone != "" || m.Owner.SignedIn {
 		t.Fatalf("new owner email = %+v", m.Owner)
 	}
 	if res := owner.do(http.MethodGet, "/v1/auth/session", nil); res.status != http.StatusUnauthorized {
 		t.Fatalf("the previous owner must be signed out, got %d", res.status)
 	}
 	login(t, srv.URL, "/v1/auth/dev-login", "dina.baru@example.test")
+	if n := countRows(t, pool, "SELECT count(*) FROM merchants WHERE owner_phone_enc IS NULL AND owner_phone_hash IS NULL"); n != 1 {
+		t.Fatal("removing the phone must clear both columns")
+	}
 	audit := admin.do(http.MethodGet, "/v1/admin/audit?merchantId="+m.Id.String(), nil)
 	l := decode[apigen.AdminAuditList](t, audit, http.StatusOK)
 	if len(l.Items) != 3 || l.Items[0].Action != "owner.updated" || l.Items[0].Reason != why || l.Items[0].Detail != "Email, WhatsApp" {
@@ -294,6 +300,10 @@ func TestOnboardingChecklistAndDashboard(t *testing.T) {
 	decode[apigen.Item](t, owner.do(http.MethodPost, "/v1/backoffice/outlets/"+f.outlet.String()+"/items", apigen.ItemInput{
 		Name: "Kopi", Variants: []apigen.VariantInput{{Price: 10000}}, ModifierGroupIds: []uuid.UUID{}, Taxable: true, ServiceApplies: true,
 	}), http.StatusCreated)
+	if o := state(); o.MenuFilled {
+		t.Fatal("a menu that was never published does not count")
+	}
+	publishMenu(t, owner, f)
 	staffID := uuid.New()
 	exec("INSERT INTO staff (id, merchant_id, name, role, pin_hash) VALUES ($1, $2, 'Budi', 'cashier', 'x')", staffID, f.merchant)
 	exec("INSERT INTO staff_outlets (merchant_id, staff_id, outlet_id) VALUES ($1, $2, $3)", f.merchant, staffID, f.outlet)

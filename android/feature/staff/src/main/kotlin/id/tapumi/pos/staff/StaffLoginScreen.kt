@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,6 +82,8 @@ fun StaffLoginScreen(
 ) {
     val staff by staffDao.observe().collectAsStateWithLifecycle(initialValue = null)
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    // a reset PIN still looks valid here until the next pull, so the cashier can open the code form right away
+    var hasNewCode by rememberSaveable { mutableStateOf(false) }
     val list = staff ?: return
     if (list.isEmpty()) {
         EmptyState(stringResource(R.string.staff_empty_title), stringResource(R.string.staff_empty_message), modifier)
@@ -92,7 +97,7 @@ fun StaffLoginScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(56.dp).background(PosColors.highlight, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    Text("T", color = PosColors.primary, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
+                    Text("T", color = PosColors.onHighlight, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(outletName, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -109,7 +114,12 @@ fun StaffLoginScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                items(list, key = { it.id }) { member -> StaffCard(member, member.id == selectedId) { selectedId = member.id } }
+                items(list, key = { it.id }) { member ->
+                    StaffCard(member, member.id == selectedId) {
+                        selectedId = member.id
+                        hasNewCode = false
+                    }
+                }
             }
         }
         Column(
@@ -119,18 +129,15 @@ fun StaffLoginScreen(
         ) {
             when {
                 selected == null -> PickPrompt()
-                selected.pinHash != null -> PinEntry(selected, login, onSignedIn)
-                selected.activationPending -> ActivationForm(selected, login)
-                else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Avatar(selected, 88.dp)
-                    Text(
-                        stringResource(R.string.staff_no_pin, selected.name),
-                        fontSize = 17.sp,
-                        textAlign = TextAlign.Center,
-                        color = PosColors.ink,
-                        modifier = Modifier.widthIn(max = 400.dp)
+                selected.pinHash != null && !hasNewCode -> PinEntry(selected, login, onSignedIn, onNewCode = { hasNewCode = true })
+                // the server checks the code, so the form never waits for a pull
+                else ->
+                    ActivationForm(
+                        selected,
+                        login,
+                        onDone = { hasNewCode = false },
+                        onBack = if (selected.pinHash != null) ({ hasNewCode = false }) else null
                     )
-                }
             }
         }
     }
@@ -160,7 +167,7 @@ private data class RoleStyle(val bg: Color, val fg: Color)
 
 private fun roleStyle(role: String) =
     when (role) {
-        "owner" -> RoleStyle(PosColors.highlight, PosColors.primary)
+        "owner" -> RoleStyle(PosColors.highlight, PosColors.onHighlight)
         "manager" -> RoleStyle(PosColors.primaryTint, PosColors.primary)
         else -> RoleStyle(PosColors.okBg, PosColors.okFg)
     }
@@ -201,7 +208,7 @@ private fun StaffCard(
                 val style = roleStyle(member.role)
                 Text(
                     roleLabel(member.role),
-                    color = if (member.role == "owner") PosColors.primary else style.fg,
+                    color = style.fg,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.background(style.bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp)
@@ -243,7 +250,8 @@ private fun roleLabel(role: String) =
 private fun PinEntry(
     member: StaffEntity,
     login: StaffLogin,
-    onSignedIn: (SignedInStaff) -> Unit
+    onSignedIn: (SignedInStaff) -> Unit,
+    onNewCode: () -> Unit
 ) {
     var pin by remember(member.id) { mutableStateOf("") }
     var busy by remember(member.id) { mutableStateOf(false) }
@@ -292,13 +300,16 @@ private fun PinEntry(
             keyHeight = 76.dp,
             modifier = Modifier.padding(top = 8.dp)
         )
+        TextButton(onNewCode, enabled = !busy) { Text(stringResource(R.string.pin_new_code), fontSize = 16.sp) }
     }
 }
 
 @Composable
 private fun ActivationForm(
     member: StaffEntity,
-    login: StaffLogin
+    login: StaffLogin,
+    onDone: () -> Unit,
+    onBack: (() -> Unit)?
 ) {
     val scope = rememberCoroutineScope()
     var code by remember(member.id) { mutableStateOf("") }
@@ -307,9 +318,12 @@ private fun ActivationForm(
     var busy by remember(member.id) { mutableStateOf(false) }
     var error by remember(member.id) { mutableStateOf<Int?>(null) }
     val digits = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
-    Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Avatar(member, 72.dp)
-        Text(stringResource(R.string.activation_title, member.name), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    // scrolls so the keyboard never squeezes the button
+    Column(Modifier.widthIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Avatar(member, 56.dp)
+            Text(stringResource(R.string.activation_title, member.name), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
         Text(stringResource(R.string.activation_help), fontSize = 15.sp, color = PosColors.muted)
         OutlinedTextField(
             code,
@@ -359,14 +373,23 @@ private fun ActivationForm(
                     busy = false
                     error =
                         when (res) {
-                            StaffLogin.ActivationResult.Done -> null
+                            StaffLogin.ActivationResult.Done -> {
+                                onDone()
+                                null
+                            }
                             StaffLogin.ActivationResult.Offline -> R.string.activation_error_offline
                             StaffLogin.ActivationResult.InvalidCode -> R.string.activation_error_code
+                            StaffLogin.ActivationResult.TooManyTries -> R.string.activation_error_tries
                             StaffLogin.ActivationResult.WeakPin -> R.string.activation_error_weak
                             StaffLogin.ActivationResult.Failed -> R.string.activation_error_failed
                         }
                 }
             }
         ) { Text(stringResource(R.string.activation_submit), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+        onBack?.let {
+            TextButton(it, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.activation_back), fontSize = 16.sp)
+            }
+        }
     }
 }

@@ -416,17 +416,23 @@ func (q *Queries) InsertAdminAudit(ctx context.Context, arg InsertAdminAuditPara
 }
 
 const insertMerchant = `-- name: InsertMerchant :exec
-INSERT INTO merchants (id, name, owner_phone) VALUES ($1, $2, $3)
+INSERT INTO merchants (id, name, owner_phone_enc, owner_phone_hash) VALUES ($1, $2, $3, $4)
 `
 
 type InsertMerchantParams struct {
-	ID         uuid.UUID
-	Name       string
-	OwnerPhone string
+	ID             uuid.UUID
+	Name           string
+	OwnerPhoneEnc  []byte
+	OwnerPhoneHash []byte
 }
 
 func (q *Queries) InsertMerchant(ctx context.Context, arg InsertMerchantParams) error {
-	_, err := q.db.Exec(ctx, insertMerchant, arg.ID, arg.Name, arg.OwnerPhone)
+	_, err := q.db.Exec(ctx, insertMerchant,
+		arg.ID,
+		arg.Name,
+		arg.OwnerPhoneEnc,
+		arg.OwnerPhoneHash,
+	)
 	return err
 }
 
@@ -552,7 +558,7 @@ func (q *Queries) ListPlatformAdmins(ctx context.Context) ([]PlatformAdmin, erro
 }
 
 const lockMerchant = `-- name: LockMerchant :one
-SELECT id, name, tapumi_merchant_id, created_at, updated_at, disabled_at, owner_phone FROM merchants WHERE id = $1 FOR UPDATE
+SELECT id, name, tapumi_merchant_id, created_at, updated_at, disabled_at, owner_phone_enc, owner_phone_hash FROM merchants WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockMerchant(ctx context.Context, id uuid.UUID) (Merchant, error) {
@@ -565,7 +571,8 @@ func (q *Queries) LockMerchant(ctx context.Context, id uuid.UUID) (Merchant, err
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DisabledAt,
-		&i.OwnerPhone,
+		&i.OwnerPhoneEnc,
+		&i.OwnerPhoneHash,
 	)
 	return i, err
 }
@@ -659,16 +666,17 @@ func (q *Queries) RevokeOwnerSessions(ctx context.Context, arg RevokeOwnerSessio
 }
 
 const setOwnerPhone = `-- name: SetOwnerPhone :exec
-UPDATE merchants SET owner_phone = $1, updated_at = now() WHERE id = $2
+UPDATE merchants SET owner_phone_enc = $1, owner_phone_hash = $2, updated_at = now() WHERE id = $3
 `
 
 type SetOwnerPhoneParams struct {
-	OwnerPhone string
-	ID         uuid.UUID
+	OwnerPhoneEnc  []byte
+	OwnerPhoneHash []byte
+	ID             uuid.UUID
 }
 
 func (q *Queries) SetOwnerPhone(ctx context.Context, arg SetOwnerPhoneParams) error {
-	_, err := q.db.Exec(ctx, setOwnerPhone, arg.OwnerPhone, arg.ID)
+	_, err := q.db.Exec(ctx, setOwnerPhone, arg.OwnerPhoneEnc, arg.OwnerPhoneHash, arg.ID)
 	return err
 }
 

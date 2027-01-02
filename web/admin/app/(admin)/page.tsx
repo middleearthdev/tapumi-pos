@@ -48,7 +48,7 @@ export default function DashboardPage() {
       ) : (
         <>
           <div className="grid-kpi">
-            <Kpi icon="store" tone="purple" label="Merchant aktif" value={String(d.merchants)} />
+            <Kpi icon="store" tone="brand" label="Merchant aktif" value={String(d.merchants)} />
             <Kpi icon="home" tone="blue" label="Outlet" value={String(d.outlets)} />
             <Kpi icon="device" tone="green" label="Tablet terpasang" value={String(d.devices)} />
             <Kpi icon="clock" tone="orange" label="Outlet masih onboarding" value={String(d.onboarding)} />

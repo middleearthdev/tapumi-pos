@@ -78,6 +78,7 @@ func (s *Server) UpdateOutletSettings(ctx context.Context, req apigen.UpdateOutl
 		CounterPreset: string(b.CounterPreset), OrderTypes: strs(b.OrderTypes), OrderName: string(b.OrderName),
 		PaymentMethods: strs(b.PaymentMethods), CashOutLimit: b.CashOutLimit, BlindClose: b.BlindClose,
 		IdleLockMinutes: b.IdleLockMinutes, PinPerTransaction: b.PinPerTransaction,
+		ReceiptItemLayout: (*string)(b.ReceiptItemLayout),
 	})
 	var ve *tenant.ValidationError
 	switch {
@@ -92,6 +93,7 @@ func (s *Server) UpdateOutletSettings(ctx context.Context, req apigen.UpdateOutl
 }
 
 func outletSettings(o dbq.Outlet) apigen.OutletSettings {
+	itemLayout := apigen.ReceiptItemLayout(o.ReceiptItemLayout)
 	return apigen.OutletSettings{
 		Id: o.ID, Name: o.Name, Address: o.Address, Edition: apigen.Edition(o.Edition),
 		Timezone: apigen.OutletTimezone(o.Timezone), BusinessDayStartsAt: tenant.FormatClock(o.BusinessDayStartsAt),
@@ -104,6 +106,7 @@ func outletSettings(o dbq.Outlet) apigen.OutletSettings {
 		OrderName: apigen.OrderNameMode(o.OrderName), PaymentMethods: enums[apigen.PaymentMethodCode](o.PaymentMethods),
 		CashOutLimit: o.CashOutLimit, BlindClose: o.BlindClose, IdleLockMinutes: int(o.IdleLockMinutes),
 		PinPerTransaction: &o.PinPerTransaction, QrisImageHash: &o.QrisImageHash, LogoImageHash: &o.LogoImageHash,
+		ReceiptItemLayout: &itemLayout,
 	}
 }
 

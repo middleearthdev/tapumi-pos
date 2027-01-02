@@ -210,6 +210,29 @@ type ItemModifierGroup struct {
 	Position   int32
 }
 
+type MenuImport struct {
+	ID           uuid.UUID
+	MerchantID   uuid.UUID
+	OutletID     uuid.UUID
+	Status       string
+	Error        string
+	ItemCount    int32
+	DroppedCount int32
+	SkippedCount int32
+	Model        string
+	InputTokens  int64
+	OutputTokens int64
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type MenuImportPhoto struct {
+	ImportID   uuid.UUID
+	Position   int32
+	MerchantID uuid.UUID
+	Data       []byte
+}
+
 type Merchant struct {
 	ID               uuid.UUID
 	Name             string
@@ -217,7 +240,8 @@ type Merchant struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	DisabledAt       *time.Time
-	OwnerPhone       string
+	OwnerPhoneEnc    []byte
+	OwnerPhoneHash   []byte
 }
 
 type Modifier struct {
@@ -342,6 +366,7 @@ type Outlet struct {
 	PinPerTransaction     bool
 	QrisImageHash         string
 	LogoImageHash         string
+	ReceiptItemLayout     string
 }
 
 type OutletImage struct {
@@ -351,6 +376,14 @@ type OutletImage struct {
 	ContentType string
 	Hash        string
 	Data        []byte
+	UpdatedAt   time.Time
+}
+
+type OutletMenu struct {
+	OutletID    uuid.UUID
+	MerchantID  uuid.UUID
+	Draft       []byte
+	PublishedAt *time.Time
 	UpdatedAt   time.Time
 }
 

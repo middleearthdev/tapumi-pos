@@ -117,7 +117,7 @@ Shift yang sudah ditutup tidak bisa diubah. Open bill yang belum dibayar pindah 
 | Struk tidak tercetak | Penjualan sudah tersimpan, **jangan diinput ulang**. Cek printer dan kertas, lalu ketuk **Try again** |
 | **Jam tidak sesuai** | Atur jam tablet ke otomatis di pengaturan tablet |
 | **Ada yang ditolak** | Tetap berjualan dan beri tahu owner. Lihat Settings → Sync |
-| PIN terkunci | Tunggu 15 menit. Sementara itu rekan lain bisa masuk dengan PIN-nya sendiri. Lupa PIN? Minta owner membuat kode baru |
+| PIN terkunci | Tunggu 15 menit. Sementara itu rekan lain bisa masuk dengan PIN-nya sendiri. Lupa PIN? Minta owner membuat kode baru, lalu ketuk **Punya kode baru?** di layar PIN |
 | Item tertulis Tidak tersedia | Minta owner mengaktifkannya lagi di backoffice |
 | **Device removed** | Tablet dicabut owner. Ketuk **Send now** bila masih ada penjualan yang belum terkirim, lalu hubungi owner |
 

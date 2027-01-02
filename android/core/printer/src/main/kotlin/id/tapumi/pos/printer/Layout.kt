@@ -21,23 +21,32 @@ class Layout(
         wrap(clean(s), w).forEach { out += PrintLine.Text(pad + it, align, bold, large) }
     }
 
-    /** Left text and a right-aligned amount; the left side wraps and the amount stays on its first line. */
+    /** Centered owner text: line breaks are kept, several blank lines become one. */
+    fun paragraph(s: String) {
+        s.trim().split(Regex("\\r?\\n(?:[ \\t]*\\r?\\n)+")).forEachIndexed { i, block ->
+            if (i > 0) feed()
+            block.lines().forEach { text(it, Align.Center) }
+        }
+    }
+
+    /** Left text and a right-aligned amount on its first line; wrapped text lines up after [lead]. */
     fun row(
         left: String,
         right: String,
         bold: Boolean = false,
-        indent: Int = 0
+        indent: Int = 0,
+        lead: String = ""
     ) {
         val r = clean(right)
         val pad = " ".repeat(indent)
-        val room = width - r.length - 1 - indent
+        val room = width - r.length - 1 - indent - lead.length
         val parts = wrap(clean(left), room.coerceAtLeast(MIN_LEFT))
         parts.forEachIndexed { i, part ->
             val line =
                 if (i == 0) {
-                    pad + part + " ".repeat((width - indent - part.length - r.length).coerceAtLeast(1)) + r
+                    pad + lead + part + " ".repeat((width - indent - lead.length - part.length - r.length).coerceAtLeast(1)) + r
                 } else {
-                    pad + part
+                    pad + " ".repeat(lead.length) + part
                 }
             out += PrintLine.Text(line, Align.Left, bold)
         }

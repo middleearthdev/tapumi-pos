@@ -58,8 +58,7 @@ class RendererTest {
     fun receipt32() {
         assertEquals(
             """
-            |   Kopi Senja
-            |     Kemang
+            |       Kopi Senja Kemang
             | Jl. Kemang Raya No. 1, Jakarta
             |            Selatan
             |          NPWPD P.123
@@ -72,10 +71,10 @@ class RendererTest {
             |       #7
             |--------------------------------
             |2x Es Kopi Susu Gula    Rp60.000
-            |Aren Spesial Pakai Boba
-            |   Large
-            |   + Less sugar
-            |   + Extra shot (Rp5.000)
+            |   Aren Spesial Pakai
+            |   Boba, Large
+            |   Less sugar
+            |   Extra shot (+Rp5.000)
             |   Catatan: Es dipisah
             |   Diskon               -Rp6.000
             |1x Croissant            Rp22.000
@@ -101,13 +100,67 @@ class RendererTest {
         )
     }
 
+    private fun items(layout: ItemLayout) =
+        ReceiptRenderer.render(receipt().copy(itemLayout = layout), Paper.Mm58).preview()
+            .substringAfter("#7\n").substringAfter("\n").substringBefore("\n---")
+
+    @Test
+    fun detailedItemsShowTheUnitPrice() {
+        assertEquals(
+            """
+            |Es Kopi Susu Gula Aren Spesial
+            |Pakai Boba, Large
+            |  Less sugar
+            |  Extra shot (+Rp5.000)
+            |  Catatan: Es dipisah
+            |  2 x Rp30.000          Rp60.000
+            |  Diskon                -Rp6.000
+            |Croissant
+            |  1 x Rp22.000          Rp22.000
+            """.trimMargin(),
+            items(ItemLayout.Detailed)
+        )
+    }
+
+    @Test
+    fun itemizedAmountsAddUpToTheLine() {
+        assertEquals(
+            """
+            |2x Es Kopi Susu Gula    Rp50.000
+            |   Aren Spesial Pakai
+            |   Boba, Large
+            |   Less sugar
+            |   Extra shot           Rp10.000
+            |   Catatan: Es dipisah
+            |   Diskon               -Rp6.000
+            |1x Croissant            Rp22.000
+            """.trimMargin(),
+            items(ItemLayout.Itemized)
+        )
+    }
+
+    @Test
+    fun unknownItemLayoutFallsBackToCompact() {
+        assertEquals(ItemLayout.Itemized, ItemLayout.of("itemized"))
+        assertEquals(ItemLayout.Compact, ItemLayout.of("new-layout"))
+    }
+
+    @Test
+    fun ownerTextKeepsItsLineBreaks() {
+        val header = ReceiptHeader("Kopi", "Jl. Satu\nKarawang", "", "WA 0800\r\nBuka 08.00", "\nTerima kasih\n\n \nSampai jumpa\n")
+        val lines = ReceiptRenderer.render(receipt().copy(header = header), Paper.Mm58).lines
+        val text = lines.map { (it as? PrintLine.Text)?.text ?: "" }
+        assertEquals(listOf("Kopi", "Jl. Satu", "Karawang", "WA 0800", "Buka 08.00"), text.take(5))
+        assertTrue(text.joinToString("|").contains("-|Terima kasih||Sampai jumpa|Powered by Tapumi"))
+    }
+
     @Test
     fun receipt48CopyInclusiveWithDrawer() {
         val job = ReceiptRenderer.render(receipt(ReceiptKind.Copy, inclusive = true), Paper.Mm80, openDrawer = true)
         val text = job.preview()
         assertTrue(text.startsWith("[drawer]"))
         assertTrue(text.contains("SALINAN"))
-        assertTrue(text.contains("2x Es Kopi Susu Gula Aren Spesial Pakai Rp60.000\nBoba"))
+        assertTrue(text.contains("2x Es Kopi Susu Gula Aren Spesial Pakai Rp60.000\n   Boba, Large"))
         assertTrue(text.contains("TOTAL                                   Rp83.000\nTermasuk PBJT 10%                        Rp7.560"))
         assertTrue(!text.contains("\nPBJT 10%"))
         text.lines().forEach { assertTrue("too wide: $it", it.length <= 48) }
@@ -152,7 +205,7 @@ class RendererTest {
             )
         assertEquals(
             """
-            |   Kopi Senja
+            |           Kopi Senja
             |     REFUND
             |--------------------------------
             |Struk asal         A1-261201-007

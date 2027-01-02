@@ -10,6 +10,7 @@
     "./ThemeToggle": "./src/ThemeToggle.tsx",
     "./colorMode": "./src/colorMode.ts",
     "./format": "./src/format.ts",
+    "./success": "./src/success.tsx",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

@@ -41,7 +41,9 @@ data class OutletSettingsEntity(
     @ColumnInfo(defaultValue = "0") val pinPerTransaction: Boolean = false,
     /** SHA-256 of the images in OutletImages; empty without one. */
     @ColumnInfo(defaultValue = "") val qrisImageHash: String = "",
-    @ColumnInfo(defaultValue = "") val logoImageHash: String = ""
+    @ColumnInfo(defaultValue = "") val logoImageHash: String = "",
+    /** compact, detailed or itemized (docs/PRINTING.md). */
+    @ColumnInfo(defaultValue = "compact") val receiptItemLayout: String = "compact"
 )
 
 @Dao

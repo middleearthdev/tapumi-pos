@@ -188,7 +188,7 @@ private fun BillCard(
             Text(
                 lines.joinToString(", ") { "${it.qty} ${it.itemName}" },
                 fontSize = 14.sp,
-                color = Color(0xFF3B3852),
+                color = Color(0xFF334059),
                 lineHeight = 20.sp,
                 maxLines = 2,
                 minLines = 2,
